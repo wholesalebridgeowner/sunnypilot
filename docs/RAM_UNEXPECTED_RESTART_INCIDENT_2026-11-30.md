@@ -1,0 +1,8 @@
+# RAM Pilot — unexpected restart and loss of assistance
+
+- Owner-reported event: 2026-11-30 approximately 13:40 Central / 14:40 Eastern / 19:40 UTC.
+- Owner report: Comma beeped, restarted, and immediately gave up control while driving. Whether this was an OS reboot, UI/process restart, power loss or another failure is not established. No warning sequence, exact restart duration, or vehicle response beyond owner report is verified.
+- Safety priority: discontinue assisted driving until qualified diagnosis; drive manually, do not interact with the device or reproduce the fault on public roads.
+- Railway observations: sync completed at 19:36:02 UTC (12 files transferred, zero request errors); next sync started 19:40:16 UTC, logged an R-log upload request timeout at 19:41:03 UTC, and completed 19:41:11 UTC with 12 files transferred, 4 upload requests and 1 request error. Scheduled review at 19:41:11 UTC reported no new eligible routes (42). This timeout is not evidence of the cause of the restart. Incident segment and raw telemetry not yet verified.
+- Preserve recorded evidence before and after event (approximately 19:38–19:43 UTC): route/boot boundaries, device uptime, manager/process exits, crash reports, watchdog/kernel logs, voltage/panda health, thermal data, CAN health and disengagement events, where recorded. Align clocks and separate absent evidence from normal measurements. No live interaction, control modifications, or deployment.
+- Cross-reference the earlier destination-lane acquisition incident in RAM_LANE_CHANGE_INCIDENT_2026-11-30.md. Treat as separate events unless evidence establishes a relationship.
