@@ -269,6 +269,21 @@ rollback() {
   return 0
 }
 
+# The newest "rampilot late BSM check" swaglog line written by the installed commit, as its result and UTC time.
+# swaglog lines are JSON with ctx.commit and "created"; file order is not time order, so pick by "created".
+bsm_summary() {  # $1 = installed commit
+  local tab line created in waited
+  tab="$(printf '\t')"
+  line="$( (grep -rhF '"rampilot late BSM check"' "$LOG_DIR" 2>/dev/null || true) | grep -F "\"commit\": \"$1\"" \
+    | awk 'match($0, /"created": [0-9.]+/) { print substr($0, RSTART + 11, RLENGTH - 11) "\t" $0 }' \
+    | sort -t "$tab" -k1,1n | tail -1 | cut -f2- || true)"
+  if [ -z "$line" ]; then echo "no log line from ${1:0:10} found"; return 0; fi
+  created="$(echo "$line" | grep -oE '"created": [0-9]+' | grep -oE '[0-9]+$' || true)"
+  in="$(echo "$line" | grep -oE '"bsm_in_fingerprint[^"]*": [a-z]+' | grep -oE '[a-z]+$' || true)"
+  waited="$(echo "$line" | grep -oE '"waited_s[^"]*": [^,}]+' | sed 's/.*: //' || true)"
+  echo "bsm_in_fingerprint=${in:-?} waited_s=${waited:-?} at $(date -u -d "@$created" '+%Y-%m-%d %H:%M:%SZ' 2>/dev/null || echo "$created")"
+}
+
 verify() {  # onroad processes start on the installed commit and stay up
   local state="$STATE_DIR/last/state.env" target p pid1 pid2 failed=0
   [ -f "$state" ] || die "no recorded install state"
@@ -285,8 +300,7 @@ verify() {  # onroad processes start on the installed commit and stay up
     else say "ok   $p running (pid $pid2) for ${VERIFY_WAIT_S}s"; fi
   done
   if [ -d "$LOG_DIR" ]; then
-    local bsm; bsm="$(grep -rh "rampilot late BSM check" "$LOG_DIR" 2>/dev/null | tail -1 || true)"
-    say "blind-spot startup check: ${bsm:-no log line found}"
+    say "blind-spot startup check: $(bsm_summary "$target")"
   fi
   [ "$failed" -eq 0 ] || die "one or more driving processes are not stable; consider rollback"
   say "verify ok on $target"
