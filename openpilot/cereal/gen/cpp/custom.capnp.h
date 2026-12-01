@@ -204,6 +204,7 @@ enum class EventName_b8007ed8a646b5e6: uint16_t {
   SPEED_LIMIT_PENDING,
   E2E_CHIME,
   RAMPILOT_BLIND_SPOT_UNAVAILABLE,
+  RAMPILOT_LONG_BRAKING_UNAVAILABLE,
 };
 CAPNP_DECLARE_ENUM(EventName, b8007ed8a646b5e6);
 CAPNP_DECLARE_SCHEMA(80ae746ee2596b11);
@@ -786,7 +787,7 @@ struct CarStateSP {
   class Pipeline;
 
   struct _capnpPrivate {
-    CAPNP_DECLARE_STRUCT_HEADER(b86e6369214c01c8, 5, 0)
+    CAPNP_DECLARE_STRUCT_HEADER(b86e6369214c01c8, 6, 0)
     #if !CAPNP_LITE
     static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
     #endif  // !CAPNP_LITE
@@ -4291,6 +4292,14 @@ public:
 
   inline float getRamHudSpeedLimit() const;
 
+  inline bool getRampilotFactoryEmergency() const;
+
+  inline float getRampilotDas3EchoAgeMs() const;
+
+  inline  ::uint16_t getRampilotBrakingNotDelivered() const;
+
+  inline  ::uint16_t getRampilotFactorySinceEcho() const;
+
 private:
   ::capnp::_::StructReader _reader;
   template <typename, ::capnp::Kind>
@@ -4372,6 +4381,18 @@ public:
 
   inline float getRamHudSpeedLimit();
   inline void setRamHudSpeedLimit(float value);
+
+  inline bool getRampilotFactoryEmergency();
+  inline void setRampilotFactoryEmergency(bool value);
+
+  inline float getRampilotDas3EchoAgeMs();
+  inline void setRampilotDas3EchoAgeMs(float value);
+
+  inline  ::uint16_t getRampilotBrakingNotDelivered();
+  inline void setRampilotBrakingNotDelivered( ::uint16_t value);
+
+  inline  ::uint16_t getRampilotFactorySinceEcho();
+  inline void setRampilotFactorySinceEcho( ::uint16_t value);
 
 private:
   ::capnp::_::StructBuilder _builder;
@@ -8895,6 +8916,62 @@ inline float CarStateSP::Builder::getRamHudSpeedLimit() {
 inline void CarStateSP::Builder::setRamHudSpeedLimit(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<8>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getRampilotFactoryEmergency() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<42>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getRampilotFactoryEmergency() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<42>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRampilotFactoryEmergency(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<42>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getRampilotDas3EchoAgeMs() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<9>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getRampilotDas3EchoAgeMs() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<9>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRampilotDas3EchoAgeMs(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<9>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t CarStateSP::Reader::getRampilotBrakingNotDelivered() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<3>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t CarStateSP::Builder::getRampilotBrakingNotDelivered() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<3>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRampilotBrakingNotDelivered( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<3>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t CarStateSP::Reader::getRampilotFactorySinceEcho() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<20>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t CarStateSP::Builder::getRampilotFactorySinceEcho() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<20>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRampilotFactorySinceEcho( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<20>() * ::capnp::ELEMENTS, value);
 }
 
 inline bool LiveMapDataSP::Reader::getSpeedLimitValid() const {

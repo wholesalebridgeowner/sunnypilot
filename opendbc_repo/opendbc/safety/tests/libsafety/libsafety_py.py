@@ -58,6 +58,7 @@ ffi.cdef("""
 bool safety_rx_hook(CANPacket_t *msg);
 bool safety_tx_hook(CANPacket_t *msg);
 int safety_fwd_hook(int bus_num, int addr);
+int safety_fwd_packet_hook(int bus_num, const CANPacket_t *packet);
 int set_safety_hooks(uint16_t mode, uint16_t param);
 
 void set_controls_allowed(bool c);
@@ -107,6 +108,16 @@ bool get_honda_fwd_brake(void);
 void set_honda_alt_brake_msg(bool c);
 void set_honda_bosch_long(bool c);
 int get_honda_hw(void);
+
+void set_chrysler_das_3_bus0_counter(int c);
+int get_chrysler_das_3_bus0_counter(void);
+void set_chrysler_das_3_tx_ts(uint32_t t);
+void reset_chrysler_das_3_fallback(void);
+int get_chrysler_das_3_refusals(void);
+bool get_chrysler_das_3_fallback(void);
+bool get_chrysler_das_3_tx_seen(void);
+bool get_chrysler_das_3_emergency_seen(void);
+bool get_chrysler_das_3_stock_seen(int i);
 
 void mutation_set_active_mutant(int id);
 int mutation_get_active_mutant(void);

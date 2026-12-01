@@ -26,7 +26,7 @@ class CarStateSPFieldTests(unittest.TestCase):
   def test_same_names_and_types(self):
     py, capnp = struct_fields(), schema_fields()
     self.assertEqual(set(py), set(capnp))
-    kinds = {"float": "Float32", "bool": "Bool"}
+    kinds = {"float": "Float32", "bool": "Bool", "int": "UInt16"}
     for name, typ in py.items():
       self.assertEqual(kinds[typ], capnp[name][1], name)
 
@@ -41,6 +41,9 @@ class CarStateSPFieldTests(unittest.TestCase):
       "idleFuelUsGalPerHour": (11, "Float32"), "idleFuelUsGalPerHourValid": (12, "Bool"),
       "rangeMiles": (13, "Float32"), "rangeMilesValid": (14, "Bool"),
       "defPercent": (15, "Float32"), "defPercentValid": (16, "Bool"),
+      "rampilotFactoryEmergency": (18, "Bool"),
+      "rampilotDas3EchoAgeMs": (19, "Float32"), "rampilotBrakingNotDelivered": (20, "UInt16"),
+      "rampilotFactorySinceEcho": (21, "UInt16"),
     })
 
 

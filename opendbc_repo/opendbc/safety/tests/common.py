@@ -858,6 +858,8 @@ class SafetyTest(SafetyTestBase):
         if bus in self.FWD_BLACKLISTED_ADDRS and addr in self.FWD_BLACKLISTED_ADDRS[bus]:
           fwd_bus = -1
         self.assertEqual(fwd_bus, self.safety.safety_fwd_hook(bus, addr), f"{addr=:#x} from {bus=} to {fwd_bus=}")
+        # the packet-aware entry point (the panda's CAN receive path) decides the same
+        self.assertEqual(fwd_bus, self.safety.safety_fwd_packet_hook(bus, make_msg(bus, addr, 8)), f"{addr=:#x} from {bus=} to {fwd_bus=}")
 
   def test_spam_can_buses(self):
     for bus in range(4):
@@ -918,6 +920,10 @@ class SafetyTest(SafetyTestBase):
               continue
             volkswagen_shared = ('TestVolkswagenMqb', 'TestVolkswagenMlb')
             if attr.startswith(volkswagen_shared) and current_test.startswith(volkswagen_shared):
+              continue
+
+            # RamPilot longitudinal adds DAS_3 to the Ram DT TX list
+            if {attr, current_test}.issubset({'TestChryslerRamDTSafety', 'TestChryslerRamDTRamPilotLongSafety'}):
               continue
 
             # overlapping TX addrs, but they're not actuating messages for either car
@@ -1018,6 +1024,7 @@ class CarSafetyTest(SafetyTest, MadsSafetyTestBase):
       for addr in self.SCANNED_ADDRS:
         self.assertFalse(self._tx(make_msg(bus, addr, 8)))
         self.assertEqual(-1, self.safety.safety_fwd_hook(bus, addr))
+        self.assertEqual(-1, self.safety.safety_fwd_packet_hook(bus, make_msg(bus, addr, 8)))
 
   def test_prev_gas(self):
     self.assertFalse(self.safety.get_gas_pressed_prev())

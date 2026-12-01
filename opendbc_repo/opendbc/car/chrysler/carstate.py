@@ -1,6 +1,7 @@
 from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.carlog import carlog
+from opendbc.car.chrysler import rampilot_long
 from opendbc.car.chrysler.ram_dt_diesel import DieselReadouts, supports_diesel
 from opendbc.car.chrysler.values import CUSW_CARS, DBC, STEER_THRESHOLD, RAM_CARS, RAM_DT
 from opendbc.car.common.conversions import Conversions as CV
@@ -16,6 +17,8 @@ ButtonType = structs.CarState.ButtonEvent.Type
 # and unavailable codes 0x00/0x3F leave the display blank.
 SPEED_LIMIT_MPH = {0x05: 25, 0x06: 30, 0x07: 35, 0x08: 40, 0x09: 45, 0x0A: 50, 0x0B: 55, 0x0C: 60, 0x0E: 70}
 SPEED_LIMIT_FRESH_NS = 1_500_000_000
+
+RAM_DT_DAS_3_ADDR = 0x99  # DAS_3 in chrysler_ram_dt_generated
 
 
 class CarState(CarStateBase, MadsCarState, CarStateExt):
@@ -43,8 +46,69 @@ class CarState(CarStateBase, MadsCarState, CarStateExt):
     self.limit_fresh = False
     self.display_failed = False
     self.diesel = DieselReadouts() if supports_diesel(CP) else None
-    if CP.carFingerprint in RAM_DT:
+
+    # RamPilot long (Ram DT): factory DAS_3 from the camera bus (bus 2), parsed every frame
+    # every frame parsed in the current update, oldest first: (all signals, COUNTER and CHECKSUM included; the same
+    # frame's exact bytes, when the raw frame was observed)
+    self.das_3_frames: list[tuple[dict[str, float], bytes | None]] = []
+    self.das_3: dict[str, float] | None = None  # the newest frame
+    self.das_3_raw: bytes | None = None
+    self.das_3_count = 0  # factory DAS_3 frames parsed so far
+    self.das_3_seen: list[bytes] = []  # raw bus 2 DAS_3 frames of the current update
+    self.das_3_emergency = False  # factory emergency frame (rampilot_long.is_emergency); reported in carStateSP
+    # what the Panda sent toward the truck: bus-0 echoes of the DAS_3 it queued for transmit (rampilot_long.Das3Delivery;
+    # an echo is not proof the truck's modules received the frame)
+    self.das_3_delivery: rampilot_long.Das3Delivery | None = None
+    # The driver's resume and accel (+) presses that release a stop hold come from the stock sunnypilot cruise-button
+    # events (CarStateExt: resumeCruise and accelCruise, pressed and released).
+
+    # all of the RamPilot long DAS_3 work runs only with openpilot long on (no extra parsing or CPU with it off)
+    self.rampilot_long = CP.carFingerprint in RAM_DT and CP.openpilotLongitudinalControl
+    if self.rampilot_long:
+      self.das_3_delivery = rampilot_long.Das3Delivery()
+      self.observe_can = self.observe_ram_dt_long
+    elif CP.carFingerprint in RAM_DT:
       self.observe_can = self.observe_display_data
+
+  def observe_ram_dt_long(self, packets, now_nanos, packet_valid):
+    # RamPilot long: every factory DAS_3 (bus 2) and every bus-0 DAS_3 echo of this update. Unlike the readouts this is
+    # not display-only (it gives the copies their exact factory bytes and the warning its delivery count), so a readout
+    # failure stops only the readouts: display_off() clears the hook, and update() sets it again.
+    self.das_3_seen = []
+    delivery = self.das_3_delivery
+    for stamp, frames in packets:
+      for address, data, bus in frames:
+        if address == RAM_DT_DAS_3_ADDR and bus in (2, rampilot_long.DAS_3_ECHO_SRC) and len(data) == 8:
+          if bus == 2:
+            self.das_3_seen.append(bytes(data))
+          delivery.observe(stamp, bytes(data), bus)
+    now = now_nanos if now_nanos is not None else max((stamp for stamp, _ in packets), default=None)
+    if now is not None:
+      delivery.tick(now)
+    if not self.display_failed:
+      self.observe_display_data(packets, now_nanos, packet_valid)
+
+  def update_das_3(self, cp_cam) -> None:
+    seen, self.das_3_seen = self.das_3_seen, []
+    self.das_3_frames = []
+    values = cp_cam.vl_all.get("DAS_3", {})  # per signal, every frame that passed checksum and counter checks
+    j = 0
+    for i in range(len(values.get("COUNTER", ()))):
+      frame = {name: vals[i] for name, vals in values.items()}
+      # its raw bytes: the next observed frame, in order, with this frame's counter and checksum
+      counter, checksum = int(frame["COUNTER"]), int(frame["CHECKSUM"])
+      raw = None
+      for k in range(j, len(seen)):
+        if seen[k][6] >> 4 == counter and seen[k][7] == checksum:
+          raw, j = seen[k], k + 1
+          break
+      self.das_3_frames.append((frame, raw))
+
+    if self.das_3_frames:
+      self.das_3, self.das_3_raw = self.das_3_frames[-1]
+      self.das_3_count += len(self.das_3_frames)
+      # the newest factory frame (or another one of a multi-frame update) is an emergency frame
+      self.das_3_emergency = any(rampilot_long.is_emergency(f) for f, _ in self.das_3_frames)
 
   def observe_display_data(self, packets, now_nanos, packet_valid):
     # RamPilot: display-only decoding runs inside card's loop. A failure here must never stop card (and with it
@@ -179,6 +243,16 @@ class CarState(CarStateBase, MadsCarState, CarStateExt):
 
     self.lkas_car_model = cp_cam.vl["DAS_6"]["CAR_MODEL"]
     self.button_counter = cp.vl["CRUISE_BUTTONS"]["COUNTER"]
+
+    if self.rampilot_long:
+      # a readout failure (display_off(), decoding or publishing) ends the readouts for the drive, not this observation
+      if self.display_failed and self.observe_can is None:
+        self.observe_can = self.observe_ram_dt_long
+      self.update_das_3(cp_cam)
+      ret_sp.rampilotFactoryEmergency = self.das_3_emergency  # logged: when the Panda's factory window was open
+      ret_sp.rampilotDas3EchoAgeMs = self.das_3_delivery.echo_age_ms()
+      ret_sp.rampilotBrakingNotDelivered = self.das_3_delivery.not_delivered_recent()
+      ret_sp.rampilotFactorySinceEcho = min(self.das_3_delivery.factory_since_echo, 0xFFFF)
 
     MadsCarState.update_mads(self, ret, can_parsers)
     CarStateExt.update(self, ret, ret_sp, can_parsers)

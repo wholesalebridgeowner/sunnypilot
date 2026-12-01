@@ -26,6 +26,11 @@ EVENT_NAME_SP = {v: k for k, v in EventNameSP.schema.enumerants.items()}
 IS_MICI = HARDWARE.get_device_type() == 'mici'
 RAMPILOT_BSM_TITLE = "Comma Blind-Spot Data Unavailable"
 RAMPILOT_BSM_SHORT = "No Comma\nblind-spot data"
+# RamPilot long: the comma's braking is not reaching the truck (rampilot_long_alert.py). The comma four's 1.9-inch screen
+# draws the second line only under a title of at most 16 characters, so it gets a shorter title with the same meaning;
+# the title keeps the "not working" part, so it never reads as the comma braking.
+RAMPILOT_LONG_TITLE, RAMPILOT_LONG_BODY = "Comma Braking Unavailable", "Factory Cruise Only"
+RAMPILOT_LONG_TITLE_MICI, RAMPILOT_LONG_BODY_MICI = "No Comma Brake", "Factory cruise only"
 
 
 def rampilot_bsm_unavailable(CP: car.CarParams) -> bool:
@@ -217,6 +222,16 @@ EVENTS_SP: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventNameSP.rampilotBlindSpotUnavailable: {
     ET.PERMANENT: (NormalPermanentAlert("Check Mirrors", RAMPILOT_BSM_SHORT, duration=1., priority=Priority.LOWEST) if IS_MICI
                    else NormalPermanentAlert(RAMPILOT_BSM_TITLE, "Check mirrors before changing lanes", duration=1.)),
+  },
+
+  # RamPilot long: the comma's braking is not reaching the truck, which gets the factory frames (rampilot_long_alert.py).
+  # A warning, not a disengagement; the prompt sound plays once when it appears.
+  EventNameSP.rampilotLongBrakingUnavailable: {
+    ET.WARNING: Alert(
+      RAMPILOT_LONG_TITLE_MICI if IS_MICI else RAMPILOT_LONG_TITLE,
+      RAMPILOT_LONG_BODY_MICI if IS_MICI else RAMPILOT_LONG_BODY,
+      AlertStatus.userPrompt, AlertSize.mid,
+      Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 1.),
   },
 
   EventNameSP.laneTurnLeft: {

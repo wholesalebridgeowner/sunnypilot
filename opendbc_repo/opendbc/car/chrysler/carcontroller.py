@@ -1,7 +1,7 @@
 from opendbc.can import CANPacker
-from opendbc.car import Bus, DT_CTRL
+from opendbc.car import Bus, DT_CTRL, structs
 from opendbc.car.lateral import apply_meas_steer_torque_limits
-from opendbc.car.chrysler import chryslercan
+from opendbc.car.chrysler import chryslercan, rampilot_long
 from opendbc.car.chrysler.values import CUSW_CARS, RAM_CARS, CarControllerParams, ChryslerFlags, RAM_DT
 from opendbc.car.interfaces import CarControllerBase
 
@@ -9,6 +9,8 @@ from opendbc.sunnypilot.car.chrysler.carcontroller_ext import CarControllerExt
 from opendbc.sunnypilot.car.chrysler.icbm import IntelligentCruiseButtonManagementInterface
 from opendbc.sunnypilot.car.chrysler.mads import MadsCarController
 from opendbc.sunnypilot.car.chrysler.values_ext import ChryslerFlagsSP
+
+ButtonType = structs.CarState.ButtonEvent.Type
 
 
 class CarController(CarControllerBase, MadsCarController, CarControllerExt, IntelligentCruiseButtonManagementInterface):
@@ -23,6 +25,15 @@ class CarController(CarControllerBase, MadsCarController, CarControllerExt, Inte
     self.last_lkas_falling_edge = 0
     self.lkas_control_bit_prev = False
     self.last_button_frame = 0
+
+    # RamPilot long
+    self.das_3_count_sent = 0  # factory DAS_3 frames already answered
+    self.das_3_counter_last: int | None = None  # factory COUNTER of the last copy sent
+    self.das_3_frame_last = 0  # controller frame of the last copy sent
+    self.long_state = rampilot_long.LongState()
+    self.long_confirm = False  # driver's resume/accel button press or new gas press since the last decision
+    self.gas_pressed_prev = False
+    self.accel = 0.  # braking the comma applied in the last copy
 
     self.packer = CANPacker(dbc_names[Bus.pt])
     self.params = CarControllerParams(CP)
@@ -92,6 +103,39 @@ class CarController(CarControllerBase, MadsCarController, CarControllerExt, Inte
     if self.frame % 10 == 0 and self.CP.carFingerprint not in (RAM_CARS | CUSW_CARS):
       can_sends.append(MadsCarController.create_lkas_heartbit(self.packer, CS.lkas_heartbit, self.mads))
 
+    # RamPilot long (Ram DT): one DAS_3 on bus 0 for each factory DAS_3 (50 Hz), each built from its own factory frame;
+    # the comma only adds braking (rampilot_long.py). A copy of a factory frame that requests braking or brake prep is
+    # still sent (an unchanged copy, which the Panda refuses while it forwards the factory frame): every attempt keeps
+    # the Panda's comma-sending timer fresh, so the next frame without factory braking is blocked and answered at once.
+    if self.CP.openpilotLongitudinalControl:
+      # A driver confirm is a fresh action: a resume/accel button press (not the release of a button already held) or the
+      # start of a gas press. It can come in a frame without a new factory DAS_3, so it is kept for the next decision,
+      # which uses it up; a confirm used up by the decision that starts a hold is ignored (rampilot_long.py).
+      gas_press = CS.out.gasPressed and not self.gas_pressed_prev
+      self.gas_pressed_prev = CS.out.gasPressed
+      self.long_confirm |= gas_press or any(be.pressed and be.type in (ButtonType.resumeCruise, ButtonType.accelCruise)
+                                            for be in CS.out.buttonEvents)
+
+      if CS.das_3_count != self.das_3_count_sent:
+        self.das_3_count_sent = CS.das_3_count
+        stopped = CS.out.standstill or CS.out.vEgo < rampilot_long.STOPPED_SPEED
+        # the last two factory frames of this update, oldest first; older ones are skipped
+        for das_3, das_3_raw in CS.das_3_frames[-rampilot_long.COPIES_PER_UPDATE:]:
+          counter = int(das_3["COUNTER"])
+          # never the same factory COUNTER twice, never an older one after a newer one
+          if not rampilot_long.counter_moves_forward(counter, self.das_3_counter_last, self.frame - self.das_3_frame_last):
+            continue
+          self.das_3_counter_last, self.das_3_frame_last = counter, self.frame
+          inputs = rampilot_long.StandstillInputs(stopped=stopped, confirm=self.long_confirm, gas_pressed=CS.out.gasPressed)
+          self.long_confirm = False
+          overrides, self.long_state = rampilot_long.das_3_overrides(das_3, CC.longActive, CC.actuators.accel,
+                                                                     self.long_state, inputs)
+          copy = chryslercan.create_das_3(self.packer, 0, das_3, das_3_raw, overrides)
+          can_sends.append(copy)
+          self.accel = float(overrides.get("ACC_DECEL", 0.))
+          if CS.das_3_delivery is not None:
+            CS.das_3_delivery.copy_sent(bytes(copy[1]), added_braking=bool(overrides))  # checked against the bus-0 echo
+
     # Intelligent Cruise Button Management
     can_sends.extend(IntelligentCruiseButtonManagementInterface.update(self, CS, CC_SP, self.packer, self.frame, self.last_button_frame))
 
@@ -100,5 +144,7 @@ class CarController(CarControllerBase, MadsCarController, CarControllerExt, Inte
     new_actuators = CC.actuators.as_builder()
     new_actuators.torque = self.apply_torque_last / self.params.STEER_MAX
     new_actuators.torqueOutputCan = self.apply_torque_last
+    if self.CP.openpilotLongitudinalControl:
+      new_actuators.accel = self.accel
 
     return new_actuators, can_sends

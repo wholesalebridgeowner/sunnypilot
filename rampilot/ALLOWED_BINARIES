@@ -1,0 +1,28 @@
+# Compiled files a RamPilot release is allowed to change. device.sh reads this file from the candidate commit.
+# One pin per line: "<lowercase hex>  <path>", two spaces. Lines starting with # are notes.
+#   <sha256> panda/board/obj/panda_h7.bin.signed -- the H7 Panda firmware (the comma four's internal Panda is an
+#     STM32H7, "cuatro", so pandad flashes panda_h7.bin.signed); install needs --panda-sha256 with the same digest,
+#     and the firmware needs the safety-tree pin below. The four's tree has no F4 panda.bin.signed. The H7 bootstub,
+#     the panda_h7/ build outputs (main.elf, main.bin, bootstub.elf), cert.h, gitversion.h, version, the jungle and
+#     body images and bootstubs, and every panda/ source file are never pinned and stay stock.
+#   <git tree hash> opendbc_repo/opendbc/safety -- the safety code that firmware was built from:
+#     git rev-parse <commit>:opendbc_repo/opendbc/safety
+#   <sha256> rampilot/panda-patches/<file> -- one line for every file in rampilot/panda-patches/: the Panda
+#     driver patches (H7: board/drivers/fdcan.h) the laptop build applied to a copy of this tree's own panda/
+#     sources for that firmware. The panda/ sources in the tree stay unmodified.
+#   <sha256> selfdrive/ui/ui -- a compiled screen program; install needs --ui-sha256 with the same digest. The
+#     four's screen is the Python selfdrive/ui/ui.py, so a four release pins this only if it adds that program.
+# The firmware pin, the safety-tree pin and the patch pins go in together, from a reviewed, twice-built
+# firmware (PANDA-FW-PLAN.md Phase A), in the same commit as the firmware file. A release without new
+# firmware changes no patch file.
+# Firmware below (OFFLINE PORT, NOT APPROVED FOR INSTALL; the gas-and-brake release stays held): built twice,
+# with the pinned panda patch applied, from the staged comma four tree d0c542278099277eace9cb5e4053afda80e8dd28
+# (A: that tree's own panda/ sources; B: sunnypilot/panda d994e8e8, the same panda files), byte-identical;
+# 100,148 bytes (stock 98,528); debug-key signature, prefix 9a6ce536d33d9225 (stock 406de22bd6d19eca);
+# H7 bootstub bootstub.panda_h7.bin unchanged (stock 2e64a697...). This build includes the review fix that
+# refuses ACC + and - with the option on; it replaces the first port build (1d9680d1..., prefix 55155228ef452ae7).
+# Rebuilt twice from tree 5e9d049d5d27a79772254661e2b15a69aae64c70 (a MISRA inline suppression comment added to
+# safety.h): the same bytes, so the firmware pin is unchanged and the safety-tree pin below is that tree's.
+0dd5f29e49868f0ac6f16cde28ceb0fb88aa8421a3152a8ecf88454b9a1d5d37  panda/board/obj/panda_h7.bin.signed
+4fe8c5319661dfd75594199453480cc3d565f28c  opendbc_repo/opendbc/safety
+4f81cac28b781d7880b6bbcd36f894c7daca73f42eabd3ddec9d842338a68098  rampilot/panda-patches/0001-packet-aware-forwarding.patch
