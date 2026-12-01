@@ -14,7 +14,7 @@ from openpilot.common.swaglog import cloudlog
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
-from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother  # RamPilot
+from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -141,12 +141,17 @@ class Controls(ControlsExt, ModelStateBase):
     # Steering PID loop and lateral MPC
     # Reset desired curvature to current to avoid violating the limits on engage
     new_desired_curvature = model_v2.action.desiredCurvature if CC.latActive else self.curvature
-    # RamPilot: during a lane change only the RATE of the request is limited (selfdrive/controls/lib/rampilot_lane_change.py)
+    # RamPilot: during a lane change only the RATE of the request is limited, gently for the first swing toward the
+    # new lane and faster for everything after it (selfdrive/controls/lib/rampilot_lane_change.py)
+    in_lane_change = model_v2.meta.laneChangeState in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing)
+    lc_finishing = model_v2.meta.laneChangeState == LaneChangeState.laneChangeFinishing
+    lc_direction = model_v2.meta.laneChangeDirection
+    lc_side = LC_RIGHT if lc_direction == LaneChangeDirection.right else LC_LEFT if lc_direction == LaneChangeDirection.left else LC_NONE
     if CC.latActive:
-      in_lane_change = model_v2.meta.laneChangeState in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing)
-      new_desired_curvature = self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature, new_desired_curvature)
+      new_desired_curvature = self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature, new_desired_curvature,
+                                                      direction=lc_side, finishing=lc_finishing)
     else:
-      self.lc_smoother.reset()
+      self.lc_smoother.pause(in_lane_change, lc_side)
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
     actuators.curvature = self.desired_curvature
