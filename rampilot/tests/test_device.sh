@@ -78,6 +78,10 @@ expect_refused "install refused for the wrong sha" "expected" bash "$DEV" instal
 expect_refused "install refused when Panda paths change" "protected paths: panda/notes.txt" bash "$DEV" install "$W/badp.bundle" "$BADP"
 expect_refused "install refused when a binary file changes" "binary files: selfdrive/blob.dat" bash "$DEV" install "$W/badb.bundle" "$BADB"
 expect_refused "install refused for a branch without the baseline" "does not contain baseline" bash "$DEV" install "$W/orph.bundle" "$ORPH"
+# The caller's directory never matters: from a folder whose .git points nowhere, the bundle is still read.
+mkdir -p "$W/brokengit"; printf 'gitdir: %s/no-such-worktree\n' "$W" > "$W/brokengit/.git"
+expect_refused "install reads the bundle whatever the current directory" "bundle branch is $GOOD, expected 0000000000000000000000000000000000000001" \
+  bash -c 'cd "$1" && shift && exec bash "$@"' _ "$W/brokengit" "$DEV" install "$W/good.bundle" 0000000000000000000000000000000000000001
 echo "x = 9" > "$OP_DIR/selfdrive/a.py"
 expect_refused "install refused with local edits" "uncommitted changes" bash "$DEV" install "$W/good.bundle" "$GOOD"
 git -C "$OP_DIR" checkout -q -- selfdrive/a.py
@@ -138,7 +142,7 @@ sleep 0.3
 bsm_line() {  # commit created in_fingerprint waited_s
   printf '{"ctx": {"daemon": "card", "dongle_id": "test-dongle", "commit": "%s", "dirty": true}, "created": %s, "msg": {"event$s": "rampilot late BSM check", "bsm_in_fingerprint$b": %s, "waited_s$f": %s}}\n' "$@"
 }
-bsm_line "$GOOD" 1796130000.5 false 2.5 > "$LOG_DIR/swaglog.1"
+bsm_line "$GOOD" 1796130000.5 false 2.5 > "$LOG_DIR/swaglog.0000000001"
 if verified="$(bash "$DEV" verify)" && [[ "$verified" == *"verify ok on $UPDATED"* ]]; then
   ok "verify confirms the second release with stable processes"
 else
@@ -146,11 +150,13 @@ else
 fi
 [[ "$verified" == *"blind-spot startup check: no log line from ${UPDATED:0:10} found"* ]] \
   && ok "verify ignores a blind-spot line from another build" || { bad "verify ignores a blind-spot line from another build"; echo "$verified" | sed 's/^/     /'; }
-# The newest line for the installed build is not the last line in the file (the case seen on 12/1)
-{ bsm_line "$UPDATED" 1796126400.25 true 0.31; bsm_line "$UPDATED" 1796040000.75 true 0.0; bsm_line "$GOOD" 1796130000.5 false 2.5; } > "$LOG_DIR/swaglog.2"
+# The installed build's latest line in the order written (swaglog file numbers, then lines), not by "created": card
+# writes it early in a boot, when the device clock can read an older date. Other builds' lines are ignored.
+{ bsm_line "$UPDATED" 1796126400.25 true 0.31; bsm_line "$GOOD" 1796130000.5 false 2.5; } > "$LOG_DIR/swaglog.0000000002"
+{ bsm_line "$UPDATED" 1796130002.5 true 0.0; bsm_line "$UPDATED" 1751465107.75 false 2.5; bsm_line "$GOOD" 1796130001.5 true 0.0; } > "$LOG_DIR/swaglog.0000000003"
 verified="$(bash "$DEV" verify 2>&1)"
-[[ "$verified" == *"blind-spot startup check: bsm_in_fingerprint=true waited_s=0.31 at 2026-12-01 12:00:00Z"* ]] \
-  && ok "verify shows the installed build's newest blind-spot line" || { bad "verify shows the installed build's newest blind-spot line"; echo "$verified" | sed 's/^/     /'; }
+[[ "$verified" == *"blind-spot startup check: bsm_in_fingerprint=false waited_s=2.5 at $(date -u -d @1751465107 '+%Y-%m-%d %H:%M:%SZ') by the device clock"* ]] \
+  && ok "verify shows the installed build's latest blind-spot line in the order written" || { bad "verify shows the installed build's latest blind-spot line in the order written"; echo "$verified" | sed 's/^/     /'; }
 [[ "$verified" != *"test-dongle"* ]] && ok "verify does not print the device id" || bad "verify does not print the device id"
 ( sleep 0.5; kill $P2 2>/dev/null ) &
 expect_refused "verify catches a stopped process" "not stable" bash "$DEV" verify

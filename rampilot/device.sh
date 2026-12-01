@@ -178,7 +178,7 @@ install() (
     [ -f "$bundle" ] || die "bundle $bundle not found"
     bundle="$(readlink -f "$bundle")"
     git_op bundle verify "$bundle" >/dev/null 2>&1 || die "bundle failed verification (missing baseline objects or damaged file)"
-    bundle_head="$(git bundle list-heads "$bundle" "refs/heads/$TARGET_BRANCH" | awk '{print $1}')"
+    bundle_head="$(git_op bundle list-heads "$bundle" "refs/heads/$TARGET_BRANCH" | awk '{print $1}')"  # in the checkout, whatever the caller's directory
     [ -n "$bundle_head" ] || die "bundle has no $TARGET_BRANCH branch"
     [ "$bundle_head" = "$sha" ] || die "bundle branch is $bundle_head, expected $sha"
     git_op fetch -q --no-write-fetch-head "$bundle" "refs/heads/$TARGET_BRANCH" || die "could not fetch $TARGET_BRANCH from the bundle"
@@ -269,19 +269,18 @@ rollback() {
   return 0
 }
 
-# The newest "rampilot late BSM check" swaglog line written by the installed commit, as its result and UTC time.
-# swaglog lines are JSON with ctx.commit and "created"; file order is not time order, so pick by "created".
+# The latest "rampilot late BSM check" swaglog line written by the installed commit, as its result and time. Lines
+# are taken in the order written (swaglog file numbers, then line order): "created" is the device clock, which can
+# read an older date early in a boot, when card writes this line.
 bsm_summary() {  # $1 = installed commit
-  local tab line created in waited
-  tab="$(printf '\t')"
-  line="$( (grep -rhF '"rampilot late BSM check"' "$LOG_DIR" 2>/dev/null || true) | grep -F "\"commit\": \"$1\"" \
-    | awk 'match($0, /"created": [0-9.]+/) { print substr($0, RSTART + 11, RLENGTH - 11) "\t" $0 }' \
-    | sort -t "$tab" -k1,1n | tail -1 | cut -f2- || true)"
+  local files=("$LOG_DIR"/swaglog.*) line created in waited
+  [ -e "${files[0]}" ] || { echo "no log line from ${1:0:10} found"; return 0; }
+  line="$( { LC_ALL=C grep -hF '"rampilot late BSM check"' -- "${files[@]}" 2>/dev/null || true; } | grep -F "\"commit\": \"$1\"" | tail -1 || true)"
   if [ -z "$line" ]; then echo "no log line from ${1:0:10} found"; return 0; fi
   created="$(echo "$line" | grep -oE '"created": [0-9]+' | grep -oE '[0-9]+$' || true)"
   in="$(echo "$line" | grep -oE '"bsm_in_fingerprint[^"]*": [a-z]+' | grep -oE '[a-z]+$' || true)"
   waited="$(echo "$line" | grep -oE '"waited_s[^"]*": [^,}]+' | sed 's/.*: //' || true)"
-  echo "bsm_in_fingerprint=${in:-?} waited_s=${waited:-?} at $(date -u -d "@$created" '+%Y-%m-%d %H:%M:%SZ' 2>/dev/null || echo "$created")"
+  echo "bsm_in_fingerprint=${in:-?} waited_s=${waited:-?} at $(date -u -d "@$created" '+%Y-%m-%d %H:%M:%SZ' 2>/dev/null || echo "$created") by the device clock"
 }
 
 verify() {  # onroad processes start on the installed commit and stay up
