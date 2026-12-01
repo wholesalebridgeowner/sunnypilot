@@ -61,6 +61,15 @@ HEALTH_WINDOW_S = 10.0        # the agent reads its own CPU time and memory this
 CPU_LIMIT_PCT = 15.0          # of one core, for two readings in a row
 RSS_LIMIT_MB = 150.0
 PROBE_NOT_AVAILABLE = {"result": UNKNOWN, "helperSha": None, "probeMs": 0}
+# The device type, read as the build itself reads it (system/hardware/tici/hardware.py get_device_type): "tici" is
+# the comma three, "tizi" the comma 3X, "mici" the comma four.
+DEVICE_MODEL = Path("/sys/firmware/devicetree/base/model")
+# Owner-signed setting requests (owner_receiver.py) are fetched and applied only on these devices. The request
+# domains (owner_settings.py) are pinned to the settings of the comma three's build (sunnypilot 0.10.1, 1f7233cb).
+# The comma four runs sunnypilot 0.11 with another settings screen (LanguageSetting values differ, for one), so on
+# it, and on any device that cannot be read, no owner request is fetched or applied until the domains are pinned
+# to its build. Everything the agent measures and sends is the same on every device.
+OWNER_APPLY_DEVICES = frozenset({"tici", "tizi"})
 
 
 class Agent:
@@ -456,6 +465,21 @@ def message_decoder(messaging):
     return decode
 
 
+def device_type(path=DEVICE_MODEL):
+    """"tici", "tizi", "mici", ... from the device tree's model name ("comma tici"); None when it cannot be read."""
+    try:
+        with open(path, "rb") as handle:
+            model = handle.read().decode("ascii", "replace").strip("\x00").strip()
+    except OSError:
+        return None
+    return model.split("comma ")[-1] or None
+
+
+def owner_apply_allowed(kind) -> bool:
+    """True only on a device whose build the owner-request domains are pinned to (OWNER_APPLY_DEVICES)."""
+    return kind in OWNER_APPLY_DEVICES
+
+
 def _resource_probe():
     rss_kib = 0
     try:
@@ -495,11 +519,13 @@ def main() -> None:  # pragma: no cover - runs on the Comma
     def slot_check(streams=STREAMS):
         return not device_telemetry.slot_problems(device_telemetry.msgq_reader_counts(streams))
 
-    owner_receiver = OwnerReceiver(
-        OwnerApplier(params, home / "owner-history", key, applier.journal),
-        control_clock_ns=time.monotonic_ns,
-        board_clock_ns=lambda: time.clock_gettime_ns(time.CLOCK_BOOTTIME),
-        ignition_socket=lambda: messaging.sub_sock("pandaStates", conflate=True) if slot_check(("pandaStates",)) else None)
+    owner_receiver = None
+    if owner_apply_allowed(device_type()):
+        owner_receiver = OwnerReceiver(
+            OwnerApplier(params, home / "owner-history", key, applier.journal),
+            control_clock_ns=time.monotonic_ns,
+            board_clock_ns=lambda: time.clock_gettime_ns(time.CLOCK_BOOTTIME),
+            ignition_socket=lambda: messaging.sub_sock("pandaStates", conflate=True) if slot_check(("pandaStates",)) else None)
 
     def can_decode(raw):
         event = messaging.log_from_bytes(raw)

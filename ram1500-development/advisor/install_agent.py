@@ -13,6 +13,17 @@ one of its modules would exit without a trace. AGENT_PAYLOAD therefore names
 every file the agent needs beside it, `install` refuses while one of them is
 missing, and `payload` prints the list for whoever copies the files.
 
+Known originals. The comma three's continue.sh (ORIGINAL, read on the device)
+is the one this tool was written for; on it everything is exactly as before.
+The comma four's installer writes the template of its own build
+(selfdrive/ui/installer/continue_openpilot.sh at c000673: ORIGINAL_ENV), and
+on the four the log keeper is started by its own line in continue.sh
+(KEEPER_LINE, directly before the exec line) instead of by the agent's
+launcher. Each known original, with or without that keeper line, is accepted;
+`uninstall` restores the exact original the hook was added to. When the keeper
+line is in continue.sh, the launcher does not start the keeper a second time
+(START_SCRIPT_KEEPER_IN_CONTINUE); otherwise it is START_SCRIPT, byte for byte.
+
 Usage on the Comma:  python3 install_agent.py install|uninstall|status|payload
 """
 from __future__ import annotations
@@ -34,6 +45,22 @@ START_SCRIPT = b"""#!/usr/bin/bash
 # Drive Advisor agent launcher, started in the background by /data/continue.sh.
 # Also starts the log keeper when it is installed (owner GO 2026-11-21), detached, lowest priority.
 [ -x /data/ram-diag/keeper/keep_logs.sh ] && ( setsid nice -n 19 /data/ram-diag/keeper/keep_logs.sh </dev/null >/dev/null 2>&1 & )
+cd /data/openpilot || exit 0
+export PYTHONPATH=/data/openpilot:/data/ram-diag/advisor
+export PYTHONDONTWRITEBYTECODE=1
+exec setsid nice -n 10 /usr/local/venv/bin/python3 /data/ram-diag/advisor/agent.py </dev/null >/dev/null 2>&1
+"""
+# The comma four: its installer's continue.sh template, and the keeper's own start line (four-setup/
+# continue-keeper-line.txt, cap 24 GB) placed directly before the exec line.
+ORIGINAL_ENV = b"#!/usr/bin/env bash\n\ncd /data/openpilot\nexec ./launch_openpilot.sh\n"
+KEEPER_LINE = (b"( [ -x /data/ram-diag/keeper/keep_logs.sh ] && KEEP_CAP_MB=24576 setsid nice -n 19"
+               b" /data/ram-diag/keeper/keep_logs.sh ) </dev/null >/dev/null 2>&1 &\n")
+KNOWN_ORIGINALS = tuple(base.replace(EXEC_LINE, keeper + EXEC_LINE)
+                        for base in (ORIGINAL, ORIGINAL_ENV) for keeper in (b"", KEEPER_LINE))
+# The launcher where continue.sh starts the keeper itself: START_SCRIPT without the keeper line.
+START_SCRIPT_KEEPER_IN_CONTINUE = b"""#!/usr/bin/bash
+# Drive Advisor agent launcher, started in the background by /data/continue.sh.
+# The log keeper has its own start line in /data/continue.sh on this device, so it is not started here.
 cd /data/openpilot || exit 0
 export PYTHONPATH=/data/openpilot:/data/ram-diag/advisor
 export PYTHONDONTWRITEBYTECODE=1
@@ -93,51 +120,65 @@ def _atomic_write(path: Path, data: bytes, mode: int) -> None:
     os.replace(tmp, path)
 
 
+def _hooked(original: bytes) -> bytes:
+    return original.replace(EXEC_LINE, HOOK + EXEC_LINE)
+
+
+def _layout(data: bytes) -> tuple:
+    """("original", it), ("installed", the original the hook was added to) or ("unknown", None)."""
+    for original in KNOWN_ORIGINALS:
+        if data == original:
+            return "original", original
+        if data == _hooked(original):
+            return "installed", original
+    return "unknown", None
+
+
+def start_script_for(original: bytes) -> bytes:
+    """The launcher for this continue.sh: without the keeper start when continue.sh starts the keeper itself."""
+    return START_SCRIPT_KEEPER_IN_CONTINUE if KEEPER_LINE in original else START_SCRIPT
+
+
 def hook_status(continue_path: Path = CONTINUE) -> str:
-    data = Path(continue_path).read_bytes()
-    if data == ORIGINAL:
-        return "original"
-    if data == HOOKED:
-        return "installed"
-    return "unknown"
+    return _layout(Path(continue_path).read_bytes())[0]
 
 
 def install_hook(continue_path: Path = CONTINUE, backup_path: Path = HOME / "continue.sh.orig",
                  *, launcher_path: Path | None = None) -> str:
     continue_path, backup_path = Path(continue_path), Path(backup_path)
-    status = hook_status(continue_path)
+    status, original = _layout(continue_path.read_bytes())
     if status not in ("original", "installed"):
         raise InstallError("unknown_continue_script")
     if not backup_path.exists():
-        _atomic_write(backup_path, ORIGINAL, 0o644)
-    if backup_path.read_bytes() != ORIGINAL:
+        _atomic_write(backup_path, original, 0o644)
+    if backup_path.read_bytes() != original:
         raise InstallError("backup_mismatch")
     # Prepare the launcher only after the hook and rollback bytes have been checked.
     if launcher_path is not None:
-        write_start_script(launcher_path)
+        write_start_script(launcher_path, start_script_for(original))
     if status == "installed":
         return "already_installed"
-    _atomic_write(continue_path, HOOKED, 0o755)
-    if hook_status(continue_path) != "installed":
+    _atomic_write(continue_path, _hooked(original), 0o755)
+    if _layout(continue_path.read_bytes()) != ("installed", original):
         raise InstallError("verify_failed")
     return "installed"
 
 
 def uninstall_hook(continue_path: Path = CONTINUE, backup_path: Path = HOME / "continue.sh.orig") -> str:
     continue_path = Path(continue_path)
-    status = hook_status(continue_path)
+    status, original = _layout(continue_path.read_bytes())
     if status == "original":
         return "not_installed"
     if status != "installed":
         raise InstallError("unknown_continue_script")
-    _atomic_write(continue_path, ORIGINAL, 0o755)
-    if hook_status(continue_path) != "original":
+    _atomic_write(continue_path, original, 0o755)
+    if _layout(continue_path.read_bytes()) != ("original", original):
         raise InstallError("verify_failed")
     return "uninstalled"
 
 
-def write_start_script(path: Path = HOME / "start_agent.sh") -> None:
-    _atomic_write(Path(path), START_SCRIPT, 0o755)
+def write_start_script(path: Path = HOME / "start_agent.sh", script: bytes = START_SCRIPT) -> None:
+    _atomic_write(Path(path), script, 0o755)
 
 
 def missing_payload(home: Path = HOME) -> list:
