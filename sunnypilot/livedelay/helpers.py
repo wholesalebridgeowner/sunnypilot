@@ -7,8 +7,9 @@ See the LICENSE.md file in the root directory for more details.
 from openpilot.common.params import Params
 
 
-def get_lat_delay(params: Params, stock_lat_delay: float) -> float:
-  if params.get_bool("LagdToggle"):
-    return float(params.get("LagdValueCache", return_default=True))
+def get_lat_delay(params: Params, stock_lat_delay: float | None = None) -> float:
+  # None means this process has not received a liveDelay yet.
+  if stock_lat_delay is not None and params.get_bool("LagdToggle"):
+    return stock_lat_delay
 
-  return stock_lat_delay
+  return float(params.get("LagdValueCache", return_default=True))

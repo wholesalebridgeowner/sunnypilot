@@ -12,6 +12,16 @@ from openpilot.selfdrive.ui.sunnypilot.layouts.settings.display import OnroadBri
 from openpilot.sunnypilot.sunnylink.sunnylink_state import SunnylinkState
 from openpilot.system.ui.lib.application import gui_app
 
+try:  # RamPilot: the optional phone dashboard feed must never keep the screen from starting.
+  from openpilot.selfdrive.ui.sunnypilot.screen_dashboard import screen_dashboard
+except Exception:
+  screen_dashboard = None
+  try:
+    from openpilot.common.swaglog import cloudlog
+    cloudlog.exception("rampilot: phone dashboard feed unavailable")
+  except Exception:
+    pass
+
 OpenpilotState = log.SelfdriveState.OpenpilotState
 MADSState = custom.ModularAssistiveDrivingSystem.ModularAssistiveDrivingSystemState
 
@@ -63,6 +73,10 @@ class UIStateSP:
       self.sunnylink_state.start()
     else:
       self.sunnylink_state.stop()
+    # RamPilot: optional phone dashboard feed from this frame's existing reads. 2 Hz, nonblocking, silent when the
+    # dashboard is off, never raises; after an unexpected failure it stays off until the screen restarts.
+    if screen_dashboard is not None:
+      screen_dashboard.publish(self.sm, self.started_frame, self.is_metric)
 
   def onroad_brightness_handle_alerts(self, _ui_state, alert):
     if _ui_state.sm.recv_frame["carState"] < _ui_state.started_frame:

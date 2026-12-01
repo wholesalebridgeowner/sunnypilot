@@ -203,6 +203,7 @@ enum class EventName_b8007ed8a646b5e6: uint16_t {
   SPEED_LIMIT_CHANGED,
   SPEED_LIMIT_PENDING,
   E2E_CHIME,
+  RAMPILOT_BLIND_SPOT_UNAVAILABLE,
 };
 CAPNP_DECLARE_ENUM(EventName, b8007ed8a646b5e6);
 CAPNP_DECLARE_SCHEMA(80ae746ee2596b11);
@@ -785,7 +786,7 @@ struct CarStateSP {
   class Pipeline;
 
   struct _capnpPrivate {
-    CAPNP_DECLARE_STRUCT_HEADER(b86e6369214c01c8, 1, 0)
+    CAPNP_DECLARE_STRUCT_HEADER(b86e6369214c01c8, 5, 0)
     #if !CAPNP_LITE
     static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
     #endif  // !CAPNP_LITE
@@ -4256,6 +4257,40 @@ public:
 
   inline float getSpeedLimit() const;
 
+  inline bool getRamHudSpeedLimitValid() const;
+
+  inline bool getDieselSupported() const;
+
+  inline bool getDpfRegenActive() const;
+
+  inline bool getDpfRegenValid() const;
+
+  inline float getFuelRemainingUsGal() const;
+
+  inline bool getFuelRemainingUsGalValid() const;
+
+  inline float getAvgFuelEconomyUsMpg() const;
+
+  inline bool getAvgFuelEconomyUsMpgValid() const;
+
+  inline float getInstantFuelEconomyUsMpg() const;
+
+  inline bool getInstantFuelEconomyUsMpgValid() const;
+
+  inline float getIdleFuelUsGalPerHour() const;
+
+  inline bool getIdleFuelUsGalPerHourValid() const;
+
+  inline float getRangeMiles() const;
+
+  inline bool getRangeMilesValid() const;
+
+  inline float getDefPercent() const;
+
+  inline bool getDefPercentValid() const;
+
+  inline float getRamHudSpeedLimit() const;
+
 private:
   ::capnp::_::StructReader _reader;
   template <typename, ::capnp::Kind>
@@ -4286,6 +4321,57 @@ public:
 
   inline float getSpeedLimit();
   inline void setSpeedLimit(float value);
+
+  inline bool getRamHudSpeedLimitValid();
+  inline void setRamHudSpeedLimitValid(bool value);
+
+  inline bool getDieselSupported();
+  inline void setDieselSupported(bool value);
+
+  inline bool getDpfRegenActive();
+  inline void setDpfRegenActive(bool value);
+
+  inline bool getDpfRegenValid();
+  inline void setDpfRegenValid(bool value);
+
+  inline float getFuelRemainingUsGal();
+  inline void setFuelRemainingUsGal(float value);
+
+  inline bool getFuelRemainingUsGalValid();
+  inline void setFuelRemainingUsGalValid(bool value);
+
+  inline float getAvgFuelEconomyUsMpg();
+  inline void setAvgFuelEconomyUsMpg(float value);
+
+  inline bool getAvgFuelEconomyUsMpgValid();
+  inline void setAvgFuelEconomyUsMpgValid(bool value);
+
+  inline float getInstantFuelEconomyUsMpg();
+  inline void setInstantFuelEconomyUsMpg(float value);
+
+  inline bool getInstantFuelEconomyUsMpgValid();
+  inline void setInstantFuelEconomyUsMpgValid(bool value);
+
+  inline float getIdleFuelUsGalPerHour();
+  inline void setIdleFuelUsGalPerHour(float value);
+
+  inline bool getIdleFuelUsGalPerHourValid();
+  inline void setIdleFuelUsGalPerHourValid(bool value);
+
+  inline float getRangeMiles();
+  inline void setRangeMiles(float value);
+
+  inline bool getRangeMilesValid();
+  inline void setRangeMilesValid(bool value);
+
+  inline float getDefPercent();
+  inline void setDefPercent(float value);
+
+  inline bool getDefPercentValid();
+  inline void setDefPercentValid(bool value);
+
+  inline float getRamHudSpeedLimit();
+  inline void setRamHudSpeedLimit(float value);
 
 private:
   ::capnp::_::StructBuilder _builder;
@@ -8571,6 +8657,244 @@ inline float CarStateSP::Builder::getSpeedLimit() {
 inline void CarStateSP::Builder::setSpeedLimit(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getRamHudSpeedLimitValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<32>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getRamHudSpeedLimitValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<32>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRamHudSpeedLimitValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<32>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getDieselSupported() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<33>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getDieselSupported() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<33>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setDieselSupported(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<33>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getDpfRegenActive() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<34>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getDpfRegenActive() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<34>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setDpfRegenActive(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<34>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getDpfRegenValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<35>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getDpfRegenValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<35>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setDpfRegenValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<35>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getFuelRemainingUsGal() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getFuelRemainingUsGal() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setFuelRemainingUsGal(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getFuelRemainingUsGalValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<36>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getFuelRemainingUsGalValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<36>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setFuelRemainingUsGalValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<36>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getAvgFuelEconomyUsMpg() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<3>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getAvgFuelEconomyUsMpg() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<3>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setAvgFuelEconomyUsMpg(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<3>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getAvgFuelEconomyUsMpgValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<37>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getAvgFuelEconomyUsMpgValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<37>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setAvgFuelEconomyUsMpgValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<37>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getInstantFuelEconomyUsMpg() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<4>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getInstantFuelEconomyUsMpg() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<4>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setInstantFuelEconomyUsMpg(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<4>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getInstantFuelEconomyUsMpgValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<38>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getInstantFuelEconomyUsMpgValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<38>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setInstantFuelEconomyUsMpgValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<38>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getIdleFuelUsGalPerHour() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<5>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getIdleFuelUsGalPerHour() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<5>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setIdleFuelUsGalPerHour(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<5>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getIdleFuelUsGalPerHourValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<39>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getIdleFuelUsGalPerHourValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<39>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setIdleFuelUsGalPerHourValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<39>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getRangeMiles() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getRangeMiles() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRangeMiles(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getRangeMilesValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<40>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getRangeMilesValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<40>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRangeMilesValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<40>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getDefPercent() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getDefPercent() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setDefPercent(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool CarStateSP::Reader::getDefPercentValid() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<41>() * ::capnp::ELEMENTS);
+}
+
+inline bool CarStateSP::Builder::getDefPercentValid() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<41>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setDefPercentValid(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<41>() * ::capnp::ELEMENTS, value);
+}
+
+inline float CarStateSP::Reader::getRamHudSpeedLimit() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<8>() * ::capnp::ELEMENTS);
+}
+
+inline float CarStateSP::Builder::getRamHudSpeedLimit() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<8>() * ::capnp::ELEMENTS);
+}
+inline void CarStateSP::Builder::setRamHudSpeedLimit(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<8>() * ::capnp::ELEMENTS, value);
 }
 
 inline bool LiveMapDataSP::Reader::getSpeedLimitValid() const {

@@ -12,6 +12,7 @@ from openpilot.common.swaglog import cloudlog
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
+from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -43,13 +44,15 @@ class Controls(ControlsExt):
 
     self.sm = messaging.SubMaster(['liveDelay', 'liveParameters', 'liveTorqueParameters', 'modelV2', 'selfdriveState',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'lateralManeuverPlan', 'carState', 'carOutput',
-                                   'driverMonitoringState', 'onroadEvents', 'driverAssistance', 'liveDelay'] + self.sm_services_ext,
+                                   'driverMonitoringState', 'onroadEvents', 'driverAssistance'] + self.sm_services_ext,
                                   poll='selfdriveState')
     self.pm = messaging.PubMaster(['carControl', 'controlsState'] + self.pm_services_ext)
 
     self.steer_limited_by_safety = False
+    self.lat_active_for_limits = False  # RamPilot: this cycle's get_lat_active() decision, reused in publish()
     self.curvature = 0.0
     self.desired_curvature = 0.0
+    self.lc_smoother = LaneChangeSmoother()  # RamPilot: gentler lane changes
 
     self.pose_calibrator = PoseCalibrator()
     self.calibrated_pose: Pose | None = None
@@ -76,6 +79,7 @@ class Controls(ControlsExt):
 
   def state_control(self):
     CS = self.sm['carState']
+    actuator_delay = self.control_lat_delay(self.sm)
 
     # Update VehicleModel
     lp = self.sm['liveParameters']
@@ -97,7 +101,7 @@ class Controls(ControlsExt):
 
       self.LaC.extension.update_model_v2(self.sm['modelV2'])
 
-      self.LaC.extension.update_lateral_lag(self.lat_delay)
+      self.LaC.extension.update_lateral_lag(actuator_delay)
 
     long_plan = self.sm['longitudinalPlan']
     model_v2 = self.sm['modelV2']
@@ -110,6 +114,7 @@ class Controls(ControlsExt):
 
     # Get which state to use for active lateral control
     _lat_active = self.get_lat_active(self.sm)
+    self.lat_active_for_limits = _lat_active
 
     CC.latActive = _lat_active and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
                    (not standstill or self.CP.steerAtStandstill)
@@ -135,12 +140,24 @@ class Controls(ControlsExt):
 
     # Steering PID loop and lateral MPC
     # Reset desired curvature to current to avoid violating the limits on engage
-    if self.sm.valid['lateralManeuverPlan']:
-      new_desired_curvature = self.sm['lateralManeuverPlan'].desiredCurvature if CC.latActive else self.curvature
+    # RamPilot: during a lane change only the RATE of the model's request is limited, gently for the first swing toward
+    # the new lane and faster for everything after it (selfdrive/controls/lib/rampilot_lane_change.py). Lateral control
+    # off or a lateral maneuver plan in charge: the request passes as stock and the smoother pauses (no re-arm).
+    in_lane_change = model_v2.meta.laneChangeState in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing)
+    lc_finishing = model_v2.meta.laneChangeState == LaneChangeState.laneChangeFinishing
+    lc_direction = model_v2.meta.laneChangeDirection
+    lc_side = LC_RIGHT if lc_direction == LaneChangeDirection.right else LC_LEFT if lc_direction == LaneChangeDirection.left else LC_NONE
+    if not CC.latActive:
+      self.lc_smoother.pause(in_lane_change, lc_side)
+      new_desired_curvature = self.curvature
+    elif self.sm.valid['lateralManeuverPlan']:
+      self.lc_smoother.pause(in_lane_change, lc_side)
+      new_desired_curvature = self.sm['lateralManeuverPlan'].desiredCurvature
     else:
-      new_desired_curvature = model_v2.action.desiredCurvature if CC.latActive else self.curvature
+      new_desired_curvature = self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature, model_v2.action.desiredCurvature,
+                                                      direction=lc_side, finishing=lc_finishing)
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
-    lat_delay = self.sm["liveDelay"].lateralDelay + LAT_SMOOTH_SECONDS
+    lat_delay = actuator_delay + LAT_SMOOTH_SECONDS
 
     actuators.curvature = self.desired_curvature
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
@@ -188,7 +205,8 @@ class Controls(ControlsExt):
       hudControl.leftLaneDepart = self.sm['driverAssistance'].leftLaneDeparture
       hudControl.rightLaneDepart = self.sm['driverAssistance'].rightLaneDeparture
 
-    if self.get_lat_active(self.sm):
+    # get_lat_active advances the blinker pause timer. Reuse this cycle's decision.
+    if self.lat_active_for_limits:
       CO = self.sm['carOutput']
       if self.CP.steerControlType == car.CarParams.SteerControlType.angle:
         self.steer_limited_by_safety = abs(CC.actuators.steeringAngleDeg - CO.actuatorsOutput.steeringAngleDeg) > \
@@ -237,7 +255,7 @@ class Controls(ControlsExt):
       self.update()
       CC, lac_log = self.state_control()
       self.publish(CC, lac_log)
-      self.get_params_sp(self.sm)
+      self.get_params_sp()
       self.run_ext(self.sm, self.pm)
       rk.monitor_time()
 

@@ -24,6 +24,7 @@ class ControlsExt(ModelStateBase):
     ModelStateBase.__init__(self)
     self.CP = CP
     self.params = params
+    self.use_live_lat_delay = params.get_bool("LagdToggle")
     self._param_update_time: float = 0.0
     self.blinker_pause_lateral = BlinkerPauseLateral()
 
@@ -47,14 +48,20 @@ class ControlsExt(ModelStateBase):
     else:
       return lac
 
-  def get_params_sp(self, sm: messaging.SubMaster) -> None:
+  def get_params_sp(self) -> None:
     if time.monotonic() - self._param_update_time > PARAMS_UPDATE_PERIOD:
       self.blinker_pause_lateral.get_params()
 
-      if self.CP.lateralTuning.which() == 'torque':
-        self.lat_delay = get_lat_delay(self.params, sm["liveDelay"].lateralDelay)
+      self.use_live_lat_delay = self.params.get_bool("LagdToggle")
+      self.lat_delay = get_lat_delay(self.params)
 
       self._param_update_time = time.monotonic()
+
+  def control_lat_delay(self, sm: messaging.SubMaster) -> float:
+    # Sample at controller cadence without reading the parameter store every cycle.
+    if self.use_live_lat_delay and sm.seen["liveDelay"]:
+      return sm["liveDelay"].lateralDelay
+    return self.lat_delay
 
   def get_lat_active(self, sm: messaging.SubMaster) -> bool:
     if self.blinker_pause_lateral.update(sm['carState']):

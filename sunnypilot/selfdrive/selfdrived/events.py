@@ -24,6 +24,28 @@ EventNameSP = custom.OnroadEventSP.EventName
 EVENT_NAME_SP = {v: k for k, v in EventNameSP.schema.enumerants.items()}
 
 IS_MICI = HARDWARE.get_device_type() == 'mici'
+RAMPILOT_BSM_TITLE = "Comma Blind-Spot Data Unavailable"
+RAMPILOT_BSM_SHORT = "No Comma\nblind-spot data"
+
+
+def rampilot_bsm_unavailable(CP: car.CarParams) -> bool:
+  return CP.carFingerprint == "RAM_1500_5TH_GEN" and not CP.enableBsm
+
+
+def pre_lane_change_alert(direction: str) -> AlertCallbackType:
+  def alert(CP, CS, sm, metric, soft_disable_time, personality):
+    missing_bsm = rampilot_bsm_unavailable(CP)
+    if IS_MICI:
+      title = f"Steer {direction}"
+      body = RAMPILOT_BSM_SHORT if missing_bsm else "Confirm Lane Change"
+    else:
+      prompt = f"Steer {direction} to Start Lane Change Once Safe"
+      title, body = (RAMPILOT_BSM_TITLE, prompt) if missing_bsm else (prompt, "")
+    # MICI gives its audible steering-limit prompt LOW priority.
+    priority = Priority.LOWER if IS_MICI and missing_bsm else Priority.LOW
+    return Alert(title, body, AlertStatus.normal, AlertSize.mid if body else AlertSize.small,
+                 priority, VisualAlert.none, AudibleAlert.none, .1)
+  return alert
 
 
 def speed_limit_adjust_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
@@ -190,6 +212,11 @@ EVENTS_SP: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventNameSP.pedalPressedAlertOnly: {
     ET.WARNING: NoEntryAlert("Pedal Pressed")
+  },
+
+  EventNameSP.rampilotBlindSpotUnavailable: {
+    ET.PERMANENT: (NormalPermanentAlert("Check Mirrors", RAMPILOT_BSM_SHORT, duration=1., priority=Priority.LOWEST) if IS_MICI
+                   else NormalPermanentAlert(RAMPILOT_BSM_TITLE, "Check mirrors before changing lanes", duration=1.)),
   },
 
   EventNameSP.laneTurnLeft: {

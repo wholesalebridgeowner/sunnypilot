@@ -30,7 +30,7 @@ from openpilot.sunnypilot.selfdrive.car.car_specific import CarSpecificEventsSP
 from openpilot.sunnypilot.selfdrive.car.cruise_helpers import CruiseHelper
 from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.controller import IntelligentCruiseButtonManagement
 from openpilot.sunnypilot.selfdrive.selfdrived.button_state_tracker import ButtonStateTracker
-from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP
+from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP, rampilot_bsm_unavailable
 
 REPLAY = "REPLAY" in os.environ
 SIMULATION = "SIMULATION" in os.environ
@@ -51,6 +51,7 @@ MonitoringPolicy = log.DriverMonitoringState.MonitoringPolicy
 TurnDirection = custom.ModelDataV2SP.TurnDirection
 
 IGNORED_SAFETY_MODES = (SafetyModel.silent, SafetyModel.noOutput)
+RAMPILOT_BSM_NOTICE_S = 15.
 
 
 class SelfdriveD(CruiseHelper):
@@ -66,6 +67,8 @@ class SelfdriveD(CruiseHelper):
       cloudlog.info("selfdrived got CarParams")
     else:
       self.CP = CP
+
+    self.rampilot_bsm_off = rampilot_bsm_unavailable(self.CP)
 
     if CP_SP is None:
       cloudlog.info("selfdrived is waiting for CarParamsSP")
@@ -178,6 +181,25 @@ class SelfdriveD(CruiseHelper):
     self.car_events_sp = CarSpecificEventsSP(self.CP, self.CP_SP)
 
     CruiseHelper.__init__(self, self.CP)
+
+  def update_lane_change_events(self, CS):
+    lane_change_state = self.sm['modelV2'].meta.laneChangeState
+    if lane_change_state == LaneChangeState.preLaneChange:
+      direction = self.sm['modelV2'].meta.laneChangeDirection
+      if (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
+         (CS.rightBlindspot and direction == LaneChangeDirection.right):
+        self.events.add(EventName.laneChangeBlocked)
+      else:
+        if direction == LaneChangeDirection.left:
+          self.events.add(EventName.preLaneChangeLeft)
+        else:
+          self.events.add(EventName.preLaneChangeRight)
+    elif lane_change_state in (LaneChangeState.laneChangeStarting, LaneChangeState.laneChangeFinishing):
+      self.events.add(EventName.laneChange)
+
+    if self.rampilot_bsm_off and (self.sm.frame < int(RAMPILOT_BSM_NOTICE_S / DT_CTRL) or
+                                  lane_change_state in (LaneChangeState.preLaneChange, LaneChangeState.laneChangeStarting)):
+      self.events_sp.add(custom.OnroadEventSP.EventName.rampilotBlindSpotUnavailable)
 
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
@@ -320,20 +342,7 @@ class SelfdriveD(CruiseHelper):
       self.events.add(EventName.excessiveActuation)
     # ******************************************************************************************
 
-    # Handle lane change
-    if self.sm['modelV2'].meta.laneChangeState == LaneChangeState.preLaneChange:
-      direction = self.sm['modelV2'].meta.laneChangeDirection
-      if (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
-         (CS.rightBlindspot and direction == LaneChangeDirection.right):
-        self.events.add(EventName.laneChangeBlocked)
-      else:
-        if direction == LaneChangeDirection.left:
-          self.events.add(EventName.preLaneChangeLeft)
-        else:
-          self.events.add(EventName.preLaneChangeRight)
-    elif self.sm['modelV2'].meta.laneChangeState in (LaneChangeState.laneChangeStarting,
-                                                    LaneChangeState.laneChangeFinishing):
-      self.events.add(EventName.laneChange)
+    self.update_lane_change_events(CS)
 
     # Handle lane turn
     lane_turn_direction = self.sm['modelDataV2SP'].laneTurnDirection

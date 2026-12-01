@@ -1,6 +1,8 @@
 from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs
-from opendbc.car.chrysler.values import CUSW_CARS, DBC, STEER_THRESHOLD, RAM_CARS
+from opendbc.car.carlog import carlog
+from opendbc.car.chrysler.ram_dt_diesel import DieselReadouts, supports_diesel
+from opendbc.car.chrysler.values import CUSW_CARS, DBC, STEER_THRESHOLD, RAM_CARS, RAM_DT
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
 
@@ -8,6 +10,12 @@ from opendbc.sunnypilot.car.chrysler.carstate_ext import CarStateExt
 from opendbc.sunnypilot.car.chrysler.mads import MadsCarState
 
 ButtonType = structs.CarState.ButtonEvent.Type
+
+
+# Observed on the US-configured Ram DT. Unconfirmed codes (including 0x04/0x0D)
+# and unavailable codes 0x00/0x3F leave the display blank.
+SPEED_LIMIT_MPH = {0x05: 25, 0x06: 30, 0x07: 35, 0x08: 40, 0x09: 45, 0x0A: 50, 0x0B: 55, 0x0C: 60, 0x0E: 70}
+SPEED_LIMIT_FRESH_NS = 1_500_000_000
 
 
 class CarState(CarStateBase, MadsCarState, CarStateExt):
@@ -28,6 +36,75 @@ class CarState(CarStateBase, MadsCarState, CarStateExt):
       self.shifter_values = can_define.dv["GEAR"]["PRNDL"]
 
     self.distance_button = 0
+    self.limit_sample_ns: int | None = None
+    self.display_clock_ns = 0
+    self.display_now_ns: int | None = None
+    self.limit_mps = 0.0
+    self.limit_fresh = False
+    self.display_failed = False
+    self.diesel = DieselReadouts() if supports_diesel(CP) else None
+    if CP.carFingerprint in RAM_DT:
+      self.observe_can = self.observe_display_data
+
+  def observe_display_data(self, packets, now_nanos, packet_valid):
+    # RamPilot: display-only decoding runs inside card's loop. A failure here must never stop card (and with it
+    # carState and steering): clear the readouts and stop decoding them for this drive.
+    try:
+      self._observe_display_data(packets, now_nanos, packet_valid)
+    except Exception:
+      self.display_off("decoding")
+
+  def display_off(self, where: str) -> None:
+    self.display_failed = True
+    self.limit_fresh = False
+    self.display_now_ns = None
+    self.observe_can = None
+    carlog.exception(f"rampilot: display {where} failed; Ram readouts off for this drive")
+
+  def display_state_sp(self) -> structs.CarStateSP:
+    """A CarStateSP carrying the display readouts, or a blank one once they have failed (display-only)."""
+    ret_sp = structs.CarStateSP()
+    if self.display_failed:
+      return ret_sp
+    try:
+      if self.limit_fresh and self.limit_mps > 0:
+        ret_sp.ramHudSpeedLimit = self.limit_mps
+        ret_sp.ramHudSpeedLimitValid = True
+      if self.diesel is not None:
+        self.diesel.publish(ret_sp, self.display_now_ns)
+      return ret_sp
+    except Exception:
+      self.display_off("publishing")
+      return structs.CarStateSP()
+
+  def _observe_display_data(self, packets, now_nanos, packet_valid):
+    # In replay, CAN logMonoTime supplies the publication clock. An empty replay
+    # tick has no recording time; withhold until a timestamp is available again.
+    now = now_nanos if now_nanos is not None else max((stamp for stamp, _ in packets), default=None)
+    self.limit_fresh = False
+    self.display_now_ns = None
+    if now is None or now < self.display_clock_ns:
+      return
+    self.display_now_ns = self.display_clock_ns = now
+    diesel_ids = self.diesel.addresses if self.diesel is not None else ()
+    for i, (stamp, frames) in enumerate(packets):
+      if stamp < 0 or stamp > now:
+        continue
+      valid = None
+      for address, data, bus in frames:
+        if bus != 0 or (address != 0x265 and address not in diesel_ids):
+          continue
+        if valid is None and packet_valid is not None:
+          valid = packet_valid(i)
+        if address == 0x265:
+          if self.limit_sample_ns is not None and stamp < self.limit_sample_ns:
+            continue
+          self.limit_sample_ns = stamp
+          mph = SPEED_LIMIT_MPH.get(data[5], 0) if (packet_valid is None or valid) and len(data) == 8 else 0
+          self.limit_mps = mph * CV.MPH_TO_MS
+        else:
+          self.diesel.observe(address, data, stamp, bool(valid))
+    self.limit_fresh = self.limit_sample_ns is not None and now - self.limit_sample_ns <= SPEED_LIMIT_FRESH_NS
 
   def update(self, can_parsers) -> tuple[structs.CarState, structs.CarStateSP]:
     cp = can_parsers[Bus.pt]
@@ -37,7 +114,7 @@ class CarState(CarStateBase, MadsCarState, CarStateExt):
       return self.update_cusw(cp, cp_cam)
 
     ret = structs.CarState()
-    ret_sp = structs.CarStateSP()
+    ret_sp = self.display_state_sp()
 
     prev_distance_button = self.distance_button
     self.distance_button = cp.vl["CRUISE_BUTTONS"]["ACC_Distance_Dec"]
