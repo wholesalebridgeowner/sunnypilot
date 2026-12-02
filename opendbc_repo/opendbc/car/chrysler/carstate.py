@@ -71,14 +71,15 @@ class CarState(CarStateBase, MadsCarState, CarStateExt):
       self.observe_can = self.observe_display_data
 
   def observe_ram_dt_long(self, packets, now_nanos, packet_valid):
-    # RamPilot long: every factory DAS_3 (bus 2) and every bus-0 DAS_3 echo of this update. Unlike the readouts this is
+    # RamPilot long: every factory DAS_3 (bus 2), bus-0 DAS_3 echo and refused copy of this update. Unlike the readouts this is
     # not display-only (it gives the copies their exact factory bytes and the warning its delivery count), so a readout
     # failure stops only the readouts: display_off() clears the hook, and update() sets it again.
     self.das_3_seen = []
     delivery = self.das_3_delivery
     for stamp, frames in packets:
       for address, data, bus in frames:
-        if address == RAM_DT_DAS_3_ADDR and bus in (2, rampilot_long.DAS_3_ECHO_SRC) and len(data) == 8:
+        if address == RAM_DT_DAS_3_ADDR and bus in (2, rampilot_long.DAS_3_ECHO_SRC, rampilot_long.DAS_3_REJECT_SRC) and \
+           len(data) == 8:
           if bus == 2:
             self.das_3_seen.append(bytes(data))
           delivery.observe(stamp, bytes(data), bus)

@@ -11,6 +11,8 @@ SAFETY_UNUSED(safety_rx_hook);
 SAFETY_UNUSED(safety_tx_hook);
 SAFETY_UNUSED(safety_fwd_hook);
 SAFETY_UNUSED(safety_fwd_packet_hook);
+SAFETY_UNUSED(safety_fwd_priority);
+SAFETY_UNUSED(safety_tx_dropped);
 SAFETY_UNUSED(safety_tick);
 SAFETY_UNUSED(set_safety_hooks);
 SAFETY_UNUSED(mads_heartbeat_engaged_check);

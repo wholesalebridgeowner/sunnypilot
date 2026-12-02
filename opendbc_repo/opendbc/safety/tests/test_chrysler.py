@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import itertools
+import random
 import unittest
 
 from opendbc.can.packer import set_value
@@ -374,6 +375,279 @@ class TestChryslerRamDTRamPilotLongSafety(TestChryslerRamDTSafety):
       self._rx_stock_settled(self.STOCK_COAST)
       self.assertEqual(-1, self.fwd_bus, fields)
       self.assertTrue(self.safety.get_controls_allowed(), fields)
+
+  def _priority_frames(self):
+    """factory DAS_3 frames the fwd hook never blocks for braking: any deceleration request, either brake preparation bit"""
+    frames = [{**self.STOCK_COAST, "ACC_DECEL_REQ": decel_req} for decel_req in range(1, 8)]
+    frames += [{**self.STOCK_CRUISE, name: 1} for name in ("COLLISION_BRK_PREP", "ACC_BRK_PREP")]
+    return frames + [*self.PRIORITY_FRAMES]
+
+  def test_fwd_priority(self):
+    # A forwarded factory DAS_3 that requests braking or brake preparation goes ahead of everything queued for bus 0
+    # (safety_fwd_priority; the H7 firmware asks it about each message it forwards, rampilot/panda-patches/0002). It
+    # depends on the frame alone: the same disengaged, engaged with the comma sending, in an emergency window and after a
+    # fallback latch, and every such frame is forwarded. Ordinary factory DAS_3 frames, DAS_3 frames that aren't 8 bytes
+    # (never blocked, but no priority), 0x99 with an extended identifier, DAS_3 frames on the other buses and every other
+    # address never have priority.
+    ordinary = (self.STOCK_CRUISE, self.STOCK_COAST, {**self.STOCK_COAST, "ACC_DECEL": 2000},
+                {**self.STOCK_CRUISE, "ACC_STANDSTILL": 1, "ACC_GO": 1, "GR_MAX_REQ": 15})
+    for state in ("disengaged", "engaged", "emergency", "fallback"):
+      self.setUp()
+      if state != "disengaged":
+        self._engage(self.STOCK_CRUISE)
+      if state == "engaged":
+        self._rx_stock(self.STOCK_COAST)
+        self.assertEqual(-1, self.fwd_bus)
+        self.assertTrue(self.safety.get_controls_allowed())
+      elif state == "emergency":
+        self._rx_stock(self.STOCK_AEB)
+        self.assertTrue(self.safety.get_chrysler_das_3_emergency_seen())
+      elif state == "fallback":
+        for _ in range(4):  # nothing reaches bus 0 for more than 60 ms: the delivery timeout latches
+          self._rx_stock(self.STOCK_CRUISE)
+        self.assertTrue(self.safety.get_chrysler_das_3_fallback())
+      for fields in self._priority_frames():
+        msg = self._das_3_msg(2, fields)
+        with self.subTest(state=state, fields=fields):
+          self.assertEqual(0, self.safety.safety_fwd_packet_hook(2, msg))
+          self.assertTrue(self.safety.safety_fwd_priority(2, msg))
+          for bus in (0, 1):
+            self.assertFalse(self.safety.safety_fwd_priority(bus, self._das_3_msg(bus, fields)))
+          extended = self._das_3_msg(2, fields)
+          extended[0].extended = 1
+          self.assertFalse(self.safety.safety_fwd_priority(2, extended))
+          bad = self._das_3_msg(2, fields, bad_checksum=True)  # still never blocked, but no priority
+          self.assertEqual(0, self.safety.safety_fwd_packet_hook(2, bad))
+          self.assertFalse(self.safety.safety_fwd_priority(2, bad))
+      for length in (0, 1, 7, 12, 64):
+        msg = libsafety_py.make_CANPacket(0x99, 2, b"\xff" * length)
+        self.assertEqual(0, self.safety.safety_fwd_packet_hook(2, msg), (state, length))
+        self.assertFalse(self.safety.safety_fwd_priority(2, msg), (state, length))
+      for fields in ordinary:
+        self.assertFalse(self.safety.safety_fwd_priority(2, self._das_3_msg(2, fields)), (state, fields))
+      # every address on every bus, with a factory braking frame's bytes (8, and the first 7) and with zeros
+      brake = bytes(self._das_3_msg(2, self.STOCK_BRAKING)[0].data[0:8])
+      for bus in range(3):
+        for addr in self.SCANNED_ADDRS:
+          for dat in (b"\x00" * 8, brake, brake[:7]):
+            expected = bus == 2 and addr == 0x99 and dat == brake
+            msg = libsafety_py.make_CANPacket(addr, bus, dat)
+            self.assertEqual(expected, self.safety.safety_fwd_priority(bus, msg), (state, bus, hex(addr), dat))
+
+  def test_fwd_priority_random_payloads(self):
+    # 4,000 random 8-byte factory DAS_3 payloads, half with a valid checksum, engaged with the comma sending: priority
+    # exactly for a valid frame that requests braking or brake preparation; every frame that requests braking or brake
+    # preparation is forwarded, valid or not, and the others are blocked
+    rng = random.Random(20261201)
+    das_3 = self.packer.dbc.name_to_msg["DAS_3"]
+    checksum = das_3.sigs["CHECKSUM"]
+    self._engage(self.STOCK_CRUISE)
+    self._rx_stock(self.STOCK_COAST)
+    self.assertEqual(-1, self.fwd_bus)
+    for i in range(4000):
+      dat = bytearray(rng.getrandbits(8) for _ in range(8))
+      valid = bytearray(dat)
+      set_value(valid, checksum, checksum.calc_checksum(das_3.address, checksum, valid))
+      if i % 2:
+        dat = valid
+      brakes = ((dat[4] >> 4) & 0x7) != 0 or (dat[6] & 0x03) != 0
+      msg = libsafety_py.make_CANPacket(0x99, 2, bytes(dat))
+      self.assertEqual(brakes and dat == valid, self.safety.safety_fwd_priority(2, msg), dat.hex())
+      self.assertEqual(0 if brakes else -1, self.safety.safety_fwd_packet_hook(2, msg), dat.hex())
+    self.assertTrue(self.safety.get_controls_allowed())
+
+  def test_fwd_priority_off_while_forwarding_is_off(self):
+    # with a relay malfunction nothing is forwarded, and nothing has priority, whatever the caller
+    self.safety.set_relay_malfunction(True)
+    for fields in self._priority_frames():
+      msg = self._das_3_msg(2, fields)
+      self.assertEqual(-1, self.safety.safety_fwd_packet_hook(2, msg), fields)
+      self.assertFalse(self.safety.safety_fwd_priority(2, msg), fields)
+
+  def test_fwd_priority_option_off(self):
+    # Without the option (Ram DT without bit 4, Pacifica, bit 4 on Pacifica or Ram HD) and in other safety modes, no
+    # message has priority: the firmware queues every forwarded message as stock does
+    for mode, param in ((CarParams.SafetyModel.chrysler, ChryslerSafetyFlags.RAM_DT),
+                        (CarParams.SafetyModel.chrysler, 0),
+                        (CarParams.SafetyModel.chrysler, ChryslerSafetyFlags.RAMPILOT_LONG),
+                        (CarParams.SafetyModel.chrysler, ChryslerSafetyFlags.RAM_HD | ChryslerSafetyFlags.RAMPILOT_LONG),
+                        (CarParams.SafetyModel.noOutput, 0), (CarParams.SafetyModel.allOutput, 0)):
+      self.safety.set_safety_hooks(mode, param)
+      self.safety.init_tests()
+      for bus in range(3):
+        for fields in self._priority_frames():
+          self.assertFalse(self.safety.safety_fwd_priority(bus, self._das_3_msg(bus, fields)), (mode, param, bus, fields))
+        for addr in (0x99, 0x1F4):
+          for length in (0, 7, 8, 64):
+            msg = libsafety_py.make_CANPacket(addr, bus, b"\xff" * length)
+            self.assertFalse(self.safety.safety_fwd_priority(bus, msg), (mode, param, bus, hex(addr), length))
+
+  # A full bus 0 queue: the panda could not queue a DAS_3 (safety_tx_dropped, rampilot/panda-patches/0002)
+
+  def test_dropped_copy_is_undone(self):
+    # The comma's copy was accepted, then the panda's bus 0 queue was full: the truck never got it. The bus 0 COUNTER and
+    # time go back to before the copy, so the same copy is ahead again and accepted, and with every copy dropped the
+    # delivery timeout ends the engagement as it does when nothing reaches bus 0.
+    engaged = self._engage(self.STOCK_CRUISE)  # reaches bus 0
+    stock = self._rx_stock(self.STOCK_CRUISE)  # blocked
+    self.assertEqual(-1, self.fwd_bus)
+    copy = self._das_3_msg(0, stock)
+    self.assertTrue(self._tx(copy))
+    self.assertEqual(stock["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.safety.safety_tx_dropped(copy, False)
+    self.assertEqual(engaged["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.safety.safety_tx_dropped(copy, False)  # undone once only
+    self.assertEqual(engaged["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.assertTrue(self._tx(copy))
+    self.assertEqual(stock["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.safety.safety_tx_dropped(copy, False)
+    for _ in range(2):  # 40 and 60 ms after the engagement frame, every copy dropped
+      stock = self._rx_stock(self.STOCK_CRUISE)
+      self.assertEqual(-1, self.fwd_bus)
+      copy = self._das_3_msg(0, stock)
+      self.assertTrue(self._tx(copy))
+      self.safety.safety_tx_dropped(copy, False)
+      self.assertEqual(engaged["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+      self.assertTrue(self.safety.get_controls_allowed())
+    self._rx_stock(self.STOCK_CRUISE)  # 80 ms without a DAS_3 on bus 0
+    self.assertFalse(self.safety.get_controls_allowed())
+    self.assertTrue(self.safety.get_chrysler_das_3_fallback())
+
+  def test_dropped_report_for_another_frame_changes_nothing(self):
+    # Only the copy the TX hook just accepted is undone: not another counter, another address, a refused copy, or the
+    # accepted copy once a later DAS_3 event happened
+    self._engage(self.STOCK_CRUISE)
+    stock = self._rx_stock(self.STOCK_CRUISE)
+    copy = self._das_3_msg(0, stock)
+    self.assertTrue(self._tx(copy))
+    for other in (self._das_3_msg(0, {**stock, "COUNTER": (stock["COUNTER"] + 1) % 16}), common.make_msg(0, 0xA6, 8)):
+      self.safety.safety_tx_dropped(other, False)
+      self.assertEqual(stock["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.assertFalse(self._tx(copy))  # a repeat: refused, so there is nothing to undo
+    self.safety.safety_tx_dropped(copy, False)
+    self.assertEqual(stock["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    nxt = self._rx_stock(self.STOCK_CRUISE)
+    copy = self._das_3_msg(0, nxt)
+    self.assertTrue(self._tx(copy))
+    self._rx_stock(self.STOCK_CRUISE)  # the next factory frame: too late to undo
+    self.safety.safety_tx_dropped(copy, False)
+    self.assertEqual(nxt["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    # the same when the next factory frame reaches the rx hook without a forwarding decision first
+    nxt = self._rx_stock(self.STOCK_CRUISE)
+    copy = self._das_3_msg(0, nxt)
+    self.assertTrue(self._tx(copy))
+    self._rx_stock(self.STOCK_CRUISE, fwd=False)
+    self.safety.safety_tx_dropped(copy, False)
+    self.assertEqual(nxt["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+
+  def test_dropped_factory_frame_is_not_on_bus_0(self):
+    # Disengaged, the panda forwards the factory DAS_3 but its bus 0 queue is full: the frame counts as blocked, so the
+    # truck's COUNTER does not move and the comma's byte-identical copy may fill the gap. A frame that was queued is on
+    # bus 0, and a copy of it is a repeat.
+    off = {**self.STOCK_CRUISE, "ACC_ACTIVE": 0}
+    first = self._rx_stock(off, comma=False)
+    self.assertEqual(0, self.fwd_bus)
+    self.assertEqual(first["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.assertFalse(self._tx_seq(first))
+    # the panda's order: the forwarding decision, the queue (full), then the rx hook
+    self._set_time(self.now + STOCK_PERIOD)
+    self.stock_counter = (self.stock_counter + 1) % 16
+    stock = {**off, "COUNTER": self.stock_counter}
+    msg = self._das_3_msg(2, stock)
+    self.assertEqual(0, self.safety.safety_fwd_packet_hook(2, msg))
+    self.safety.safety_tx_dropped(msg, True)
+    self.assertTrue(self._rx(msg))
+    self.assertEqual(first["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.assertFalse(self._tx_seq(stock, **self._added_braking(2800)))  # not allowed: only the frame itself
+    self.assertTrue(self._tx_seq(stock))
+    self.assertEqual(stock["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.assertFalse(self.safety.get_controls_allowed())
+
+  def test_dropped_option_off(self):
+    # without the option, and in other safety modes, drop reports change nothing: the same forwarding, TX results and
+    # engagement over a drive with every DAS_3 reported dropped as without the reports
+    for mode, param in ((CarParams.SafetyModel.chrysler, ChryslerSafetyFlags.RAM_DT), (CarParams.SafetyModel.chrysler, 0),
+                        (CarParams.SafetyModel.noOutput, 0)):
+      runs = []
+      for report in (False, True):
+        self.safety.set_safety_hooks(mode, param)
+        self.safety.init_tests()
+        out = []
+        for i in range(12):
+          self._set_time((i + 1) * STOCK_PERIOD)
+          stock = {**(self.STOCK_BRAKING if i % 3 == 2 else self.STOCK_CRUISE), "COUNTER": i % 16}
+          msg = self._das_3_msg(2, stock)
+          out.append(self.safety.safety_fwd_packet_hook(2, msg))
+          if report:
+            self.safety.safety_tx_dropped(msg, True)
+          out.append(self._rx(msg))
+          for copy in (self._das_3_msg(0, stock), self._das_3_msg(0, {**stock, **self._added_braking(2800)})):
+            out.append(self._tx(copy))
+            if report:
+              self.safety.safety_tx_dropped(copy, False)
+          out.append(self.safety.get_controls_allowed())
+        runs.append(out)
+      self.assertEqual(runs[0], runs[1], (mode, param))
+
+  def test_dropped_frame_in_an_emergency_window_takes_the_factory_frame_only(self):
+    # Engaged, in a factory emergency window (factory frames pass directly to bus 0): a factory frame the full queue
+    # dropped may be replaced by the comma's copy only byte for byte, never with added braking
+    self._engage(self.STOCK_CRUISE)
+    self._rx_stock(self.STOCK_AEB)
+    self.assertTrue(self.safety.get_chrysler_das_3_emergency_seen())
+    self._set_time(self.now + STOCK_PERIOD)
+    self.stock_counter = (self.stock_counter + 1) % 16
+    stock = {**self.STOCK_COAST, "COUNTER": self.stock_counter}
+    msg = self._das_3_msg(2, stock)
+    self.assertEqual(0, self.safety.safety_fwd_packet_hook(2, msg))
+    self.safety.safety_tx_dropped(msg, True)
+    self.assertTrue(self._rx(msg))
+    self.assertFalse(self._tx_seq(stock, **self._added_braking(2800)))
+    self.assertTrue(self._tx_seq(stock))
+    self.assertEqual(stock["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.assertTrue(self.safety.get_controls_allowed())
+
+  def test_dropped_mark_does_not_carry_to_the_next_frame(self):
+    # A forwarded braking frame with a bad checksum (never blocked; the rx checks reject it, which ends the engagement)
+    # is dropped by a full queue. The next factory frame reaches bus 0 and is not marked dropped: the mark belongs to
+    # the frame it was reported for.
+    self._engage(self.STOCK_CRUISE)
+    self._set_time(self.now + STOCK_PERIOD)
+    bad = self._das_3_msg(2, {**self.STOCK_BRAKING, "COUNTER": (self.stock_counter + 1) % 16}, bad_checksum=True)
+    self.assertEqual(0, self.safety.safety_fwd_packet_hook(2, bad))
+    self.safety.safety_tx_dropped(bad, True)
+    self.assertFalse(self._rx(bad))
+    self.assertFalse(self.safety.get_controls_allowed())
+    stock = self._rx_stock(self.STOCK_COAST, dt=0)  # the good frame with that COUNTER
+    self.assertEqual(0, self.fwd_bus)
+    self.assertFalse(self.safety.get_chrysler_das_3_stock_dropped(0))
+    self.assertEqual(stock["COUNTER"], self.safety.get_chrysler_das_3_bus0_counter())
+    self.assertFalse(self._tx_seq(stock))  # on bus 0 already: a copy is a repeat
+
+  def test_delivery_timeout_from_engagement_when_nothing_reached_bus_0(self):
+    # Every DAS_3 since init dropped by a full bus 0 queue: the engaging factory frame and every accepted copy. The
+    # delivery timeout counts from the engagement and ends it after 60 ms, as when nothing reaches bus 0.
+    self.assertEqual(-1, self.safety.get_chrysler_das_3_bus0_counter())
+    self._set_time(self.now + STOCK_PERIOD)
+    self.stock_counter = (self.stock_counter + 1) % 16
+    stock = {**self.STOCK_CRUISE, "COUNTER": self.stock_counter}
+    msg = self._das_3_msg(2, stock)
+    self.assertEqual(0, self.safety.safety_fwd_packet_hook(2, msg))
+    self.safety.safety_tx_dropped(msg, True)
+    self.assertTrue(self._rx(msg))
+    self.assertTrue(self.safety.get_controls_allowed())
+    self.assertEqual(-1, self.safety.get_chrysler_das_3_bus0_counter())
+    for _ in range(3):  # 20, 40 and 60 ms after the engagement
+      stock = self._rx_stock(self.STOCK_CRUISE)
+      self.assertEqual(-1, self.fwd_bus)
+      copy = self._das_3_msg(0, stock)
+      self.assertTrue(self._tx(copy))
+      self.safety.safety_tx_dropped(copy, False)
+      self.assertEqual(-1, self.safety.get_chrysler_das_3_bus0_counter())
+      self.assertTrue(self.safety.get_controls_allowed())
+    self._rx_stock(self.STOCK_CRUISE)  # 80 ms
+    self.assertFalse(self.safety.get_controls_allowed())
+    self.assertTrue(self.safety.get_chrysler_das_3_fallback())
 
   def test_address_only_fwd_is_factory_cruise(self):
     # A caller with only the address (firmware without the packet-aware CAN receive change) never blocks the factory

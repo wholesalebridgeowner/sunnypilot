@@ -15,14 +15,15 @@
 # The firmware pin, the safety-tree pin and the patch pins go in together, from a reviewed, twice-built
 # firmware (PANDA-FW-PLAN.md Phase A), in the same commit as the firmware file. A release without new
 # firmware changes no patch file.
-# Firmware below (OFFLINE PORT, NOT APPROVED FOR INSTALL; the gas-and-brake release stays held): built twice,
-# with the pinned panda patch applied, from the staged comma four tree d0c542278099277eace9cb5e4053afda80e8dd28
-# (A: that tree's own panda/ sources; B: sunnypilot/panda d994e8e8, the same panda files), byte-identical;
-# 100,148 bytes (stock 98,528); debug-key signature, prefix 9a6ce536d33d9225 (stock 406de22bd6d19eca);
-# H7 bootstub bootstub.panda_h7.bin unchanged (stock 2e64a697...). This build includes the review fix that
-# refuses ACC + and - with the option on; it replaces the first port build (1d9680d1..., prefix 55155228ef452ae7).
-# Rebuilt twice from tree 5e9d049d5d27a79772254661e2b15a69aae64c70 (a MISRA inline suppression comment added to
-# safety.h): the same bytes, so the firmware pin is unchanged and the safety-tree pin below is that tree's.
-0dd5f29e49868f0ac6f16cde28ceb0fb88aa8421a3152a8ecf88454b9a1d5d37  panda/board/obj/panda_h7.bin.signed
-4fe8c5319661dfd75594199453480cc3d565f28c  opendbc_repo/opendbc/safety
+# Firmware below (OFFLINE PORT, NOT APPROVED FOR INSTALL; the gas-and-brake release stays held): built twice, with
+# both pinned panda patches applied (0001 packet-aware forwarding, 0002 priority forwarding and drop reports), from
+# the staged comma four tree 308fdf816b31f4180121b60a1be1f72dced3a0da (A: that tree's own panda/ sources; B:
+# sunnypilot/panda d994e8e8, the same panda files), byte-identical, and again from the tree of the commit that pins
+# it; each build also ran the CAN path tests (rampilot/tests/test_panda_priority_queue.py, test_h7_fdcan_host.py).
+# 101,112 bytes (stock 98,528); debug-key signature, prefix 11c3b86e95d05d1d (stock 406de22bd6d19eca); H7 bootstub
+# bootstub.panda_h7.bin unchanged (stock 2e64a697...). It replaces the build without priority forwarding
+# (0dd5f29e..., prefix 9a6ce536d33d9225).
+d624cff4bc9497a4220ee256a7b3096cc9e0db3526b6b9156330a6856ee90d36  panda/board/obj/panda_h7.bin.signed
+a2c2be747874e16c961ad9eb3fdfd2faf3544a02  opendbc_repo/opendbc/safety
 4f81cac28b781d7880b6bbcd36f894c7daca73f42eabd3ddec9d842338a68098  rampilot/panda-patches/0001-packet-aware-forwarding.patch
+a33d88acd0f6a10c7162a5fdbf0ed5f76ab33f902495b48802a406fc1ba82cf1  rampilot/panda-patches/0002-priority-forwarding.patch

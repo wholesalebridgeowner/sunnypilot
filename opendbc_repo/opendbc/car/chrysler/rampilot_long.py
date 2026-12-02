@@ -175,12 +175,15 @@ def counter_moves_forward(counter: int, last_counter: int | None, frames_since_l
   return 1 <= (counter - last_counter) % 16 <= COUNTER_FORWARD_MAX
 
 
-# What the Panda sent toward the truck. The Panda reports every frame it queues for transmit on bus 0 back to the host
-# as src 128 (a returned frame): the factory DAS_3 it forwarded, or the comma copy it accepted. A copy it refused comes
-# back as src 192 instead. An echo is not proof the truck's modules received the frame: the comma four's H7 Panda
-# makes it when the frame enters the CAN controller's transmit queue (fdcan.h), so a frame lost after that, for
-# example in a CAN reset, still echoes.
+# What the Panda sent toward the truck. The Panda reports every frame it hands to the CAN controller for bus 0 back to
+# the host as src 128 (a returned frame): the factory DAS_3 it forwarded, or the comma copy it accepted. A copy it
+# refused comes back as src 192 instead. An echo is not proof the truck's modules received the frame: the comma four's
+# H7 Panda makes it when the frame enters the CAN controller's transmit queue (fdcan.h), so a frame lost after that, for
+# example in a CAN reset, still echoes. An accepted copy can also never come back at all: the comma four's Panda removes
+# waiting DAS_3 copies when a factory brake frame goes ahead of its bus 0 queue, and drops one its full queue cannot
+# take (rampilot/panda-patches/0002).
 DAS_3_ECHO_SRC = 128  # bus 0 + 128
+DAS_3_REJECT_SRC = 192  # bus 0 + 192: a copy the Panda refused
 NOT_DELIVERED_WINDOW_NS = 500_000_000  # recent added-braking copies replaced by the factory frame
 
 
@@ -193,11 +196,29 @@ class Das3Delivery:
 
   A counter is judged once the comma's copy and an echo are both known (in either order): when the copy added braking
   and the truck got the factory frame instead, that is a frame of added braking not delivered, unless the factory frame
-  requests braking or brake prep (the Panda forwards those by design)."""
+  requests braking or brake prep (the Panda forwards those by design). A copy that never comes back is judged when the
+  echo of a later frame arrives (the Panda sends in order): one sent before that frame reached the host, which neither
+  echoed nor came back refused, never reached bus 0, and with added braking (and a factory frame without braking or brake
+  prep) it is a frame of added braking not delivered. Such copies are counted once the update's frames are all seen
+  (tick), so a refusal later in the same batch still clears one. Order is the order of arrival and sending here, not the
+  4-bit COUNTER, and an echo is matched to a frame by its bytes, so echoes that are many frames late count nothing
+  (unless the bytes repeat a newer frame's exactly). On an idle bus the comma four's Panda reports a forwarded frame's
+  echo before the frame itself; such an echo counts for that frame."""
 
   def __init__(self):
     self.factory: dict[int, bytes] = {}
-    self.sent: dict[int, tuple[bytes, bool]] = {}  # counter -> (copy, added braking)
+    # counter -> (copy, added braking, sequence number when sent, the factory frame it copied)
+    self.sent: dict[int, tuple[bytes, bool, int, bytes | None]] = {}
+    # copies still unjudged when their counter came round again (16 frames later), until a later echo judges them
+    self.unjudged: deque[tuple[bytes, bool, int, bytes | None]] = deque(maxlen=32)
+    self.factory_seq: dict[int, int] = {}  # counter -> sequence number when the factory frame arrived
+    self.seq = 0  # factory frames received and copies sent, in order
+    # (counter, bytes, sequence number then) of the latest echo whose counter was not the latest factory frame's: on an
+    # idle bus, the echo of a frame about to arrive
+    self.last_echo: tuple[int, bytes, int] | None = None
+    self.last_factory_counter: int | None = None
+    # copies passed over by an echo in this update, with its time, counted at the next tick unless refused before then
+    self.passed: list[tuple[tuple[bytes, bool, int, bytes | None], int]] = []
     self.echoes: dict[int, list[bytes]] = {}
     self.first_ns: int | None = None
     self.now_ns: int | None = None
@@ -207,43 +228,88 @@ class Das3Delivery:
     self.not_delivered: deque[int] = deque()  # times of added-braking copies replaced by the factory frame
 
   def observe(self, stamp: int, dat: bytes, src: int) -> None:
-    """A DAS_3 frame from the factory (src 2) or a bus-0 echo (src 128), in arrival order."""
+    """A DAS_3 frame from the factory (src 2), a bus-0 echo (src 128) or a refused copy (src 192), in arrival order."""
     if len(dat) != 8:
       return
     counter = das_3_counter(dat)
     if src == 2:
       # a new factory frame for this counter: anything still held for it is from the previous counter cycle
+      self.seq += 1
       self.factory[counter] = dat
-      self.sent.pop(counter, None)
+      self.factory_seq[counter] = self.seq
+      held = self.sent.pop(counter, None)
+      if held is not None:
+        self.unjudged.append(held)
       self.echoes.pop(counter, None)
       self.factory_since_echo += 1
+      # On an idle bus the Panda reports a forwarded frame's echo before the frame itself: when the last DAS_3 event was
+      # the echo of exactly this frame (nothing arrived or was sent in between), that echo is this frame's.
+      if self.last_echo == (counter, dat, self.seq - 1):
+        self.echoes[counter] = [dat]
+        self._passed_over(self.seq, stamp)
+      self.last_factory_counter = counter
     elif src == DAS_3_ECHO_SRC:
       self.last_echo_ns = stamp
       self.factory_since_echo = 0
+      self.last_echo = (counter, dat, self.seq) if counter != self.last_factory_counter else None
+      held = self.sent.get(counter)
+      if held is not None and dat == held[0]:
+        ref = held[2]  # the comma's copy now held for this counter
+      elif dat == self.factory.get(counter):
+        ref = self.factory_seq[counter]  # the factory frame now held for this counter
+      else:
+        # not a frame held for this counter now: a copy from an earlier counter cycle (an echo 16 or more frames late),
+        # which reached bus 0, or a frame the host has not received yet (the idle-bus order above)
+        late = [u for u in self.unjudged if u[0] == dat]
+        self.unjudged = deque((u for u in self.unjudged if u[0] != dat), maxlen=self.unjudged.maxlen)
+        if late:
+          self._passed_over(late[-1][2], stamp)
+        return
       self.echoes.setdefault(counter, []).append(dat)
       self._judge(counter, stamp)
+      self._passed_over(ref, stamp)
+    elif src == DAS_3_REJECT_SRC:
+      # refused: this copy was never on its way to the truck, and an echo in the same update does not count it
+      if counter in self.sent and self.sent[counter][0] == dat:
+        self.sent.pop(counter)
+      self.passed = [(held, t) for held, t in self.passed if held[0] != dat]
 
   def tick(self, now_ns: int) -> None:
     if self.first_ns is None:
       self.first_ns = now_ns
     self.now_ns = now_ns
+    self._count_passed()
 
   def copy_sent(self, dat: bytes, added_braking: bool) -> None:
     counter = das_3_counter(dat)
-    self.sent[counter] = (dat, added_braking)
+    self.seq += 1
+    self.sent[counter] = (dat, added_braking, self.seq, self.factory.get(counter))
     if self.now_ns is not None:
       self._judge(counter, self.now_ns)
 
   def _judge(self, counter: int, stamp: int) -> None:
     if counter not in self.sent or not self.echoes.get(counter):
       return
-    copy, added = self.sent.pop(counter)
+    copy, added, _, _ = self.sent.pop(counter)
     echoes = self.echoes.pop(counter)
     factory = self.factory.get(counter)
     # a factory frame that requests braking or brake prep reaches the truck by design (the Panda never blocks it)
     if added and factory is not None and not factory_brakes_raw(factory) and \
        any(e == factory and e != copy for e in echoes):
       self.not_delivered.append(stamp)
+
+  def _passed_over(self, ref: int, stamp: int) -> None:
+    # copies sent before the echoed frame that neither echoed nor came back refused never reached bus 0
+    passed = [self.sent.pop(c) for c in [c for c, held in self.sent.items() if held[2] < ref and not self.echoes.get(c)]]
+    passed += [held for held in self.unjudged if held[2] < ref]
+    self.unjudged = deque((held for held in self.unjudged if held[2] >= ref), maxlen=self.unjudged.maxlen)
+    self.passed += [(held, stamp) for held in passed]
+
+  def _count_passed(self) -> None:
+    for (_, added, _, factory), stamp in self.passed:
+      if added and factory is not None and not factory_brakes_raw(factory):
+        self.not_delivered.append(stamp)
+    self.passed = []
 
   def echo_age_ms(self) -> float:
     """ms since the last bus-0 DAS_3 echo (since monitoring started when there was none)."""
@@ -253,7 +319,8 @@ class Das3Delivery:
     return max(self.now_ns - since, 0) / 1e6
 
   def not_delivered_recent(self) -> int:
-    """Frames in the last 0.5 s where the comma sent added braking but the truck got the factory frame."""
+    """Frames in the last 0.5 s where the comma sent added braking but the truck got the factory frame, or nothing."""
+    self._count_passed()
     if self.now_ns is not None:
       while self.not_delivered and self.now_ns - self.not_delivered[0] > NOT_DELIVERED_WINDOW_NS:
         self.not_delivered.popleft()

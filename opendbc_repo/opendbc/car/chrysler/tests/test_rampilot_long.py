@@ -1041,16 +1041,20 @@ class TestButtons:
 class TestDelivery:
   """What the Panda sent toward the truck: bus-0 DAS_3 echoes (src 128) compared with the comma's copies and the factory frames."""
 
+  pending: list[bytes] = []
+
   def drive(self, h, steps, accel=-2.0, echo="copy", same_step=False, values=CRUISING):
     """`echo`: what the Panda transmits for each factory frame: the comma's copy, the factory frame, or nothing.
-    The echo arrives with the next step, or with the factory frame itself when `same_step` (forwarded at once)."""
-    counts, pending = [], []
+    The echo arrives with the next step, or with the factory frame itself when `same_step` (forwarded at once). The last
+    step's echo is kept in self.pending: the next drive delivers it first, as the Panda would."""
+    counts, pending = [], self.pending
     for _ in range(steps):
       factory = h.factory(values)
       now_echo = [factory] if echo == "factory" and same_step else []
       _, out = h.step([factory], True, accel, echoes=pending + now_echo)
       pending = {"copy": out, "factory": [] if same_step else [factory], None: []}[echo]
       counts.append(h.CI.CS.out_sp.rampilotBrakingNotDelivered)
+    self.pending = pending
     return counts
 
   def test_delivered_copies_count_nothing(self):
@@ -1076,8 +1080,8 @@ class TestDelivery:
   def test_count_covers_the_last_0_5_s(self):
     h = Harness()
     assert self.drive(h, 3, echo="factory")[-1] == 2
-    counts = self.drive(h, 60)  # delivered from here on: the count drains as the 0.5 s window passes
-    assert counts[0] == 2 and counts[-1] == 0
+    counts = self.drive(h, 60)  # the third factory echo arrives first, then copies are delivered: the count drains
+    assert counts[0] == 3 and counts[-1] == 0
     assert counts.index(0) <= 51
 
   def test_echo_age(self):
@@ -1087,8 +1091,12 @@ class TestDelivery:
     for i in range(1, 13):
       h.step([h.factory(CRUISING)], True, -2.0)  # nothing reaches the truck
       assert h.CI.CS.out_sp.rampilotDas3EchoAgeMs == pytest.approx(i * 10.)
+    assert h.CI.CS.out_sp.rampilotBrakingNotDelivered == 0
     self.drive(h, 2)
     assert h.CI.CS.out_sp.rampilotDas3EchoAgeMs == 0.
+    # the late echo of the last copy before the gap counts nothing; the next copy's echo shows the 12 added-braking copies
+    # in the gap never reached the truck
+    assert h.CI.CS.out_sp.rampilotBrakingNotDelivered == 12
 
   def test_forwarded_factory_braking_frames_never_count(self):
     # The comma brakes before, during and after a stretch of factory braking frames. The Panda forwards those at once
@@ -1098,7 +1106,7 @@ class TestDelivery:
     rejected = []
     for i in range(50):
       factory = h.factory(BRAKING if i % 2 else {**CRUISING, "ACC_BRK_PREP": 1})
-      _, out = h.step([factory], True, -2.0, echoes=[factory], rejected=rejected)
+      _, out = h.step([factory], True, -2.0, echoes=(self.pending if i == 0 else []) + [factory], rejected=rejected)
       assert out == [factory]  # an unchanged copy
       rejected = out
       sp = h.CI.CS.out_sp
@@ -1195,6 +1203,149 @@ class TestDelivery:
     d.tick(5 + rampilot_long.NOT_DELIVERED_WINDOW_NS + 1)
     assert d.not_delivered_recent() == 0
     assert d.echo_age_ms() == pytest.approx(rampilot_long.NOT_DELIVERED_WINDOW_NS / 1e6, abs=1e-3)
+
+
+class TestPassedOver:
+  """comma four (rampilot/panda-patches/0002): the Panda removes waiting DAS_3 copies when a factory brake frame goes
+  ahead of its bus 0 queue, and drops a copy its full queue cannot take. Such a copy never echoes; it is judged when an
+  echo with a newer counter arrives."""
+  ADDED = {"ACC_DECEL_REQ": 1, "ACC_DECEL": -2.0, "ENGINE_TORQUE_REQUEST": 0., "ENGINE_TORQUE_REQUEST_MAX": 0}
+
+  def setup_method(self):
+    self.p = CANPacker(DBC_NAME)
+    self.d = rampilot_long.Das3Delivery()
+    self.d.tick(0)
+
+  def frame(self, bus, counter, **values):
+    return self.p.make_can_msg("DAS_3", bus, {**CRUISING, "COUNTER": counter, **values})[1]
+
+  def sent(self, counter, added=True, factory_values=None):
+    self.d.observe(counter, self.frame(2, counter, **(factory_values or {})), 2)
+    copy = self.frame(0, counter, **(self.ADDED if added else {}))
+    self.d.copy_sent(copy, added_braking=added)
+    return copy
+
+  def brake_echo(self, counter, stamp=100):
+    brake = self.frame(2, counter, ACC_DECEL_REQ=1, ACC_DECEL=-1.0)
+    self.d.observe(stamp, brake, 2)
+    self.d.observe(stamp + 1, brake, ECHO)
+
+  def test_removed_copies_count(self):
+    self.sent(3)
+    self.sent(4)
+    self.brake_echo(5)
+    assert self.d.not_delivered_recent() == 2
+    self.brake_echo(6)  # judged once
+    assert self.d.not_delivered_recent() == 2
+
+  def test_refused_echoed_or_unbraked_copies_do_not_count(self):
+    self.d.observe(10, self.sent(3), rampilot_long.DAS_3_REJECT_SRC)  # refused
+    self.d.observe(11, self.sent(4), ECHO)  # delivered
+    self.sent(5, added=False)  # no added braking
+    self.sent(6, factory_values={"ACC_BRK_PREP": 1})  # the factory frame was a brake-prep frame
+    self.brake_echo(7)
+    assert self.d.not_delivered_recent() == 0
+
+  def test_only_copies_sent_before_the_echoed_frame_are_passed_over(self):
+    self.d.observe(1, self.frame(2, 4), 2)
+    self.sent(5)
+    self.d.observe(3, self.frame(2, 4), ECHO)  # a late echo of a frame that arrived before copy 5 was sent
+    assert self.d.not_delivered_recent() == 0
+    self.brake_echo(6)  # a frame that arrived after copy 5: copy 5 was passed over
+    assert self.d.not_delivered_recent() == 1
+
+  def test_copy_missing_before_an_echoed_copy_of_the_same_update(self):
+    # two factory frames reach the host together and both copies go out in one update; only the later copy echoes (the
+    # Panda's full queue dropped the first, then had room): the first counts
+    self.d.observe(1, self.frame(2, 3), 2)
+    self.d.observe(2, self.frame(2, 4), 2)
+    self.d.copy_sent(self.frame(0, 3, **self.ADDED), added_braking=True)
+    copy4 = self.frame(0, 4, **self.ADDED)
+    self.d.copy_sent(copy4, added_braking=True)
+    self.d.observe(3, copy4, ECHO)
+    assert self.d.not_delivered_recent() == 1
+
+  def test_late_echoes_count_nothing(self):
+    # Every copy delivered, in order, up to 20 frames late (a deep bus 0 queue): nothing counts, whatever the 4-bit COUNTER
+    # distance. A copy missing on the way still counts once. (The copies differ frame to frame, as when the truck's
+    # speed or the comma's request changes; an echo late by 16 frames or more of a copy byte-identical to the newer one
+    # with its counter cannot be told apart.)
+    for lag in (1, 9, 10, 12, 15, 16, 17, 20):
+      for missing in (None, 40):
+        d = rampilot_long.Das3Delivery()
+        d.tick(0)
+        copies = []
+        for i in range(80):
+          d.observe(i * 10, self.frame(2, i % 16), 2)
+          copies.append(self.frame(0, i % 16, **{**self.ADDED, "ACC_DECEL": -1.0 - 0.01 * i}))
+          d.copy_sent(copies[-1], added_braking=True)
+          if i >= lag and i - lag != missing:
+            d.observe(i * 10 + 5, copies[i - lag], ECHO)
+          d.tick(i * 10 + 6)
+        assert d.not_delivered_recent() == (0 if missing is None else 1), (lag, missing)
+
+  def test_echo_before_its_frame_on_an_idle_bus(self):
+    # On an idle bus the comma four's Panda reports a forwarded factory frame's echo before the frame itself: it still
+    # counts when the comma's copy added braking
+    for c in range(5):
+      factory = self.frame(2, c, ACC_DECEL=-0.5 - 0.1 * c)
+      self.d.observe(c * 10, factory, ECHO)
+      self.d.observe(c * 10 + 1, factory, 2)
+      self.d.copy_sent(self.frame(0, c, **self.ADDED), added_braking=True)
+      self.d.tick(c * 10 + 2)
+    assert self.d.not_delivered_recent() == 5
+
+  def test_stale_echo_of_the_same_bytes_is_not_this_frames(self):
+    # an echo of the same bytes 16 frames earlier, with other frames in between, does not count for the new frame
+    factory = self.frame(2, 3)
+    self.d.observe(1, factory, 2)
+    self.d.observe(2, factory, ECHO)
+    for i in range(4, 19):
+      self.d.observe(i, self.frame(2, i % 16), 2)
+    self.d.observe(20, factory, 2)
+    self.d.copy_sent(self.frame(0, 3, **self.ADDED), added_braking=True)
+    self.d.tick(21)
+    assert self.d.not_delivered_recent() == 0
+
+  def test_refusal_later_in_the_same_batch_cancels(self):
+    # a factory brake frame's echo, then the refusal of the comma's earlier copy, in one batch: the refused copy does not
+    # count; without the refusal it does
+    for refused in (True, False):
+      self.setup_method()
+      copy = self.sent(3)
+      brake = self.frame(2, 4, ACC_DECEL_REQ=1, ACC_DECEL=-1.0)
+      self.d.observe(10, brake, 2)
+      self.d.observe(11, brake, ECHO)
+      if refused:
+        self.d.observe(12, copy, rampilot_long.DAS_3_REJECT_SRC)
+      self.d.tick(13)
+      assert self.d.not_delivered_recent() == (0 if refused else 1), refused
+
+  def test_an_echoed_copy_is_never_passed_over(self):
+    # before the first tick a sent copy is not judged when it is sent; its echo judges it (delivered), and a later echo
+    # does not count it
+    d = rampilot_long.Das3Delivery()
+    self.d = d
+    copy = self.frame(0, 3, **self.ADDED)
+    d.observe(1, self.frame(2, 3), 2)
+    d.copy_sent(copy, added_braking=True)
+    d.observe(2, copy, ECHO)
+    self.brake_echo(4)
+    d.tick(200)
+    assert d.not_delivered_recent() == 0
+
+  def test_refusals_reach_the_monitor_through_carstate(self):
+    # carstate passes the Panda's refusals (src 192) on: of two added-braking copies that never echoed, the refused one
+    # does not count when the factory brake frame's echo arrives, the other does
+    h = Harness()
+    delivery = TestDelivery()
+    delivery.drive(h, 3)
+    _, first = h.step([h.factory(CRUISING)], True, -2.0, echoes=delivery.pending)
+    _, second = h.step([h.factory(CRUISING)], True, -2.0, rejected=first)
+    brake = h.factory(BRAKING)
+    h.step([brake], True, -2.0, echoes=[brake])
+    assert len(first) == len(second) == 1
+    assert h.CI.CS.out_sp.rampilotBrakingNotDelivered == 1
 
 
 class SignHarness(Harness):
