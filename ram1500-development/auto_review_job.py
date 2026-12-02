@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 
 from auto_review import SCHEMA_COMMIT, compare, summarize_log_messages
 from auto_review_clock_audit import audit_clock_order, ClockAuditSourceError
@@ -80,14 +81,31 @@ def bounded_trial_key(candidate):
 def regression_origin_key(candidate):
     return PREFIX + "regression-origins/" + candidate["hash"] + "/" + candidate["fingerprint"] + ".json"
 
-def read_json_or_none(s3, bucket, key):
-    try:
-        raw = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
-        return json.loads(raw)
-    except Exception as err:
-        if getattr(err, "response", {}).get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound"):
-            return None
-        raise
+# A read the bucket fails for a moment is retried; a lasting failure still fails the run. The Railway bucket sometimes
+# answers a read of a record that does not exist with RequestCanceled instead of NoSuchKey (12/1-12/2: one in about
+# 170 such reads; every run reads about 23 missing bounded-trial records, so a run crashed every few hours).
+TRANSIENT_STORAGE_CODES = frozenset({"RequestCanceled", "RequestTimeout", "SlowDown", "ServiceUnavailable",
+                                     "InternalError", "500", "502", "503", "504"})
+STORAGE_RETRY_DELAYS = (0.5, 1.0, 2.0)  # seconds before each retry: four attempts in all
+
+
+def storage_error_code(err):
+    response = getattr(err, "response", None)
+    return response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+
+
+def read_json_or_none(s3, bucket, key, *, sleep=time.sleep):
+    for attempt in range(len(STORAGE_RETRY_DELAYS) + 1):
+        try:
+            raw = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+            return json.loads(raw)
+        except Exception as err:
+            code = storage_error_code(err)
+            if code in ("NoSuchKey", "404", "NotFound"):
+                return None
+            if code not in TRANSIENT_STORAGE_CODES or attempt == len(STORAGE_RETRY_DELAYS):
+                raise
+            sleep(STORAGE_RETRY_DELAYS[attempt])
 
 def put_private_json(s3, bucket, key, payload):
     s3.put_object(Bucket=bucket, Key=key, Body=(json.dumps(payload, allow_nan=False, separators=(",", ":")) + "\n").encode(),
@@ -425,7 +443,9 @@ def main():
                       aws_access_key_id=env["S3_ACCESS_KEY_ID"],
                       aws_secret_access_key=env["S3_SECRET_ACCESS_KEY"],
                       region_name=env.get("S3_REGION", "auto"),
-                      config=Config(s3={"addressing_style": "virtual"}))
+                      config=Config(s3={"addressing_style": "virtual"},
+                                    # throttling, 5xx and dropped connections on every call (list, download, write)
+                                    retries={"mode": "standard", "max_attempts": 5}))
     schema = Path(env.get("PINNED_CEREAL_LOG_SCHEMA", "/opt/sunnypilot/cereal/log.capnp"))
     reader = reader_from_cereal(schema)
     result = run(s3, env["S3_BUCKET"], datetime.now(timezone.utc), reader)

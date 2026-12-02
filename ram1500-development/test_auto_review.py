@@ -5,9 +5,11 @@ import sys
 import unittest
 import json
 from types import SimpleNamespace
+from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent))
 from auto_review import RouteMetrics, compare, summarize_log_messages, SCHEMA_COMMIT
-from auto_review_job import (group_routes, route_key, clock_audit_key, bounded_trial_key,
+import auto_review_job
+from auto_review_job import (group_routes, route_key, clock_audit_key, bounded_trial_key, read_json_or_none,
                              regression_origin_key, anonymous_clock_counts, MAX_COMPRESSED, pinned_qlog_messages,
                              SourcePinError, run, PREFIX, safe_trial_rejection_reason)
 from auto_review_clock_audit import audit_clock_order, ClockAuditSourceError
@@ -137,6 +139,81 @@ class FixtureS3:
 
     def download_file(self, _bucket, _key, output):
         Path(output).write_bytes(b"synthetic")
+
+
+class StorageError(Exception):
+    def __init__(self, code):
+        super().__init__(code)
+        self.response = {"Error": {"Code": code}}
+
+
+class FlakyStorageTests(unittest.TestCase):
+    """The bucket sometimes answers a read of a missing record with RequestCanceled (12/1-12/2, a crashed run every
+    few hours): the read is retried; a lasting failure still fails the run; other errors are not retried."""
+
+    def storage(self, errors, record):
+        calls = []
+
+        class S3:
+            def get_object(self, *, Bucket, Key):
+                calls.append(Key)
+                if len(calls) <= len(errors):
+                    raise errors[len(calls) - 1]
+                if record is None:
+                    raise MissingKey()
+                return {"Body": SimpleNamespace(read=lambda: json.dumps(record).encode())}
+        return S3(), calls
+
+    def test_canceled_read_of_a_missing_record_is_retried(self):
+        s3, calls = self.storage([StorageError("RequestCanceled")], None)
+        sleeps = []
+        self.assertIsNone(read_json_or_none(s3, "bucket", "key", sleep=sleeps.append))
+        self.assertEqual(2, len(calls))
+        self.assertEqual([0.5], sleeps)
+
+    def test_canceled_reads_then_the_record(self):
+        s3, calls = self.storage([StorageError("RequestCanceled"), StorageError("503")], {"status": "quarantined"})
+        sleeps = []
+        self.assertEqual({"status": "quarantined"}, read_json_or_none(s3, "bucket", "key", sleep=sleeps.append))
+        self.assertEqual(3, len(calls))
+        self.assertEqual([0.5, 1.0], sleeps)
+
+    def test_lasting_failure_still_fails_the_run(self):
+        s3, calls = self.storage([StorageError("RequestCanceled")] * 4, None)
+        sleeps = []
+        with self.assertRaises(StorageError):
+            read_json_or_none(s3, "bucket", "key", sleep=sleeps.append)
+        self.assertEqual(4, len(calls))
+        self.assertEqual([0.5, 1.0, 2.0], sleeps)
+
+    def test_other_errors_are_not_retried(self):
+        for err in (StorageError("AccessDenied"), ValueError("not a storage error")):
+            s3, calls = self.storage([err], None)
+            sleeps = []
+            with self.assertRaises(type(err)):
+                read_json_or_none(s3, "bucket", "key", sleep=sleeps.append)
+            self.assertEqual((1, []), (len(calls), sleeps), err)
+
+    def test_run_survives_a_canceled_bounded_trial_read(self):
+        # The crashed runs' read: a quarantined route's missing bounded-trial record, canceled once
+        objects = [obj("route-a", 0), obj("route-a", 1)]
+        s3 = FixtureS3(objects)
+        candidate = group_routes(objects, T)[0]
+        s3.reports[route_key(candidate)] = {"status": "quarantined"}
+        s3.reports[clock_audit_key(candidate)] = {"status": "clock_order_audited", "inversionsOverHalfSecond": 0}
+        canceled = []
+        real_get = s3.get_object
+
+        def get_object(*, Key, **kw):
+            if Key == bounded_trial_key(candidate) and not canceled:
+                canceled.append(Key)
+                raise StorageError("RequestCanceled")
+            return real_get(Key=Key, **kw)
+        s3.get_object = get_object
+        with mock.patch.object(auto_review_job, "STORAGE_RETRY_DELAYS", (0, 0, 0)):
+            result = run(s3, "bucket", T, reader=None)
+        self.assertEqual([bounded_trial_key(candidate)], canceled)
+        self.assertEqual({"status": "no_new_eligible_routes", "eligible": 1}, result)
 
 
 class ContinuityTests(unittest.TestCase):
