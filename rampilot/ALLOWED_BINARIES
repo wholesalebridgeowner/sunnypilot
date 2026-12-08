@@ -11,10 +11,16 @@
 # The firmware pin, the safety-tree pin and the patch pins go in together, from a reviewed, twice-built
 # firmware (PANDA-FW-PLAN.md Phase A), in the same commit as the firmware file. A release without new
 # firmware changes no patch file.
-# Firmware below: built twice from 5c403ad6175a89a2140a0f22dfc307e974b5b96a (local and fresh GitHub clone)
-# with the pinned panda patch applied, identical; debug-key signature, prefix 3e2de15f5a5be198;
-# F4 bootstub unchanged.
+# Firmware below (gas and brake stays held and off; not for installation): built twice with both pinned panda patches
+# applied (0001 packet-aware forwarding, 0002 priority forwarding and drop reports), with panda-fw/tools/build_fw.sh
+# from 27c3bf36c7e632e1a8fd24069c39bd32f0231d96 plus this tree's chrysler.h, safety.h and safety_declarations.h
+# (A: the local repository; B: a fresh clone of github.com/wholesalebridgeowner/sunnypilot), byte-identical; the
+# CAN path tests (rampilot/tests/test_panda_priority_queue.py, test_f4_bxcan_host.py) ran against build A.
+# 70,368 bytes (stock 67,832); debug-key signature, prefix 7b2d84dbc4919d4a (stock 1eb681e4608e1425); F4 bootstub
+# bootstub.panda.bin unchanged (stock 6f0511be...). It replaces the build without priority forwarding (e0b82b8e...,
+# prefix 3e2de15f5a5be198, built from 5c403ad).
 b62eb54b7f3131a339a097d8b9b26033ff28c879a741b92487f4e7814d887bae  selfdrive/ui/ui
-e0b82b8e824d8b01df5b52341914a657bbed3a125938fb5f50af02814af131b7  panda/board/obj/panda.bin.signed
-35898cc0233455fed6d4e8a785384fd405bb2078  opendbc_repo/opendbc/safety
+0e797194e7511c6f1b89f9a4c5ead643899e5bfb2f17351715d7f606370dc015  panda/board/obj/panda.bin.signed
+60a413851646d1b519286515ec7de61347d10383  opendbc_repo/opendbc/safety
 2386aad60c949a5929461307bbd99c641b6b97592079b113f8e25cf97f8fa655  rampilot/panda-patches/0001-packet-aware-forwarding.patch
+46ef94e61c3912689568a1fbbef51bd24d5a7cabe4bb5eeb02619575cb8b2dc1  rampilot/panda-patches/0002-priority-forwarding.patch

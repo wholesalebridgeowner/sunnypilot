@@ -29,6 +29,8 @@ bool safety_rx_hook(CANPacket_t *msg);
 bool safety_tx_hook(CANPacket_t *msg);
 int safety_fwd_hook(int bus_num, int addr);
 int safety_fwd_packet_hook(int bus_num, const CANPacket_t *packet);
+bool safety_fwd_priority(int bus_num, const CANPacket_t *packet);
+void safety_tx_dropped(const CANPacket_t *msg, bool forwarded);
 int set_safety_hooks(uint16_t mode, uint16_t param);
 """)
 

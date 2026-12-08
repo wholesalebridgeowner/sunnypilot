@@ -213,6 +213,12 @@ typedef bool (*tx_hook)(const CANPacket_t *msg);  // returns true if the message
 typedef bool (*fwd_hook)(int bus_num, int addr);      // returns true if the message should be blocked from forwarding
 // optional: the forwarding decision with the received packet; returns true if the message should be blocked
 typedef bool (*fwd_packet_hook)(int bus_num, const CANPacket_t *msg);
+// optional, asked only about a message the forwarding decision passed: returns true if it goes ahead of the messages
+// queued for the destination bus
+typedef bool (*fwd_priority_hook)(int bus_num, const CANPacket_t *msg);
+// optional: the panda could not queue a message for its bus (the queue was full). forwarded: a message it forwarded
+// (skipping the TX hook); otherwise one the TX hook allowed, right after that TX hook call
+typedef void (*tx_dropped_hook)(const CANPacket_t *msg, bool forwarded);
 
 typedef struct {
   safety_hook_init init;
@@ -220,6 +226,8 @@ typedef struct {
   tx_hook tx;
   fwd_hook fwd;
   fwd_packet_hook fwd_packet;  // used instead of fwd when the caller has the packet; NULL: fwd decides by address
+  fwd_priority_hook fwd_priority;  // NULL: every forwarded message joins the end of the destination bus's queue
+  tx_dropped_hook tx_dropped;      // NULL: nothing to undo
   get_checksum_t get_checksum;
   compute_checksum_t compute_checksum;
   get_counter_t get_counter;
@@ -323,6 +331,8 @@ extern safety_config current_safety_config;
 
 int safety_fwd_hook(int bus_num, int addr);
 int safety_fwd_packet_hook(int bus_num, const CANPacket_t *packet);
+bool safety_fwd_priority(int bus_num, const CANPacket_t *packet);
+void safety_tx_dropped(const CANPacket_t *msg, bool forwarded);
 int set_safety_hooks(uint16_t mode, uint16_t param);
 
 extern const safety_hooks body_hooks;

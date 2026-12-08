@@ -224,6 +224,9 @@ bool get_honda_fwd_brake(void){
 void set_chrysler_das_3_bus0_counter(int c){
   chrysler_das_3_bus0_counter_valid = c >= 0;
   chrysler_das_3_bus0_counter = (uint8_t)(c & 0xF);
+  if (c < 0) {
+    chrysler_das_3_engaged_seen = false;  // a new bus 0 sequence: nothing to time out against
+  }
 }
 
 int get_chrysler_das_3_bus0_counter(void){
@@ -260,6 +263,11 @@ bool get_chrysler_das_3_emergency_seen(void){
 // stored factory DAS_3 frames: 0 the newest, 1 the one before
 bool get_chrysler_das_3_stock_seen(int i){
   return chrysler_das_3_stock[i & 1].seen;
+}
+
+// the stored factory frame was forwarded but not queued for bus 0 (a drop report)
+bool get_chrysler_das_3_stock_dropped(int i){
+  return chrysler_das_3_stock[i & 1].dropped;
 }
 
 void set_mads_button_press(int c){

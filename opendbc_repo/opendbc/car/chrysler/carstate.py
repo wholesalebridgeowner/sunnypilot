@@ -67,11 +67,13 @@ class CarState(CarStateBase, MadsCarState):
 
   def observe_ram_dt_long(self, packets, now_nanos, packet_valid):
     self.observe_display_data(packets, now_nanos, packet_valid)
+    # RamPilot long: every factory DAS_3 (bus 2), bus-0 DAS_3 echo (src 128) and refused copy (src 192) of this update
     self.das_3_seen = []
     delivery = self.das_3_delivery
     for stamp, frames in packets:
       for address, data, bus in frames:
-        if address == RAM_DT_DAS_3_ADDR and bus in (2, rampilot_long.DAS_3_ECHO_SRC) and len(data) == 8:
+        if address == RAM_DT_DAS_3_ADDR and bus in (2, rampilot_long.DAS_3_ECHO_SRC, rampilot_long.DAS_3_REJECT_SRC) and \
+           len(data) == 8:
           if bus == 2:
             self.das_3_seen.append(bytes(data))
           delivery.observe(stamp, bytes(data), bus)

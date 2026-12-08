@@ -62,12 +62,17 @@ typedef struct {
   uint32_t ts;   // receive time [us]
   bool seen;
   bool blocked;  // the fwd hook kept it off bus 0
+  bool dropped;  // the fwd hook passed it, but the panda could not queue it for bus 0
 } ChryslerDas3Stock;
 
 static bool chrysler_rampilot_long = false;
 static ChryslerDas3Stock chrysler_das_3_stock[2];        // valid factory DAS_3 frames: [0] newest, [1] the one before
 static bool chrysler_das_3_stock_forwarded = false;     // the fwd hook passed the factory DAS_3 the rx hook gets next
 static bool chrysler_das_3_stock_blocked = false;       // the fwd hook blocked the factory DAS_3 the rx hook gets next
+static bool chrysler_das_3_stock_dropped = false;       // the panda could not queue the factory DAS_3 the rx hook gets next
+static bool chrysler_das_3_engaged_seen = false;        // controls allowed by a factory ACC_ACTIVE rising edge, still allowed
+static uint32_t chrysler_das_3_engaged_ts = 0U;          // its time [us]: the delivery timeout counts from it until a DAS_3
+                                                         // reaches bus 0
 static bool chrysler_das_3_bus0_counter_valid = false;  // a DAS_3 reached bus 0 since init
 static uint8_t chrysler_das_3_bus0_counter = 0U;         // COUNTER of the last DAS_3 on bus 0, forwarded or the comma's
 static uint32_t chrysler_das_3_bus0_ts = 0U;             // time it reached bus 0 [us]
@@ -75,6 +80,15 @@ static bool chrysler_das_3_tx_seen = false;             // the comma tried to se
 static uint32_t chrysler_das_3_tx_ts = 0U;               // time of its last attempt, accepted or not [us]
 static uint32_t chrysler_das_3_refusals = 0U;            // comma DAS_3 refused in a row while controls are allowed
 static bool chrysler_das_3_fallback = false;            // latched by refusals or the delivery timeout; ends the engagement
+// the bus 0 DAS_3 state from before the comma copy the TX hook just accepted, until the next DAS_3 event: the panda
+// calls chrysler_tx_dropped_hook right after the TX hook if its queue for bus 0 is full
+typedef struct {
+  bool valid;
+  bool counter_valid;
+  uint8_t counter;
+  uint32_t ts;
+} ChryslerDas3Bus0;
+static ChryslerDas3Bus0 chrysler_das_3_before_copy = {0};
 static bool chrysler_das_3_emergency_seen = false;      // a factory emergency frame arrived within CHRYSLER_DAS_3_EMERGENCY_TIME
 static uint32_t chrysler_das_3_emergency_ts = 0U;        // receive time of the last one [us]
 
@@ -136,14 +150,17 @@ static void chrysler_das_3_decode(const CANPacket_t *msg, ChryslerDas3 *das_3) {
 // 71.6 minutes).
 static void chrysler_das_3_expire(void) {
   const uint32_t ts = microsecond_timer_get();
-  if (get_ts_elapsed(ts, chrysler_das_3_tx_ts) > CHRYSLER_DAS_3_TX_TIMEOUT) {
+  const uint32_t tx_age = get_ts_elapsed(ts, chrysler_das_3_tx_ts);
+  if (tx_age > CHRYSLER_DAS_3_TX_TIMEOUT) {
     chrysler_das_3_tx_seen = false;
   }
-  if (get_ts_elapsed(ts, chrysler_das_3_emergency_ts) > CHRYSLER_DAS_3_EMERGENCY_TIME) {
+  const uint32_t emergency_age = get_ts_elapsed(ts, chrysler_das_3_emergency_ts);
+  if (emergency_age > CHRYSLER_DAS_3_EMERGENCY_TIME) {
     chrysler_das_3_emergency_seen = false;
   }
   for (int i = 0; i < 2; i++) {
-    if (get_ts_elapsed(ts, chrysler_das_3_stock[i].ts) > CHRYSLER_DAS_3_STOCK_EXPIRY) {
+    const uint32_t stock_age = get_ts_elapsed(ts, chrysler_das_3_stock[i].ts);
+    if (stock_age > CHRYSLER_DAS_3_STOCK_EXPIRY) {
       chrysler_das_3_stock[i].seen = false;
     }
   }
@@ -154,6 +171,7 @@ static void chrysler_das_3_fallback_update(void) {
   if (!controls_allowed) {
     chrysler_das_3_refusals = 0U;
     chrysler_das_3_fallback = false;
+    chrysler_das_3_engaged_seen = false;
   }
 }
 
@@ -226,8 +244,10 @@ static bool chrysler_rampilot_long_das_3_allowed(const CANPacket_t *msg) {
   violation |= !chrysler_das_3_counter_ahead(cmd.counter);
 
   // While factory emergency frames pass directly to bus 0, and while controls are not allowed, the comma may only
-  // stand in for a factory frame the fwd hook blocked: the one that started the emergency, or the one that disengaged
-  violation |= (chrysler_das_3_emergency_seen || !controls_allowed) && !match->blocked;
+  // stand in for a factory frame the fwd hook blocked: the one that started the emergency, or the one that disengaged.
+  // Or for one the panda could not queue (its bus 0 queue was full), and then only with the factory frame itself.
+  violation |= (chrysler_das_3_emergency_seen || !controls_allowed) && !match->blocked && !match->dropped;
+  violation |= match->dropped && !exact;
 
   // While longitudinal actuation is not allowed (controls not allowed, or the driver presses the gas), only the factory
   // frame itself. With controls not allowed it fills the gap the blocked factory frame left on bus 0.
@@ -267,6 +287,10 @@ static bool chrysler_rampilot_long_das_3_allowed(const CANPacket_t *msg) {
   }
 
   if (!violation) {
+    chrysler_das_3_before_copy.valid = true;
+    chrysler_das_3_before_copy.counter_valid = chrysler_das_3_bus0_counter_valid;
+    chrysler_das_3_before_copy.counter = chrysler_das_3_bus0_counter;
+    chrysler_das_3_before_copy.ts = chrysler_das_3_bus0_ts;
     chrysler_das_3_bus0_counter = cmd.counter;
     chrysler_das_3_bus0_counter_valid = true;
     chrysler_das_3_bus0_ts = ts;
@@ -285,18 +309,25 @@ static void chrysler_rx_hook(const CANPacket_t *msg) {
   const unsigned int das_3_bus = (chrysler_platform == CHRYSLER_PACIFICA) ? 0U : 2U;
   if ((msg->bus == das_3_bus) && (msg->addr == chrysler_addrs->DAS_3)) {
     bool cruise_engaged = GET_BIT(msg, 21U);
+    const bool was_allowed = controls_allowed;
     pcm_cruise_check(cruise_engaged);
+    if (chrysler_rampilot_long && !was_allowed && controls_allowed) {
+      chrysler_das_3_engaged_seen = true;
+      chrysler_das_3_engaged_ts = microsecond_timer_get();
+    }
     acc_main_on = GET_BIT(msg, 20U);
 
     // RamPilot longitudinal: keep the two newest factory frames (they passed the checksum and counter checks to get
     // here). The fwd hook ran first for this frame; if it passed it to bus 0, the truck has seen its COUNTER.
     if (chrysler_rampilot_long) {
+      chrysler_das_3_before_copy.valid = false;
       chrysler_das_3_stock[1] = chrysler_das_3_stock[0];
       ChryslerDas3Stock *latest = &chrysler_das_3_stock[0];
       chrysler_das_3_decode(msg, &latest->frame);
       latest->ts = microsecond_timer_get();
       latest->seen = true;
       latest->blocked = chrysler_das_3_stock_blocked;
+      latest->dropped = chrysler_das_3_stock_dropped;
       if (chrysler_das_3_stock_forwarded) {
         chrysler_das_3_bus0_counter = latest->frame.counter;
         chrysler_das_3_bus0_counter_valid = true;
@@ -304,6 +335,7 @@ static void chrysler_rx_hook(const CANPacket_t *msg) {
       }
       chrysler_das_3_stock_forwarded = false;
       chrysler_das_3_stock_blocked = false;
+      chrysler_das_3_stock_dropped = false;
 
       // a factory emergency frame (collision or ACC brake prep, or braking stronger than -2.5 m/s^2) opens a window in
       // which the factory frames pass directly to bus 0; each one extends it
@@ -407,6 +439,7 @@ static bool chrysler_tx_hook(const CANPacket_t *msg) {
   // when they stop, the fwd hook passes the factory DAS_3 again.
   if (msg->addr == chrysler_addrs->DAS_3) {
     chrysler_das_3_expire();
+    chrysler_das_3_before_copy.valid = false;
     chrysler_das_3_tx_ts = microsecond_timer_get();
     chrysler_das_3_tx_seen = true;
     chrysler_das_3_fallback_update();
@@ -460,18 +493,27 @@ static bool chrysler_fwd(int bus_num, int addr, const CANPacket_t *packet) {
   if (chrysler_rampilot_long && (bus_num == 2) && (addr == (int)chrysler_addrs->DAS_3)) {
     chrysler_das_3_expire();
     chrysler_das_3_fallback_update();
-    // while the comma replaces the factory frame, a DAS_3 must reach bus 0 at least every CHRYSLER_DAS_3_DELIVERY_TIMEOUT
-    const uint32_t delivery_age = get_ts_elapsed(microsecond_timer_get(), chrysler_das_3_bus0_ts);
-    if (controls_allowed && chrysler_das_3_tx_seen && chrysler_das_3_bus0_counter_valid &&
-        (delivery_age > CHRYSLER_DAS_3_DELIVERY_TIMEOUT)) {
+    chrysler_das_3_before_copy.valid = false;
+    // while the comma replaces the factory frame, a DAS_3 must reach bus 0 at least every CHRYSLER_DAS_3_DELIVERY_TIMEOUT,
+    // counted from the engagement while none has reached bus 0 since init (every one so far dropped by a full queue)
+    const uint32_t now = microsecond_timer_get();
+    bool delivery_late = false;
+    if (chrysler_das_3_bus0_counter_valid) {
+      delivery_late = get_ts_elapsed(now, chrysler_das_3_bus0_ts) > CHRYSLER_DAS_3_DELIVERY_TIMEOUT;
+    } else if (chrysler_das_3_engaged_seen) {
+      delivery_late = get_ts_elapsed(now, chrysler_das_3_engaged_ts) > CHRYSLER_DAS_3_DELIVERY_TIMEOUT;
+    } else {
+    }
+    if (controls_allowed && chrysler_das_3_tx_seen && delivery_late) {
       chrysler_das_3_fallback_set();
     }
     const bool factory_priority = chrysler_das_3_factory_priority(packet);
     block_msg = controls_allowed && chrysler_das_3_tx_seen && !chrysler_das_3_fallback && !chrysler_das_3_emergency_seen &&
                 !factory_priority;
-    // the panda runs the rx hook on this frame next
+    // the panda runs the rx hook on this frame next (unless it is invalid); a drop report for it may follow first
     chrysler_das_3_stock_forwarded = !block_msg;
     chrysler_das_3_stock_blocked = block_msg;
+    chrysler_das_3_stock_dropped = false;
   }
 
   return block_msg;
@@ -483,6 +525,40 @@ static bool chrysler_fwd_hook(int bus_num, int addr) {
 
 static bool chrysler_fwd_packet_hook(int bus_num, const CANPacket_t *msg) {
   return chrysler_fwd(bus_num, (int)msg->addr, msg);
+}
+
+// RamPilot longitudinal: a forwarded factory DAS_3 that requests braking or brake preparation (an 8-byte frame with a
+// standard identifier and a valid checksum, as the truck's) goes ahead of everything queued for bus 0, so the truck gets
+// it next even with a long or full transmit queue. The other DAS_3 frames the fwd hook never blocks (not 8 bytes, or a
+// bad checksum) get no priority: they would displace the comma's copies without being a frame the truck uses. With the
+// option off, no message has priority.
+static bool chrysler_fwd_priority_hook(int bus_num, const CANPacket_t *msg) {
+  return chrysler_rampilot_long && (bus_num == 2) && (msg->addr == chrysler_addrs->DAS_3) && (msg->extended == 0U) &&
+         (GET_LEN(msg) == 8U) && (chrysler_compute_checksum(msg) == chrysler_get_checksum(msg)) &&
+         chrysler_das_3_factory_priority(msg);
+}
+
+// RamPilot longitudinal: the panda could not queue a DAS_3 for bus 0 (the queue was full), so the truck never got it
+// (rampilot/panda-patches/0002). A comma copy the TX hook just accepted: the bus 0 COUNTER and time go back to what they
+// were before it, so the COUNTER rule and the delivery timeout follow what the truck has. A forwarded factory frame: the
+// rx hook that runs next records it as dropped, not as reaching bus 0, and the comma may fill that gap with the factory
+// frame itself only.
+static void chrysler_tx_dropped_hook(const CANPacket_t *msg, bool forwarded) {
+  if (chrysler_rampilot_long && (msg->addr == chrysler_addrs->DAS_3)) {
+    if (forwarded) {
+      if (msg->bus == 2U) {
+        chrysler_das_3_stock_forwarded = false;
+        chrysler_das_3_stock_dropped = true;
+      }
+    } else if (chrysler_das_3_before_copy.valid && chrysler_das_3_bus0_counter_valid &&
+               (chrysler_get_counter(msg) == chrysler_das_3_bus0_counter)) {
+      chrysler_das_3_bus0_counter_valid = chrysler_das_3_before_copy.counter_valid;
+      chrysler_das_3_bus0_counter = chrysler_das_3_before_copy.counter;
+      chrysler_das_3_bus0_ts = chrysler_das_3_before_copy.ts;
+      chrysler_das_3_before_copy.valid = false;
+    } else {
+    }
+  }
 }
 
 static safety_config chrysler_init(uint16_t param) {
@@ -598,6 +674,9 @@ static safety_config chrysler_init(uint16_t param) {
   chrysler_das_3_stock[1] = (ChryslerDas3Stock){0};
   chrysler_das_3_stock_forwarded = false;
   chrysler_das_3_stock_blocked = false;
+  chrysler_das_3_stock_dropped = false;
+  chrysler_das_3_engaged_seen = false;
+  chrysler_das_3_engaged_ts = 0U;
   chrysler_das_3_bus0_counter_valid = false;
   chrysler_das_3_bus0_ts = 0U;
   chrysler_das_3_tx_seen = false;
@@ -606,6 +685,7 @@ static safety_config chrysler_init(uint16_t param) {
   chrysler_das_3_fallback = false;
   chrysler_das_3_emergency_seen = false;
   chrysler_das_3_emergency_ts = 0U;
+  chrysler_das_3_before_copy = (ChryslerDas3Bus0){0};
 
   if (enable_ram_dt) {
     chrysler_platform = CHRYSLER_RAM_DT;
@@ -636,6 +716,8 @@ const safety_hooks chrysler_hooks = {
   .tx = chrysler_tx_hook,
   .fwd = chrysler_fwd_hook,
   .fwd_packet = chrysler_fwd_packet_hook,
+  .fwd_priority = chrysler_fwd_priority_hook,
+  .tx_dropped = chrysler_tx_dropped_hook,
   .get_counter = chrysler_get_counter,
   .get_checksum = chrysler_get_checksum,
   .compute_checksum = chrysler_compute_checksum,

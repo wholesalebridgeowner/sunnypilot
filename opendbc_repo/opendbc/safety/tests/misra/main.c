@@ -9,6 +9,8 @@ UNUSED(safety_rx_hook);
 UNUSED(safety_tx_hook);
 UNUSED(safety_fwd_hook);
 UNUSED(safety_fwd_packet_hook);
+UNUSED(safety_fwd_priority);
+UNUSED(safety_tx_dropped);
 UNUSED(safety_tick);
 UNUSED(set_safety_hooks);
 UNUSED(mads_heartbeat_engaged_check);

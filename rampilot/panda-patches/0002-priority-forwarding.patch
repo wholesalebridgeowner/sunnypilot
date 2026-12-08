@@ -1,0 +1,159 @@
+RamPilot: priority forwarding (comma three, STM32F4 Panda), applied after 0001-packet-aware-forwarding.patch, against
+github.com/sunnyhaibin/panda 7eab6fd61bae085e0fd44cccb79dc6451163029e
+
+A received message the safety mode forwards normally joins the end of the destination bus's transmit queue
+(can_send): behind up to 414 waiting messages, or dropped when the queue is full. The CAN receive interrupt (bxcan.h
+for the F4, fdcan.h for the H7) now asks the safety mode, safety_fwd_priority(bus, packet) in opendbc/safety/safety.h,
+whether the forwarded message has priority. One that does goes to the head of the queue (can_send_front,
+can_push_front in can_common.h): it is the next message taken from the queue for that bus, though a message already in
+the F4's transmit mailbox 0 (the only mailbox the Panda uses) is sent before it. Waiting messages with the same
+identifier are removed first (they are older, and sending them after it would step the receiver's message counter
+back); if the queue is still full, it replaces the oldest waiting message. Removed and replaced messages count as
+tx_buffer_overflow. Everything else is queued as before. Chrysler RamPilot long gives priority only to the 8-byte
+factory DAS_3 frames with a deceleration request or brake preparation; with the option off, and in every other safety
+mode, nothing has priority.
+
+When can_send cannot queue a message (its queue is full), it now also tells the safety mode,
+safety_tx_dropped(packet, skip_tx_hook), so a mode that recorded the message as sent can undo that: Chrysler RamPilot
+long restores its record of the last DAS_3 on bus 0. No other mode has that hook.
+
+Applied by panda-fw/tools/build_fw.sh in the extracted panda tree after 0001, in name order: git apply --check -p1,
+then git apply -p1. This truck's comma three runs the F4 file (panda.bin.signed). The fdcan.h hunk keeps the H7 file
+built from the same tree consistent with it; the H7 file is never pinned for this truck.
+
+diff --git a/board/drivers/bxcan.h b/board/drivers/bxcan.h
+index 6a3b3b0..e04b399 100644
+--- a/board/drivers/bxcan.h
++++ b/board/drivers/bxcan.h
+@@ -171,7 +171,12 @@ void can_rx(uint8_t can_number) {
+       (void)memcpy(to_send.data, to_push.data, dlc_to_len[to_push.data_len_code]);
+       can_set_checksum(&to_send);
+ 
+-      can_send(&to_send, bus_fwd_num, true);
++      // RamPilot: a message the safety mode gives priority goes ahead of everything waiting for its bus
++      if (safety_fwd_priority(bus_number, &to_push)) {
++        can_send_front(&to_send, bus_fwd_num);
++      } else {
++        can_send(&to_send, bus_fwd_num, true);
++      }
+       can_health[can_number].total_fwd_cnt += 1U;
+     }
+ 
+diff --git a/board/drivers/can_common.h b/board/drivers/can_common.h
+index 23e0c1a..57b3ee0 100644
+--- a/board/drivers/can_common.h
++++ b/board/drivers/can_common.h
+@@ -96,6 +96,46 @@ bool can_push(can_ring *q, const CANPacket_t *elem) {
+   return ret;
+ }
+ 
++// RamPilot (rampilot/panda-patches/0002-priority-forwarding.patch): queue elem ahead of every message waiting in q, so
++// it is the next one process_can sends. Waiting messages with the same identifier (address and format) are removed
++// first: they are older than elem, and sending them after it would step a receiver's message counter back. If q is
++// still full, elem replaces the oldest waiting message. Returns how many waiting messages were removed or replaced.
++uint32_t can_push_front(can_ring *q, const CANPacket_t *elem) {
++  uint32_t dropped = 0U;
++
++  ENTER_CRITICAL();
++  const uint32_t r_ptr = q->r_ptr;
++  const uint32_t w_ptr = q->w_ptr;
++  // keep the other waiting messages in their order, each moved back over the removed ones
++  uint32_t keep = r_ptr;
++  uint32_t i = r_ptr;
++  while (i != w_ptr) {
++    if ((q->elems[i].addr == elem->addr) && (q->elems[i].extended == elem->extended)) {
++      dropped += 1U;
++    } else {
++      if (keep != i) {
++        q->elems[keep] = q->elems[i];
++      }
++      keep = ((keep + 1U) == q->fifo_size) ? 0U : (keep + 1U);
++    }
++    i = ((i + 1U) == q->fifo_size) ? 0U : (i + 1U);
++  }
++  q->w_ptr = keep;
++
++  // the slot before the oldest waiting message is free unless the queue is full
++  const uint32_t front = (r_ptr == 0U) ? (q->fifo_size - 1U) : (r_ptr - 1U);
++  if (front == keep) {
++    q->elems[r_ptr] = *elem;
++    dropped += 1U;
++  } else {
++    q->elems[front] = *elem;
++    q->r_ptr = front;
++  }
++  EXIT_CRITICAL();
++
++  return dropped;
++}
++
+ uint32_t can_slots_empty(const can_ring *q) {
+   uint32_t ret = 0;
+ 
+@@ -239,7 +279,11 @@ void can_send(CANPacket_t *to_push, uint8_t bus_number, bool skip_tx_hook) {
+   if (skip_tx_hook || safety_tx_hook(to_push) != 0) {
+     if (bus_number < PANDA_BUS_CNT) {
+       // add CAN packet to send queue
+-      tx_buffer_overflow += can_push(can_queues[bus_number], to_push) ? 0U : 1U;
++      if (!can_push(can_queues[bus_number], to_push)) {
++        tx_buffer_overflow += 1U;
++        // RamPilot: the queue is full, so the message never reaches the bus; the safety mode can undo what it recorded
++        safety_tx_dropped(to_push, skip_tx_hook);
++      }
+       process_can(CAN_NUM_FROM_BUS_NUM(bus_number));
+     }
+   } else {
+@@ -253,6 +297,17 @@ void can_send(CANPacket_t *to_push, uint8_t bus_number, bool skip_tx_hook) {
+   }
+ }
+ 
++// RamPilot: send a forwarded message ahead of everything waiting for bus_number (can_push_front). Like a forwarded
++// message in can_send it skips the TX hook. Waiting messages it removes or replaces count as tx_buffer_overflow; the
++// slots they free can resume the host's CAN writes at once.
++void can_send_front(const CANPacket_t *to_push, uint8_t bus_number) {
++  if (bus_number < PANDA_BUS_CNT) {
++    tx_buffer_overflow += can_push_front(can_queues[bus_number], to_push);
++    refresh_can_tx_slots_available();
++    process_can(CAN_NUM_FROM_BUS_NUM(bus_number));
++  }
++}
++
+ bool is_speed_valid(uint32_t speed, const uint32_t *all_speeds, uint8_t len) {
+   bool ret = false;
+   for (uint8_t i = 0U; i < len; i++) {
+diff --git a/board/drivers/can_common_declarations.h b/board/drivers/can_common_declarations.h
+index 57bf87d..9a293ca 100644
+--- a/board/drivers/can_common_declarations.h
++++ b/board/drivers/can_common_declarations.h
+@@ -54,6 +54,7 @@ extern can_ring *can_queues[CAN_QUEUES_ARRAY_SIZE];
+ // ********************* interrupt safe queue *********************
+ bool can_pop(can_ring *q, CANPacket_t *elem);
+ bool can_push(can_ring *q, const CANPacket_t *elem);
++uint32_t can_push_front(can_ring *q, const CANPacket_t *elem);
+ uint32_t can_slots_empty(const can_ring *q);
+ 
+ // assign CAN numbering
+@@ -85,4 +86,5 @@ uint8_t calculate_checksum(const uint8_t *dat, uint32_t len);
+ void can_set_checksum(CANPacket_t *packet);
+ bool can_check_checksum(CANPacket_t *packet);
+ void can_send(CANPacket_t *to_push, uint8_t bus_number, bool skip_tx_hook);
++void can_send_front(const CANPacket_t *to_push, uint8_t bus_number);
+ bool is_speed_valid(uint32_t speed, const uint32_t *all_speeds, uint8_t len);
+diff --git a/board/drivers/fdcan.h b/board/drivers/fdcan.h
+index dca3110..94adeca 100644
+--- a/board/drivers/fdcan.h
++++ b/board/drivers/fdcan.h
+@@ -216,7 +216,12 @@ void can_rx(uint8_t can_number) {
+       (void)memcpy(to_send.data, to_push.data, dlc_to_len[to_push.data_len_code]);
+       can_set_checksum(&to_send);
+ 
+-      can_send(&to_send, bus_fwd_num, true);
++      // RamPilot: a message the safety mode gives priority goes ahead of everything waiting for its bus
++      if (safety_fwd_priority(bus_number, &to_push)) {
++        can_send_front(&to_send, bus_fwd_num);
++      } else {
++        can_send(&to_send, bus_fwd_num, true);
++      }
+       can_health[can_number].total_fwd_cnt += 1U;
+     }
+ 

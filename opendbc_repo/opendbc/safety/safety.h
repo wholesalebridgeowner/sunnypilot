@@ -288,6 +288,10 @@ static int safety_fwd_decision(int bus_num, int addr, const CANPacket_t *packet)
   return blocked ? -1 : destination_bus;
 }
 
+// The RamPilot Panda firmware (rampilot/panda-patches/0001-packet-aware-forwarding.patch) calls safety_fwd_packet_hook
+// from bxcan.h and fdcan.h instead, so the firmware itself no longer calls this function; the safety tests (libsafety)
+// and a panda without that patch do.
+// cppcheck-suppress misra-c2012-8.7 ; external entry point kept for the safety tests and unpatched panda drivers
 int safety_fwd_hook(int bus_num, int addr) {
   return safety_fwd_decision(bus_num, addr, NULL);
 }
@@ -296,6 +300,24 @@ int safety_fwd_hook(int bus_num, int addr) {
 // safety_fwd_hook; a mode with a fwd_packet hook can also decide by the message's content.
 int safety_fwd_packet_hook(int bus_num, const CANPacket_t *packet) {
   return safety_fwd_decision(bus_num, (int)packet->addr, packet);
+}
+
+// For a message safety_fwd_packet_hook passed: true if the panda puts it ahead of every message queued for the
+// destination bus (the RamPilot H7 firmware, rampilot/panda-patches/0002-priority-forwarding.patch, does). Only a
+// mode's fwd_priority hook says so; it never changes whether a message is forwarded. Never true while forwarding is
+// off (relay malfunction, or a mode that disables forwarding), whatever the caller.
+bool safety_fwd_priority(int bus_num, const CANPacket_t *packet) {
+  return !relay_malfunction && !current_safety_config.disable_forwarding && (current_hooks->fwd_priority != NULL) &&
+         current_hooks->fwd_priority(bus_num, packet);
+}
+
+// The panda could not queue a message for its bus because the queue was full (rampilot/panda-patches/0002): a message
+// it forwarded, or one the TX hook allowed, right after that TX hook call. It never reaches the bus; a mode that recorded
+// it as sent undoes that in its tx_dropped hook.
+void safety_tx_dropped(const CANPacket_t *msg, bool forwarded) {
+  if (current_hooks->tx_dropped != NULL) {
+    current_hooks->tx_dropped(msg, forwarded);
+  }
 }
 
 // Given a CRC-8 poly, generate a static lookup table to use with a fast CRC-8

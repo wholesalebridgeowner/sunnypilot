@@ -313,7 +313,7 @@ install() (
     [ -f "$bundle" ] || die "bundle $bundle not found"
     bundle="$(readlink -f "$bundle")"
     git_op bundle verify "$bundle" >/dev/null 2>&1 || die "bundle failed verification (missing baseline objects or damaged file)"
-    bundle_head="$(git bundle list-heads "$bundle" "refs/heads/$TARGET_BRANCH" | awk '{print $1}')"
+    bundle_head="$(git_op bundle list-heads "$bundle" "refs/heads/$TARGET_BRANCH" | awk '{print $1}')"  # in the checkout, whatever the caller's directory
     [ -n "$bundle_head" ] || die "bundle has no $TARGET_BRANCH branch"
     [ "$bundle_head" = "$sha" ] || die "bundle branch is $bundle_head, expected $sha"
     git_op fetch -q --no-write-fetch-head "$bundle" "refs/heads/$TARGET_BRANCH" || die "could not fetch $TARGET_BRANCH from the bundle"
@@ -497,6 +497,21 @@ verify_panda() {  # $1 = install state of a firmware install; prints ok/FAIL lin
   return "$rc"
 }
 
+# The latest "rampilot late BSM check" swaglog line written by the installed commit, as its result and time. Lines
+# are taken in the order written (swaglog file numbers, then line order): "created" is the device clock, which can
+# read an older date early in a boot, when card writes this line. The raw line carries the device id; this prints
+# only the result and the time.
+bsm_summary() {  # $1 = installed commit
+  local files=("$LOG_DIR"/swaglog.*) line created in waited
+  [ -e "${files[0]}" ] || { echo "no log line from ${1:0:10} found"; return 0; }
+  line="$( { LC_ALL=C grep -hF '"rampilot late BSM check"' -- "${files[@]}" 2>/dev/null || true; } | grep -F "\"commit\": \"$1\"" | tail -1 || true)"
+  if [ -z "$line" ]; then echo "no log line from ${1:0:10} found"; return 0; fi
+  created="$(echo "$line" | grep -oE '"created": [0-9]+' | grep -oE '[0-9]+$' || true)"
+  in="$(echo "$line" | grep -oE '"bsm_in_fingerprint[^"]*": [a-z]+' | grep -oE '[a-z]+$' || true)"
+  waited="$(echo "$line" | grep -oE '"waited_s[^"]*": [^,}]+' | sed 's/.*: //' || true)"
+  echo "bsm_in_fingerprint=${in:-?} waited_s=${waited:-?} at $(date -u -d "@$created" '+%Y-%m-%d %H:%M:%SZ' 2>/dev/null || echo "$created") by the device clock"
+}
+
 verify() {  # onroad processes start on the installed commit and stay up; the Panda runs a pinned firmware
   local state="$STATE_DIR/last/state.env" target p pid1 pid2 failed=0 panda_failed=0
   [ -f "$state" ] || die "no recorded install state"
@@ -513,8 +528,7 @@ verify() {  # onroad processes start on the installed commit and stay up; the Pa
     else say "ok   $p running (pid $pid2) for ${VERIFY_WAIT_S}s"; fi
   done
   if [ -d "$LOG_DIR" ]; then
-    local bsm; bsm="$(grep -rh "rampilot late BSM check" "$LOG_DIR" 2>/dev/null | tail -1 || true)"
-    say "blind-spot startup check: ${bsm:-no log line found}"
+    say "blind-spot startup check: $(bsm_summary "$target")"
   fi
   if grep -q '^panda_sha256=' "$state"; then verify_panda "$state" || panda_failed=1
   else say "Panda firmware file: not changed by this install (stock); bash device.sh panda-status shows the Panda's report"; fi
