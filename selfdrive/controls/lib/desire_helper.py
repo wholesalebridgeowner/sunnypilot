@@ -1,6 +1,7 @@
 from cereal import log, custom
 from openpilot.common.constants import CV
 from openpilot.common.realtime import DT_MDL
+from openpilot.selfdrive.controls.lib.rampilot_lc_curve_hold import LaneChangeCurveHold
 from openpilot.sunnypilot.selfdrive.controls.lib.auto_lane_change import AutoLaneChangeController, AutoLaneChangeMode
 from openpilot.sunnypilot.selfdrive.controls.lib.lane_turn_desire import LaneTurnController
 
@@ -50,8 +51,13 @@ class DesireHelper:
     self.alc = AutoLaneChangeController(self)
     self.lane_turn_controller = LaneTurnController(self)
     self.lane_turn_direction = custom.TurnDirection.none
+    # RamPilot: an automatic lane change waits at the entry of a curve toward its side (rampilot_lc_curve_hold.py)
+    self.curve_hold = LaneChangeCurveHold()
+    self.lane_change_curve_held = False
 
-  def update(self, carstate, lateral_active, lane_change_prob):
+  def update(self, carstate, lateral_active, lane_change_prob, model_plan=None):
+    """model_plan: (t, velocity.x, orientationRate.z) of this frame's modelV2 plan, for the RamPilot curve hold.
+    None (the stock call) holds nothing."""
     self.alc.update_params()
     self.lane_turn_controller.update_params()
     v_ego = carstate.vEgo
@@ -87,10 +93,14 @@ class DesireHelper:
 
         self.alc.update_lane_change(blindspot_detected, carstate.brakePressed)
 
+        toward_right = self.lane_change_direction == LaneChangeDirection.right
+        self.lane_change_curve_held = self.curve_hold.update(v_ego, toward_right, model_plan)
+
         if not one_blinker or below_lane_change_speed:
           self.lane_change_state = LaneChangeState.off
           self.lane_change_direction = LaneChangeDirection.none
-        elif (torque_applied or self.alc.auto_lane_change_allowed) and not blindspot_detected:
+        elif (torque_applied or (self.alc.auto_lane_change_allowed and not self.lane_change_curve_held)) and \
+             not blindspot_detected:
           self.lane_change_state = LaneChangeState.laneChangeStarting
 
       # LaneChangeState.laneChangeStarting
@@ -118,6 +128,10 @@ class DesireHelper:
       self.lane_change_timer = 0.0
     else:
       self.lane_change_timer += DT_MDL
+
+    if self.lane_change_state != LaneChangeState.preLaneChange:
+      self.curve_hold.reset()
+      self.lane_change_curve_held = False
 
     self.prev_one_blinker = one_blinker
 
