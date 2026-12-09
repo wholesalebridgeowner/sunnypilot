@@ -15,6 +15,7 @@ from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_torque_factor  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -70,6 +71,10 @@ class Controls(ControlsExt, ModelStateBase):
     elif self.CP.lateralTuning.which() == 'torque':
       self.LaC = LatControlTorque(self.CP, self.CP_SP, self.CI)
 
+    # RamPilot: the Ram 1500 steers with the learned lateral-acceleration factor at speed, bounded (rampilot_torque_factor.py)
+    self.rampilot_learned_factor = rampilot_torque_factor.applies(self.CP)
+    self.rampilot_fixed_factor = self.CP.lateralTuning.torque.latAccelFactor if self.rampilot_learned_factor else 0.0
+
   def update(self):
     self.sm.update(15)
     if self.sm.updated["liveCalibration"]:
@@ -98,6 +103,9 @@ class Controls(ControlsExt, ModelStateBase):
                                            torque_params.frictionCoefficientFiltered)
 
         self.LaC.extension.update_limits()
+      elif self.rampilot_learned_factor and self.sm.all_checks(['liveTorqueParameters']):
+        rampilot_torque_factor.apply_learned_factor(self.LaC, torque_params.latAccelFactorFiltered, self.rampilot_fixed_factor,
+                                                    CS.vEgo)
 
       self.LaC.extension.update_model_v2(self.sm['modelV2'])
 
