@@ -438,7 +438,7 @@ class TestLongOff:
       assert (CS.das_3, CS.das_3_raw, CS.das_3_frames, CS.das_3_seen, CS.das_3_count) == (None, None, [], [], 0)
       sp = h.CI.CS.out_sp  # no RamPilot long fields set
       assert (sp.rampilotFactoryEmergency, sp.rampilotDas3EchoAgeMs, sp.rampilotBrakingNotDelivered,
-              sp.rampilotFactorySinceEcho) == (False, 0., 0, 0)
+              sp.rampilotFactorySinceEcho, sp.rampilotCopiesRefused) == (False, 0., 0, 0, 0)
     assert "DAS_3" in h.CI.can_parsers[Bus.cam].vl  # parsed as before for the cruise state, nothing more
 
 
@@ -1106,6 +1106,39 @@ class TestDelivery:
       d.copy_sent(added, added_braking=True)
       d.observe(2, factory, ECHO)
       assert d.not_delivered_recent() == int(counted), fields
+
+  def test_refused_copies_are_counted_for_0_5_s(self):
+    # the Panda's RamPilot long fallback latches after three refused copies: selfdrived reads this count as evidence
+    h = Harness()
+    self.drive(h, 3)
+    assert h.CI.CS.out_sp.rampilotCopiesRefused == 0
+    rejected, counts = [], []
+    for _ in range(3):
+      factory = h.factory(CRUISING)
+      _, out = h.step([factory], True, -2.0, echoes=[factory], rejected=rejected)
+      rejected = out  # each copy comes back refused with the next step
+      counts.append(h.CI.CS.out_sp.rampilotCopiesRefused)
+    assert counts == [0, 1, 2]
+    factory = h.factory(CRUISING)
+    h.step([factory], True, -2.0, echoes=[factory], rejected=rejected)
+    assert h.CI.CS.out_sp.rampilotCopiesRefused == 3
+    counts = []
+    for _ in range(60):  # no more refusals: the count drains once they are 0.5 s old
+      factory = h.factory(CRUISING)
+      h.step([factory], True, -2.0, echoes=[factory])
+      counts.append(h.CI.CS.out_sp.rampilotCopiesRefused)
+    assert counts[0] == 3 and counts[-1] == 0 and 47 <= counts.index(0) <= 51
+
+  def test_refusals_are_counted_whatever_was_refused(self):
+    d = rampilot_long.Das3Delivery()
+    d.tick(0)
+    p = CANPacker(DBC_NAME)
+    frame = p.make_can_msg("DAS_3", 0, {**CRUISING, "COUNTER": 5})[1]
+    d.observe(1, frame, 192)  # a copy the host never recorded sending still counts as refused
+    d.observe(2, frame[:7], 192)  # a short frame is not a DAS_3
+    assert d.refused_recent() == 1
+    d.tick(500_000_001 + 1)
+    assert d.refused_recent() == 0
 
   def test_factory_frames_since_the_last_echo(self):
     h = Harness()

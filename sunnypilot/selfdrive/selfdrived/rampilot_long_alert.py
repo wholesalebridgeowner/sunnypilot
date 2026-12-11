@@ -29,9 +29,14 @@ ECHO_AGE_MAX_MS = 100.  # no DAS_3 reached the truck for this long...
 ECHO_FACTORY_FRAMES_MIN = 3  # ...while this many factory frames arrived since the last echo (not a host pause)
 SETTLE_FRAMES = round(0.2 / DT_CTRL)  # clean engagement before the monitor counts
 EMERGENCY_HOLDOFF_FRAMES = round(2.5 / DT_CTRL)  # the Panda's 2 s factory window, plus latency
-# The Panda's controls off this long while engaged: its fallback, not the short race between the pandaStates and CAN
-# sockets at an engagement (selfdrived allows a mismatch for two samples)
-FALLBACK_FRAMES = round(0.1 / DT_CTRL)
+# Fresh pandaStates samples (10 Hz) in a row reporting controls not allowed while engaged, cruise on, brake off. On the
+# recorded drives (433, 438, 43e, 443: 45 engagements, about 3 h) the Panda reported it for one sample at most, and
+# always showed controls allowed by its first sample after an engagement.
+FALLBACK_SAMPLES = 2
+# Evidence of the RamPilot long fallback within this long before: a refused comma copy (it latches after three) or no
+# DAS_3 echo for the Panda's delivery timeout
+EVIDENCE_FRAMES = round(0.5 / DT_CTRL)
+DELIVERY_GAP_MS = 60.
 
 
 def rampilot_long_enabled(CP: car.CarParams) -> bool:
@@ -46,18 +51,26 @@ class PandaFallbackWatch:
   selfdrived waits 2 s (mismatch_counter 200) and raises controlsMismatch, an immediate disable that also ends MADS
   steering, after showing "Comma Braking Unavailable / Factory Cruise Only".
 
-  update() is True while openpilot is engaged, the factory cruise is on, the brake is not pressed and the Panda has
-  reported controls not allowed for FALLBACK_FRAMES frames in a row. A brake press (the factory cruise cancels too) and
-  the cruise turning off keep their own paths."""
+  update() is True while openpilot is engaged, the factory cruise is on, the brake is not pressed, the last
+  FALLBACK_SAMPLES fresh pandaStates in a row reported controls not allowed, and the comma saw evidence of the fallback
+  within EVIDENCE_FRAMES: a copy the Panda refused, or no DAS_3 echo for DELIVERY_GAP_MS. Without that evidence the
+  stock 2 s mismatch stays. A brake press (the factory cruise cancels too) and the cruise turning off keep their own
+  paths."""
   def __init__(self):
-    self.frames = 0
+    self.samples = 0
+    self.evidence_frame: int | None = None
 
-  def update(self, enabled: bool, cruise_enabled: bool, brake_pressed: bool, panda_controls_allowed: bool) -> bool:
+  def update(self, frame: int, enabled: bool, cruise_enabled: bool, brake_pressed: bool, panda_controls_allowed: bool,
+             panda_fresh: bool, copies_refused: int, echo_age_ms: float) -> bool:
+    if copies_refused > 0 or echo_age_ms >= DELIVERY_GAP_MS:
+      self.evidence_frame = frame
     if not enabled or panda_controls_allowed or not cruise_enabled or brake_pressed:
-      self.frames = 0
+      self.samples = 0
       return False
-    self.frames += 1
-    return self.frames >= FALLBACK_FRAMES
+    if panda_fresh:
+      self.samples += 1
+    evidence = self.evidence_frame is not None and frame - self.evidence_frame <= EVIDENCE_FRAMES
+    return self.samples >= FALLBACK_SAMPLES and evidence
 
 
 class RamPilotLongMonitor:

@@ -227,6 +227,7 @@ class Das3Delivery:
     # factory frames received since the last bus-0 echo: the host is receiving, so a long echo age is not a host pause
     self.factory_since_echo = 0
     self.not_delivered: deque[int] = deque()  # times of added-braking copies replaced by the factory frame
+    self.refused: deque[int] = deque()  # times of copies the Panda refused (src 192)
 
   def observe(self, stamp: int, dat: bytes, src: int) -> None:
     """A DAS_3 frame from the factory (src 2), a bus-0 echo (src 128) or a refused copy (src 192), in arrival order."""
@@ -271,6 +272,7 @@ class Das3Delivery:
       self._passed_over(ref, stamp)
     elif src == DAS_3_REJECT_SRC:
       # refused: this copy was never on its way to the truck, and an echo in the same update does not count it
+      self.refused.append(stamp)
       if counter in self.sent and self.sent[counter][0] == dat:
         self.sent.pop(counter)
       self.passed = [(held, t) for held, t in self.passed if held[0] != dat]
@@ -318,6 +320,14 @@ class Das3Delivery:
       return 0.
     since = self.last_echo_ns if self.last_echo_ns is not None else self.first_ns
     return max(self.now_ns - since, 0) / 1e6
+
+  def refused_recent(self) -> int:
+    """Copies the Panda refused (src 192) in the last 0.5 s. Its RamPilot long fallback latches after three refusals, so
+    selfdrived reads this as evidence that a Panda controls drop is that fallback."""
+    if self.now_ns is not None:
+      while self.refused and self.now_ns - self.refused[0] > NOT_DELIVERED_WINDOW_NS:
+        self.refused.popleft()
+    return len(self.refused)
 
   def not_delivered_recent(self) -> int:
     """Frames in the last 0.5 s where the comma sent added braking but the truck got the factory frame, or nothing."""

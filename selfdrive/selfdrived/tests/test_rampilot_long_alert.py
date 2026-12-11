@@ -316,6 +316,7 @@ def selfdrived_mismatch_code():
 
 FALLBACK_EVENT = custom.OnroadEventSP.EventName.rampilotLongBrakingOff
 OFF_TITLE, OFF_BODY = "Comma Braking Off", "Cruise Canceled: Steering Stays On"
+PCM_DISABLE, MISMATCH = log.OnroadEvent.EventName.pcmDisable, log.OnroadEvent.EventName.controlsMismatch
 
 
 def selfdrived_fallback_code():
@@ -333,50 +334,89 @@ FALLBACK_INIT, FALLBACK_CLAUSE = selfdrived_fallback_code()
 MISMATCH_COUNTER, PANDA_CHECK = selfdrived_mismatch_code()
 
 
-class PandaDrop:
-  """selfdrived engaged while the Panda reports controls not allowed (its fallback latch): the 2 s mismatch counter,
-  the pandaStates check, the RamPilot fallback clause, the selfdrive and MADS state machines (with MADS stripping
-  pcmDisable before its own state machine, as mads.update_events does) and the alert manager."""
+class FakeParams:
+  VALUES = {"Mads": True, "MadsMainCruiseAllowed": True, "MadsUnifiedEngagementMode": True, "DisengageOnAccelerator": False}
 
-  def __init__(self, cp=None, mads_on=True):
+  def __init__(self, *a, **k):
+    pass
+
+  def get_bool(self, key, *a, **k):
+    return self.VALUES.get(key, False)
+
+  def get(self, key, *a, **k):
+    from openpilot.sunnypilot.mads.helpers import MadsSteeringModeOnBrake
+    return MadsSteeringModeOnBrake.REMAIN_ACTIVE if key == "MadsSteeringMode" else None
+
+
+class PandaDrop:
+  """selfdrived.step() in its real order, at 100 Hz: data_sample's mismatch counter, update_events' pandaStates check
+  and RamPilot fallback clause, the selfdrive state machine, sunnypilot's real MADS (update_events and its state machine)
+  and the alert manager. pandaStates arrive at 10 Hz (fresh on every 10th frame, the last one kept in between), as on
+  the truck; carStateSP carries the comma's refused-copy count and DAS_3 echo age."""
+
+  def __init__(self, monkeypatch, cp=None, mads_on=True):
+    from openpilot.sunnypilot.mads import mads as mads_module
+    monkeypatch.setattr(mads_module, "Params", FakeParams)
     self.cp = cp if cp is not None else car_params()
-    me = self.me = SimpleNamespace(CP=self.cp, events=Events(), events_sp=sp_events.EventsSP(), state_machine=StateMachine(),
-                                   mismatch_counter=0, AM=AlertManager(), personality="standard", is_metric=False)
+    self.cp.brand = "chrysler"
+    me = self.me = SimpleNamespace(CP=self.cp, params=FakeParams(), events=Events(), events_sp=sp_events.EventsSP(),
+                                   state_machine=StateMachine(), mismatch_counter=0, AM=AlertManager(), personality="standard",
+                                   is_metric=False, initialized=True, enabled=True, active=True)
     exec(INIT, {"self": me, "RamPilotLongMonitor": rla.RamPilotLongMonitor, "rampilot_long_enabled": rla.rampilot_long_enabled})
     exec(FALLBACK_INIT, {"self": me, "PandaFallbackWatch": rla.PandaFallbackWatch})
-    self.mads = MadsStateMachine(SimpleNamespace(selfdrive=me))
+    me.mads = mads_module.ModularAssistiveDrivingSystem(me)
     me.state_machine.state = log.SelfdriveState.OpenpilotState.enabled
     if mads_on:
-      self.mads.state = custom.ModularAssistiveDrivingSystem.ModularAssistiveDrivingSystemState.enabled
-    me.mads = SimpleNamespace(active=mads_on)
-    me.enabled = True
+      me.mads.state_machine.state = custom.ModularAssistiveDrivingSystem.ModularAssistiveDrivingSystemState.enabled
+      me.mads.enabled = me.mads.active = True
+    me.CS_prev = self.car_state()
+    me.selfdrive_enabled_prev = True
     self.frames = 0
-    self.mads_enabled, self.mads_active = mads_on, mads_on
+    self.panda = self.panda_state(True)
 
-  def step(self, allowed=False, cruise=True, brake=False, safety_param=None):
+  @staticmethod
+  def car_state(cruise=True, brake=False):
+    CS = car.CarState.new_message(brakePressed=brake, vEgo=25., gearShifter=car.CarState.GearShifter.drive)
+    CS.cruiseState.enabled = cruise
+    CS.cruiseState.available = True
+    return CS
+
+  def panda_state(self, allowed, safety_param=None):
+    param = self.cp.safetyConfigs[0].safetyParam if safety_param is None else safety_param
+    return log.PandaState.new_message(safetyModel=car.CarParams.SafetyModel.chrysler, safetyParam=int(param),
+                                      controlsAllowed=allowed)
+
+  def step(self, allowed=False, cruise=True, brake=False, safety_param=None, refused=0, echo_age=20.):
     me = self.me
     self.frames += 1
-    param = self.cp.safetyConfigs[0].safetyParam if safety_param is None else safety_param
-    panda = log.PandaState.new_message(safetyModel=car.CarParams.SafetyModel.chrysler, safetyParam=int(param),
-                                       controlsAllowed=allowed)
-    me.sm = SubMaster(2000, pandaStates=[panda])
+    fresh = self.frames % 10 == 0
+    if fresh:
+      self.panda = self.panda_state(allowed, safety_param)
+    cs_sp = custom.CarStateSP.new_message(rampilotCopiesRefused=refused, rampilotDas3EchoAgeMs=echo_age)
+    me.sm = SubMaster(2000 + self.frames, pandaStates=[self.panda], carStateSP=cs_sp)
+    me.sm.updated = {"pandaStates": fresh, "carStateSP": True}
     me.events.clear()
     me.events_sp.clear()
-    CS = car.CarState.new_message(brakePressed=brake)
-    CS.cruiseState.enabled = cruise
+    CS = self.car_state(cruise, brake)
     ns = {"self": me, "CS": CS, "IGNORED_SAFETY_MODES": (car.CarParams.SafetyModel.silent, car.CarParams.SafetyModel.noOutput),
           "DT_CTRL": DT_CTRL, "EventName": log.OnroadEvent.EventName, "log": log, "ET": ET, "custom": custom}
     exec(MISMATCH_COUNTER, ns)
     exec(PANDA_CHECK, ns)
     exec(FALLBACK_CLAUSE, ns)
     self.names, self.names_sp = list(me.events.names), list(me.events_sp.names)
-    me.enabled, _ = me.state_machine.update(me.events)
-    me.events.remove(log.OnroadEvent.EventName.pcmDisable)  # mads.update_events, before the MADS state machine
-    self.mads_enabled, self.mads_active = self.mads.update()
-    me.mads.active = self.mads_active
+    me.enabled, me.active = me.state_machine.update(me.events)
+    me.mads.update(CS)
     UPDATE_ALERTS(me, CS)
+    me.CS_prev = CS
 
-  def until_disengaged(self, limit=300, **kw):
+  def run(self, frames, **kw):
+    out = []
+    for _ in range(frames):
+      self.step(**kw)
+      out.append((self.me.enabled, list(self.names), list(self.names_sp)))
+    return out
+
+  def until_disengaged(self, limit=400, **kw):
     while self.me.enabled:
       self.step(**kw)
       assert self.frames <= limit
@@ -384,64 +424,101 @@ class PandaDrop:
 
 
 class TestPandaFallback:
-  def test_with_mads_steering_the_cruise_engagement_ends_at_once_and_steering_stays_on(self):
-    d = PandaDrop()
-    assert d.until_disengaged() == rla.FALLBACK_FRAMES == 10  # 0.1 s, not the 2 s mismatch
-    assert log.OnroadEvent.EventName.pcmDisable in d.names and log.OnroadEvent.EventName.controlsMismatch not in d.names
-    assert FALLBACK_EVENT in d.names_sp
-    assert d.mads_enabled and d.mads_active  # MADS keeps steering
+  def test_with_mads_steering_the_cruise_engagement_ends_and_steering_stays_on(self, monkeypatch):
+    d = PandaDrop(monkeypatch)
+    d.run(5, allowed=True)
+    # the fallback: three refused copies, then the Panda takes controls away
+    assert d.until_disengaged(refused=3) == 20  # the second fresh pandaStates after the drop (frames 10 and 20)
+    assert PCM_DISABLE in d.names and MISMATCH not in d.names and FALLBACK_EVENT in d.names_sp
+    assert d.me.mads.enabled and d.me.mads.active  # sunnypilot's MADS kept steering
     alert = d.me.AM.current_alert
     assert (alert.alert_text_1, alert.alert_text_2) == (OFF_TITLE, OFF_BODY)
     assert (alert.alert_status, alert.alert_size, alert.priority) == (AlertStatus.userPrompt, AlertSize.mid, Priority.HIGH)
     assert (alert.visual_alert, alert.audible_alert, alert.event_type) == (VisualAlert.none, AudibleAlert.warningSoft,
                                                                            ET.PERMANENT)
     assert alert.duration == 400  # shown for at least 4 s
-    for _ in range(300):  # the Panda stays off; openpilot is disengaged, so no mismatch, and MADS keeps steering
-      d.step()
-      assert log.OnroadEvent.EventName.controlsMismatch not in d.names
-      assert d.mads_enabled and d.mads_active and not d.me.enabled
+    for enabled, names, _ in d.run(300, refused=3):  # the Panda stays off: disengaged, so no mismatch; MADS steers on
+      assert not enabled and MISMATCH not in names
+      assert d.me.mads.enabled and d.me.mads.active
     # then openpilot cancels the factory cruise: controlsd asks to cancel while the PCM is on and openpilot is disengaged
     controlsd = (ROOT / "selfdrive/controls/controlsd.py").read_text(encoding="utf-8")
     assert "CC.cruiseControl.cancel = CS.cruiseState.enabled and (not CC.enabled or not self.CP.pcmCruise)" in controlsd
 
-  def test_without_mads_steering_it_disengages_at_once(self):
-    d = PandaDrop(mads_on=False)
-    assert d.until_disengaged() == 10
-    assert d.names == [log.OnroadEvent.EventName.controlsMismatch] and FALLBACK_EVENT not in d.names_sp
+  def test_a_delivery_gap_is_evidence_too(self, monkeypatch):
+    d = PandaDrop(monkeypatch)
+    d.run(5, allowed=True, echo_age=65.)  # no DAS_3 echo for the Panda's 60 ms delivery timeout, just before the drop
+    assert d.until_disengaged() == 20 and FALLBACK_EVENT in d.names_sp
+
+  def test_without_evidence_the_stock_2_s_mismatch_stays(self, monkeypatch):
+    d = PandaDrop(monkeypatch)
+    d.run(5, allowed=True, echo_age=59.)
+    assert d.until_disengaged() == 209  # the drop shows at the next pandaStates (frame 10), then 200 frames
+    assert d.names == [MISMATCH] and FALLBACK_EVENT not in d.names_sp
+    assert not d.me.mads.enabled  # stock: the immediate disable ends MADS too
+
+  def test_old_evidence_does_not_count(self, monkeypatch):
+    d = PandaDrop(monkeypatch)
+    d.run(1, allowed=True, refused=3)
+    d.run(49, allowed=True)  # the refusals were 0.5 s before the drop, and none since
+    d.step(allowed=False)
+    assert d.until_disengaged() == 259 and d.names == [MISMATCH]  # shown at frame 60, then the stock 200 frames
+
+  def test_one_stale_sample_is_ignored(self, monkeypatch):
+    # the engagement race and the single-sample disagreements seen on the recorded drives: one pandaStates sample
+    # reporting controls not allowed, held for 100 ms until the next one
+    d = PandaDrop(monkeypatch)
+    d.run(9, allowed=True, refused=3)
+    out = d.run(10, allowed=False, refused=3) + d.run(300, allowed=True, refused=3)
+    assert all(enabled and not names and FALLBACK_EVENT not in sp for enabled, names, sp in out)
+
+  def test_without_mads_steering_it_disengages_at_once(self, monkeypatch):
+    d = PandaDrop(monkeypatch, mads_on=False)
+    d.run(5, allowed=True)
+    assert d.until_disengaged(refused=3) == 20
+    assert d.names == [MISMATCH] and FALLBACK_EVENT not in d.names_sp
     alert = d.me.AM.current_alert
     assert (alert.alert_text_1, alert.alert_text_2) == ("TAKE CONTROL IMMEDIATELY", "Controls Mismatch")
 
-  def test_a_short_disagreement_is_ignored(self):
-    d = PandaDrop()
-    for _ in range(9):
-      d.step()
-    for _ in range(300):
-      d.step(allowed=True)
-    assert d.me.enabled and not d.names and not d.names_sp
-
   @pytest.mark.parametrize("kw", [{"brake": True}, {"cruise": False}])
-  def test_brake_and_cruise_off_keep_their_own_paths(self, kw):
-    d = PandaDrop()
-    assert d.until_disengaged(**kw) == 200  # only the stock 2 s mismatch (in the truck the brake or cruise ends it first)
-    assert d.names == [log.OnroadEvent.EventName.controlsMismatch] and not d.names_sp
+  def test_brake_and_cruise_off_keep_their_own_paths(self, monkeypatch, kw):
+    d = PandaDrop(monkeypatch)
+    d.run(5, allowed=True)
+    out = d.run(199, refused=3, **kw)
+    assert all(PCM_DISABLE not in names and FALLBACK_EVENT not in sp for _, names, sp in out)
 
-  def test_a_safety_mismatch_stays_an_immediate_disable(self):
-    d = PandaDrop()
-    for _ in range(9):
-      d.step()
-    d.step(safety_param=0)  # the Panda reports another safety mode: controlsMismatch at once, before the tenth frame
-    assert not d.me.enabled
-    assert d.names == [log.OnroadEvent.EventName.controlsMismatch] and not d.names_sp
-    assert not d.mads_enabled  # an immediate disable ends MADS too
+  def test_a_safety_mismatch_stays_an_immediate_disable(self, monkeypatch):
+    d = PandaDrop(monkeypatch)
+    d.run(5, allowed=True)
+    d.run(14, refused=3)  # one fresh sample of the drop so far
+    d.step(refused=3, safety_param=0)  # the next sample also reports another safety mode: controlsMismatch at once
+    assert not d.me.enabled and d.frames == 20
+    assert d.names == [MISMATCH] and FALLBACK_EVENT not in d.names_sp
+    assert not d.me.mads.enabled  # an immediate disable ends MADS too
+
+  def test_an_immediate_disable_later_in_the_frame_still_ends_mads(self, monkeypatch):
+    # an event added after update_events' clauses (e.g. by car-specific events) wins over the cruise-cancel path
+    d = PandaDrop(monkeypatch)
+    d.run(5, allowed=True)
+    d.run(14, refused=3)
+    me = d.me
+    orig = me.mads.update
+
+    def mads_update(CS):
+      me.events.add(log.OnroadEvent.EventName.canError)  # IMMEDIATE_DISABLE
+      orig(CS)
+    me.mads.update = mads_update
+    d.step(refused=3)
+    assert not me.enabled and not me.mads.enabled
 
   @pytest.mark.parametrize("cp", [car_params(long=False), car_params(param=ChryslerSafetyFlags.RAM_DT),
                                   car_params(platform="RAM_HD_5TH_GEN")], ids=["ram-dt-long-off", "no-safety-bit", "ram-hd"])
-  def test_other_builds_keep_the_stock_2_s_mismatch(self, cp):
-    d = PandaDrop(cp)
+  def test_other_builds_keep_the_stock_2_s_mismatch(self, monkeypatch, cp):
+    d = PandaDrop(monkeypatch, cp)
     assert d.me.rampilot_fallback_watch is None
-    assert d.until_disengaged() == 200
-    assert d.names == [log.OnroadEvent.EventName.controlsMismatch]
-    assert not d.mads_enabled and not d.mads_active
+    d.run(5, allowed=True)
+    assert d.until_disengaged(refused=3, echo_age=500.) == 209
+    assert d.names == [MISMATCH]
+    assert not d.me.mads.enabled and not d.me.mads.active
     alert = d.me.AM.current_alert
     assert (alert.alert_text_1, alert.alert_text_2) == ("TAKE CONTROL IMMEDIATELY", "Controls Mismatch")
     assert (alert.alert_status, alert.priority, alert.audible_alert) == (AlertStatus.critical, Priority.HIGHEST,
@@ -449,12 +526,18 @@ class TestPandaFallback:
 
   def test_watch(self):
     w = rla.PandaFallbackWatch()
-    assert [w.update(True, True, False, False) for _ in range(12)] == [False] * 9 + [True] * 3
+    on = {"enabled": True, "cruise_enabled": True, "brake_pressed": False, "panda_controls_allowed": False,
+          "copies_refused": 0, "echo_age_ms": 0.}
+    assert not w.update(0, **{**on, "panda_controls_allowed": True, "copies_refused": 1}, panda_fresh=True)  # evidence
+    assert [w.update(f, **on, panda_fresh=f % 10 == 0) for f in range(1, 25)].index(True) == 19  # second sample (frame 20)
     for kw in ({"enabled": False}, {"cruise_enabled": False}, {"brake_pressed": True}, {"panda_controls_allowed": True}):
-      args = {"enabled": True, "cruise_enabled": True, "brake_pressed": False, "panda_controls_allowed": False, **kw}
-      assert not w.update(**args)
-      assert w.frames == 0  # each one starts the count again
-    assert not any(w.update(True, True, False, False) for _ in range(9)) and w.update(True, True, False, False)
+      assert not w.update(30, **{**on, **kw}, panda_fresh=True)
+      assert w.samples == 0  # each one starts the count again
+    w = rla.PandaFallbackWatch()
+    assert not any(w.update(f, **on, panda_fresh=True) for f in range(100))  # no evidence, no trigger
+    assert w.update(100, **{**on, "echo_age_ms": 60.}, panda_fresh=False)  # a 60 ms delivery gap
+    assert not w.update(100 + rla.EVIDENCE_FRAMES + 1, **on, panda_fresh=True)  # 0.5 s later it no longer counts
+    assert (rla.FALLBACK_SAMPLES, rla.EVIDENCE_FRAMES, rla.DELIVERY_GAP_MS) == (2, 50, 60.)
 
   def test_wiring(self):
     cls = next(n for n in TREE.body if isinstance(n, ast.ClassDef) and n.name == "SelfdriveD")
@@ -466,16 +549,22 @@ class TestPandaFallback:
               "fallback" if isinstance(n, ast.If) and "rampilot_fallback_watch" in ast.unparse(n.test) else
               "malfunctions" if ast.unparse(n).startswith("num_events = len(self.events)") else
               "panda" if isinstance(n, ast.For) and "pandaStates" in ast.unparse(n.iter) else None) for n in body]
-    order = [k for k in kinds if k]
-    assert order == ["panda", "monitor", "fallback", "malfunctions"]  # after the safety checks, before the HW checks
+    assert [k for k in kinds if k] == ["panda", "monitor", "fallback", "malfunctions"]  # after the safety checks
     clause = ast.unparse(next(n for n, k in zip(body, kinds, strict=True) if k == "fallback"))
-    assert "not self.events.contains(ET.IMMEDIATE_DISABLE)" in clause and "self.mads.active" in clause
-    # MADS keeps steering only because it strips pcmDisable before its state machine; the new event is not a disable
+    for part in ("not self.events.contains(ET.IMMEDIATE_DISABLE)", "self.mads.active", "self.sm.updated['pandaStates']",
+                 "cs_sp.rampilotCopiesRefused", "cs_sp.rampilotDas3EchoAgeMs", "self.sm.frame"):
+      assert part in clause, part
+    # selfdrived.step(): the selfdrive state machine consumes pcmDisable before MADS runs, as the harness above does
+    step = [ast.unparse(n) for n in methods["step"].body]
+    order = [next(i for i, line in enumerate(step) if key in line) for key in
+             ("self.update_events(CS)", "self.state_machine.update(self.events)", "self.mads.update(CS)", "self.update_alerts(CS)")]
+    assert order == sorted(order)
+    # MADS keeps steering because its update_events strips pcmDisable before its state machine; the event is no disable
     mads_src = (ROOT / "sunnypilot/mads/mads.py").read_text(encoding="utf-8")
-    update_events = mads_src.split("def update_events(")[1].split("\n  def ")[0]
-    assert "self.events.remove(EventName.pcmDisable)" in update_events
+    assert "self.events.remove(EventName.pcmDisable)" in mads_src.split("def update_events(")[1].split("\n  def ")[0]
     assert set(sp_events.EVENTS_SP[FALLBACK_EVENT]) == {ET.PERMANENT}
     assert custom.OnroadEventSP.EventName.schema.enumerants["rampilotLongBrakingOff"] == 21
+    assert "rampilotCopiesRefused" in custom.CarStateSP.schema.fields
 
   def test_text_fits(self):
     from PIL import Image, ImageDraw, ImageFont

@@ -163,3 +163,4 @@ class CarStateSP:
   rampilotDas3EchoAgeMs: float = auto_field()  # RamPilot long: ms since the last bus-0 DAS_3 echo
   rampilotBrakingNotDelivered: int = auto_field()  # RamPilot long: added braking replaced by the factory frame, last 0.5 s
   rampilotFactorySinceEcho: int = auto_field()  # RamPilot long: factory DAS_3 received since the last bus-0 echo
+  rampilotCopiesRefused: int = auto_field()  # RamPilot long: comma DAS_3 copies the Panda refused, last 0.5 s
