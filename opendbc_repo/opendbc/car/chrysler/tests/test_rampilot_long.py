@@ -438,7 +438,7 @@ class TestLongOff:
       assert (CS.das_3, CS.das_3_raw, CS.das_3_frames, CS.das_3_seen, CS.das_3_count) == (None, None, [], [], 0)
       sp = h.CI.CS.out_sp  # no RamPilot long fields set
       assert (sp.rampilotFactoryEmergency, sp.rampilotDas3EchoAgeMs, sp.rampilotBrakingNotDelivered,
-              sp.rampilotFactorySinceEcho, sp.rampilotRefusedWhileBlocked) == (False, 0., 0, 0, 0)
+              sp.rampilotFactorySinceEcho, sp.rampilotRefusedWhileBlocked, sp.rampilotDeliveryGaps) == (False, 0., 0, 0, 0, 0)
     assert "DAS_3" in h.CI.can_parsers[Bus.cam].vl  # parsed as before for the cruise state, nothing more
 
 
@@ -1149,6 +1149,42 @@ class TestDelivery:
     h.step([factory], True, -2.0, echoes=[factory], rejected=rejected)
     assert h.CI.CS.out_sp.rampilotRefusedWhileBlocked == 2
 
+  def test_an_unrelated_drop_while_braking_leaves_one_held_back_refusal(self):
+    # the comma adds braking (copies accepted and echoed); another controls drop: the factory frame of that moment was
+    # already held back and its copy, still on its way, is refused (it adds braking); then factory frames are forwarded.
+    # The Panda did not count that refusal (controls were off); selfdrived needs the fallback's three.
+    h = Harness()
+    self.drive(h, 5)
+    factory = h.factory(CRUISING)
+    _, out = h.step([factory], True, -2.0, echoes=self.pending)  # held back at the moment of the drop: no echo
+    rejected, counts = out, []
+    for _ in range(60):
+      factory = h.factory(CRUISING)
+      _, out = h.step([factory], True, -2.0, echoes=[factory], rejected=rejected)
+      rejected = out
+      sp = h.CI.CS.out_sp
+      counts.append((sp.rampilotRefusedWhileBlocked, sp.rampilotDeliveryGaps))
+    assert max(c[0] for c in counts) == 1 and all(c[1] == 0 for c in counts)
+
+  def test_a_delivery_gap_is_seen_inside_one_update(self):
+    # nothing reaches the truck for three factory frames; the third is the frame the Panda forwards when its delivery
+    # timeout trips, and its echo comes back in the same update, so the published count since the echo is 0 again
+    h = Harness()
+    self.drive(h, 3)
+    h.step([h.factory(CRUISING)], True, -2.0, echoes=self.pending)  # the last copy's echo comes after this factory frame
+    h.step([h.factory(CRUISING)], True, -2.0)
+    h.step([h.factory(CRUISING)], True, -2.0)
+    assert (h.CI.CS.out_sp.rampilotFactorySinceEcho, h.CI.CS.out_sp.rampilotDeliveryGaps) == (2, 0)
+    factory = h.factory(CRUISING)
+    h.step([factory], True, -2.0, echoes=[factory])
+    assert (h.CI.CS.out_sp.rampilotFactorySinceEcho, h.CI.CS.out_sp.rampilotDeliveryGaps) == (0, 1)
+    gaps = []
+    for _ in range(60):
+      factory = h.factory(CRUISING)
+      h.step([factory], True, -2.0, echoes=[factory])
+      gaps.append(h.CI.CS.out_sp.rampilotDeliveryGaps)
+    assert gaps[0] == 1 and gaps[-1] == 0 and 46 <= gaps.index(0) <= 51  # gone once 0.5 s old
+
   def test_refusals_after_any_other_controls_drop_do_not_count(self):
     # any other controls drop: the Panda forwards every factory frame and refuses every copy; the truck gets the factory
     # frame, which is no evidence of the fallback
@@ -1160,8 +1196,8 @@ class TestDelivery:
       _, out = h.step([factory], True, -2.0, echoes=pending + [factory], rejected=rejected)
       pending, rejected = [], out
       sp = h.CI.CS.out_sp
-      seen.append((sp.rampilotRefusedWhileBlocked, sp.rampilotFactorySinceEcho))
-    assert seen == [(0, 0)] * 60
+      seen.append((sp.rampilotRefusedWhileBlocked, sp.rampilotFactorySinceEcho, sp.rampilotDeliveryGaps))
+    assert seen == [(0, 0, 0)] * 60
 
   def test_refusal_judged_by_its_factory_echo_in_either_order(self):
     p = CANPacker(DBC_NAME)

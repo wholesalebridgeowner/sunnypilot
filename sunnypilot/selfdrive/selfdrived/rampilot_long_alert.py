@@ -33,12 +33,12 @@ EMERGENCY_HOLDOFF_FRAMES = round(2.5 / DT_CTRL)  # the Panda's 2 s factory windo
 # recorded drives (433, 438, 43e, 443: 45 engagements, about 3 h) the Panda reported it for one sample at most, and
 # always showed controls allowed by its first sample after an engagement.
 FALLBACK_SAMPLES = 2
-# Evidence of the RamPilot long fallback within this long before: a copy refused while the Panda held its factory frame
-# back (the refusals its fallback counts; three latch it), or factory frames arriving with nothing reaching bus 0 for
-# the Panda's 60 ms delivery timeout (three 20 ms factory frames since the last bus-0 echo). After any other controls
-# drop the Panda forwards the factory frames, so neither shows.
+# Evidence of the RamPilot long fallback within this long before: REFUSALS_FOR_FALLBACK copies refused while the Panda
+# held their factory frames back (its own latch: chrysler.h CHRYSLER_DAS_3_MAX_REFUSALS; an unrelated drop while the
+# comma adds braking leaves at most one or two such copies in flight), or a 60 ms delivery gap (carStateSP
+# rampilotDeliveryGaps). After any other controls drop the Panda forwards the factory frames, so neither shows.
 EVIDENCE_FRAMES = round(0.5 / DT_CTRL)
-DELIVERY_GAP_FRAMES = 3
+REFUSALS_FOR_FALLBACK = 3
 
 
 def rampilot_long_enabled(CP: car.CarParams) -> bool:
@@ -55,8 +55,8 @@ class PandaFallbackWatch:
 
   update() is True while openpilot is engaged, the factory cruise is on, the brake is not pressed, the last
   FALLBACK_SAMPLES fresh pandaStates in a row reported controls not allowed, and the comma saw evidence of the fallback
-  within EVIDENCE_FRAMES: a copy refused while its factory frame was held back, or DELIVERY_GAP_FRAMES factory frames
-  with nothing reaching bus 0. Without that evidence the
+  within EVIDENCE_FRAMES: REFUSALS_FOR_FALLBACK copies refused while their factory frames were held back, or a 60 ms
+  delivery gap. Without that evidence the
   stock 2 s mismatch stays. A brake press (the factory cruise cancels too) and the cruise turning off keep their own
   paths."""
   def __init__(self):
@@ -64,8 +64,8 @@ class PandaFallbackWatch:
     self.evidence_frame: int | None = None
 
   def update(self, frame: int, enabled: bool, cruise_enabled: bool, brake_pressed: bool, panda_controls_allowed: bool,
-             panda_fresh: bool, refused_while_blocked: int, factory_since_echo: int) -> bool:
-    if refused_while_blocked > 0 or factory_since_echo >= DELIVERY_GAP_FRAMES:
+             panda_fresh: bool, refused_while_blocked: int, delivery_gaps: int) -> bool:
+    if refused_while_blocked >= REFUSALS_FOR_FALLBACK or delivery_gaps > 0:
       self.evidence_frame = frame
     if not enabled or panda_controls_allowed or not cruise_enabled or brake_pressed:
       self.samples = 0

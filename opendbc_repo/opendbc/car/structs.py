@@ -164,3 +164,4 @@ class CarStateSP:
   rampilotBrakingNotDelivered: int = auto_field()  # RamPilot long: added braking replaced by the factory frame, last 0.5 s
   rampilotFactorySinceEcho: int = auto_field()  # RamPilot long: factory DAS_3 received since the last bus-0 echo
   rampilotRefusedWhileBlocked: int = auto_field()  # RamPilot long: copies refused while the factory frame was held back
+  rampilotDeliveryGaps: int = auto_field()  # RamPilot long: 60 ms with nothing reaching bus 0, times in the last 0.5 s

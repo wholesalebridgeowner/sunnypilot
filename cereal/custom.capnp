@@ -300,6 +300,9 @@ struct CarStateSP @0xb86e6369214c01c8 {
   # (the frame never came back as a bus-0 echo): the refusals its RamPilot long fallback counts, three in a row latch it.
   # Refusals after any other controls drop, when the factory frame is forwarded, do not count.
   rampilotRefusedWhileBlocked @21 :UInt16;
+  # times in the last 0.5 s that three factory DAS_3 frames arrived with no bus-0 DAS_3 echo between them (nothing
+  # reached the truck for the Panda's 60 ms delivery timeout), counted frame by frame within each update
+  rampilotDeliveryGaps @22 :UInt16;
 }
 
 struct LiveMapDataSP @0xf416ec09499d9d19 {

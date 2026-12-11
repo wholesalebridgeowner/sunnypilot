@@ -191,6 +191,10 @@ def das_3_counter(dat: bytes) -> int:
   return dat[6] >> 4
 
 
+# factory DAS_3 frames (20 ms apart) arriving with no bus-0 DAS_3 echo between them: the Panda's 60 ms delivery timeout
+DELIVERY_GAP_FRAMES = 3
+
+
 class Das3Delivery:
   """Per factory DAS_3 counter: the factory frame (bus 2), the comma's copy (from the controller) and the bus-0 echoes.
 
@@ -234,6 +238,9 @@ class Das3Delivery:
     self.factory_echoed: dict[int, bytes] = {}  # counter -> the factory frame, once it came back as a bus-0 echo
     self.refusals_pending: deque[tuple[int, bytes, int, int]] = deque(maxlen=32)  # (counter, factory frame, its seq, time)
     self.refused: deque[int] = deque()  # times of refusals whose factory frame was held back
+    # times the count of factory frames since the last bus-0 echo reached DELIVERY_GAP_FRAMES (the Panda's 60 ms delivery
+    # timeout), seen frame by frame, also inside one update batch whose last frames reset it
+    self.gaps: deque[int] = deque()
 
   def observe(self, stamp: int, dat: bytes, src: int) -> None:
     """A DAS_3 frame from the factory (src 2), a bus-0 echo (src 128) or a refused copy (src 192), in arrival order."""
@@ -251,6 +258,8 @@ class Das3Delivery:
       self.echoes.pop(counter, None)
       self.factory_echoed.pop(counter, None)
       self.factory_since_echo += 1
+      if self.factory_since_echo == DELIVERY_GAP_FRAMES:
+        self.gaps.append(stamp)
       # On an idle bus the Panda reports a forwarded frame's echo before the frame itself: when the last DAS_3 event was
       # the echo of exactly this frame (nothing arrived or was sent in between), that echo is this frame's.
       if self.last_echo == (counter, dat, self.seq - 1):
@@ -346,6 +355,14 @@ class Das3Delivery:
       else:
         keep.append((counter, factory, seq, stamp))
     self.refusals_pending = keep
+
+  def gaps_recent(self) -> int:
+    """Times in the last 0.5 s that DELIVERY_GAP_FRAMES factory frames arrived with no bus-0 DAS_3 echo between them:
+    nothing reached the truck for the Panda's 60 ms delivery timeout."""
+    if self.now_ns is not None:
+      while self.gaps and self.now_ns - self.gaps[0] > NOT_DELIVERED_WINDOW_NS:
+        self.gaps.popleft()
+    return len(self.gaps)
 
   def refused_recent(self) -> int:
     """Copies the Panda refused while it held their factory frame back, in the last 0.5 s: the refusals its RamPilot long
