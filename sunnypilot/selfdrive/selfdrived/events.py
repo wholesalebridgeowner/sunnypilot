@@ -164,6 +164,17 @@ EVENTS_SP: dict[int, dict[str, Alert | AlertCallbackType]] = {
       Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 1.),
   },
 
+  # RamPilot long: the Panda's fallback took controls away while engaged (rampilot_long_alert.PandaFallbackWatch).
+  # selfdrived ends the cruise engagement at once the way a cruise cancel does, so MADS keeps steering and openpilot
+  # cancels the factory cruise. PERMANENT, not USER_DISABLE: MADS would stop steering on a USER_DISABLE event.
+  EventNameSP.rampilotLongBrakingOff: {
+    ET.PERMANENT: Alert(
+      "Comma Braking Off",
+      "Cruise Canceled: Steering Stays On",
+      AlertStatus.userPrompt, AlertSize.mid,
+      Priority.HIGH, VisualAlert.none, AudibleAlert.warningSoft, 4.),
+  },
+
   EventNameSP.laneTurnLeft: {
     ET.WARNING: Alert(
       "Turning Left",

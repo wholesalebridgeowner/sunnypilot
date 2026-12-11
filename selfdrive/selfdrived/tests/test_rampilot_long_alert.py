@@ -314,40 +314,173 @@ def selfdrived_mismatch_code():
           compile(ast.Module(body=[check], type_ignores=[]), str(SOURCE), "exec"))
 
 
-def test_panda_controls_drop_while_engaged():
-  """The Panda drops controls_allowed (e.g. on a fallback latch) while openpilot is engaged, with MADS lateral on."""
-  counter_code, check_code = selfdrived_mismatch_code()
-  panda = log.PandaState.new_message(safetyModel=car.CarParams.SafetyModel.chrysler, safetyParam=int(LONG_PARAM),
-                                     controlsAllowed=False)
-  me = SimpleNamespace(CP=car_params(), sm=SubMaster(2000, pandaStates=[panda]), events=Events(),
-                       events_sp=sp_events.EventsSP(), state_machine=StateMachine(), mismatch_counter=0, AM=AlertManager(),
-                       personality="standard", is_metric=False)
-  mads = MadsStateMachine(SimpleNamespace(selfdrive=me))
-  me.state_machine.state = log.SelfdriveState.OpenpilotState.enabled
-  mads.state = custom.ModularAssistiveDrivingSystem.ModularAssistiveDrivingSystemState.enabled
-  namespace = {"self": me, "IGNORED_SAFETY_MODES": (car.CarParams.SafetyModel.silent, car.CarParams.SafetyModel.noOutput),
-               "DT_CTRL": DT_CTRL, "EventName": log.OnroadEvent.EventName, "log": log}
-  me.enabled = True
-  frames = 0
-  while me.enabled:
-    frames += 1
+FALLBACK_EVENT = custom.OnroadEventSP.EventName.rampilotLongBrakingOff
+OFF_TITLE, OFF_BODY = "Comma Braking Off", "Cruise Canceled: Steering Stays On"
+
+
+def selfdrived_fallback_code():
+  cls = next(n for n in TREE.body if isinstance(n, ast.ClassDef) and n.name == "SelfdriveD")
+  methods = {n.name: n for n in cls.body if isinstance(n, ast.FunctionDef)}
+  init = next(n for n in methods["__init__"].body if isinstance(n, ast.Assign) and
+              ast.unparse(n.targets[0]) == "self.rampilot_fallback_watch")
+  clause = next(n for n in methods["update_events"].body if isinstance(n, ast.If) and
+                "rampilot_fallback_watch" in ast.unparse(n.test))
+  return (compile(ast.Module(body=[init], type_ignores=[]), str(SOURCE), "exec"),
+          compile(ast.Module(body=[clause], type_ignores=[]), str(SOURCE), "exec"))
+
+
+FALLBACK_INIT, FALLBACK_CLAUSE = selfdrived_fallback_code()
+MISMATCH_COUNTER, PANDA_CHECK = selfdrived_mismatch_code()
+
+
+class PandaDrop:
+  """selfdrived engaged while the Panda reports controls not allowed (its fallback latch): the 2 s mismatch counter,
+  the pandaStates check, the RamPilot fallback clause, the selfdrive and MADS state machines (with MADS stripping
+  pcmDisable before its own state machine, as mads.update_events does) and the alert manager."""
+
+  def __init__(self, cp=None, mads_on=True):
+    self.cp = cp if cp is not None else car_params()
+    me = self.me = SimpleNamespace(CP=self.cp, events=Events(), events_sp=sp_events.EventsSP(), state_machine=StateMachine(),
+                                   mismatch_counter=0, AM=AlertManager(), personality="standard", is_metric=False)
+    exec(INIT, {"self": me, "RamPilotLongMonitor": rla.RamPilotLongMonitor, "rampilot_long_enabled": rla.rampilot_long_enabled})
+    exec(FALLBACK_INIT, {"self": me, "PandaFallbackWatch": rla.PandaFallbackWatch})
+    self.mads = MadsStateMachine(SimpleNamespace(selfdrive=me))
+    me.state_machine.state = log.SelfdriveState.OpenpilotState.enabled
+    if mads_on:
+      self.mads.state = custom.ModularAssistiveDrivingSystem.ModularAssistiveDrivingSystemState.enabled
+    me.mads = SimpleNamespace(active=mads_on)
+    me.enabled = True
+    self.frames = 0
+    self.mads_enabled, self.mads_active = mads_on, mads_on
+
+  def step(self, allowed=False, cruise=True, brake=False, safety_param=None):
+    me = self.me
+    self.frames += 1
+    param = self.cp.safetyConfigs[0].safetyParam if safety_param is None else safety_param
+    panda = log.PandaState.new_message(safetyModel=car.CarParams.SafetyModel.chrysler, safetyParam=int(param),
+                                       controlsAllowed=allowed)
+    me.sm = SubMaster(2000, pandaStates=[panda])
     me.events.clear()
     me.events_sp.clear()
-    exec(counter_code, namespace)
-    exec(check_code, namespace)
+    CS = car.CarState.new_message(brakePressed=brake)
+    CS.cruiseState.enabled = cruise
+    ns = {"self": me, "CS": CS, "IGNORED_SAFETY_MODES": (car.CarParams.SafetyModel.silent, car.CarParams.SafetyModel.noOutput),
+          "DT_CTRL": DT_CTRL, "EventName": log.OnroadEvent.EventName, "log": log, "ET": ET, "custom": custom}
+    exec(MISMATCH_COUNTER, ns)
+    exec(PANDA_CHECK, ns)
+    exec(FALLBACK_CLAUSE, ns)
+    self.names, self.names_sp = list(me.events.names), list(me.events_sp.names)
     me.enabled, _ = me.state_machine.update(me.events)
-    mads_enabled, mads_active = mads.update()
-    UPDATE_ALERTS(me, None)
-    assert frames <= 300
-  assert frames == 200  # 2.0 s of the Panda disagreeing
-  assert me.events.names == [log.OnroadEvent.EventName.controlsMismatch]
-  assert not mads_enabled and not mads_active  # MADS lateral disengages too
-  alert = me.AM.current_alert
-  assert (alert.alert_text_1, alert.alert_text_2) == ("TAKE CONTROL IMMEDIATELY", "Controls Mismatch")
-  assert (alert.alert_status, alert.alert_size, alert.priority) == (AlertStatus.critical, AlertSize.full, Priority.HIGHEST)
-  assert (alert.visual_alert, alert.audible_alert, alert.event_type) == (VisualAlert.steerRequired,
-                                                                         AudibleAlert.warningImmediate, ET.IMMEDIATE_DISABLE)
-  assert alert.duration == 400  # shown for at least 4 s
-  # then openpilot cancels factory cruise: controlsd asks to cancel while the PCM is on and openpilot is disengaged
-  controlsd = (ROOT / "selfdrive/controls/controlsd.py").read_text(encoding="utf-8")
-  assert "CC.cruiseControl.cancel = CS.cruiseState.enabled and (not CC.enabled or not self.CP.pcmCruise)" in controlsd
+    me.events.remove(log.OnroadEvent.EventName.pcmDisable)  # mads.update_events, before the MADS state machine
+    self.mads_enabled, self.mads_active = self.mads.update()
+    me.mads.active = self.mads_active
+    UPDATE_ALERTS(me, CS)
+
+  def until_disengaged(self, limit=300, **kw):
+    while self.me.enabled:
+      self.step(**kw)
+      assert self.frames <= limit
+    return self.frames
+
+
+class TestPandaFallback:
+  def test_with_mads_steering_the_cruise_engagement_ends_at_once_and_steering_stays_on(self):
+    d = PandaDrop()
+    assert d.until_disengaged() == rla.FALLBACK_FRAMES == 10  # 0.1 s, not the 2 s mismatch
+    assert log.OnroadEvent.EventName.pcmDisable in d.names and log.OnroadEvent.EventName.controlsMismatch not in d.names
+    assert FALLBACK_EVENT in d.names_sp
+    assert d.mads_enabled and d.mads_active  # MADS keeps steering
+    alert = d.me.AM.current_alert
+    assert (alert.alert_text_1, alert.alert_text_2) == (OFF_TITLE, OFF_BODY)
+    assert (alert.alert_status, alert.alert_size, alert.priority) == (AlertStatus.userPrompt, AlertSize.mid, Priority.HIGH)
+    assert (alert.visual_alert, alert.audible_alert, alert.event_type) == (VisualAlert.none, AudibleAlert.warningSoft,
+                                                                           ET.PERMANENT)
+    assert alert.duration == 400  # shown for at least 4 s
+    for _ in range(300):  # the Panda stays off; openpilot is disengaged, so no mismatch, and MADS keeps steering
+      d.step()
+      assert log.OnroadEvent.EventName.controlsMismatch not in d.names
+      assert d.mads_enabled and d.mads_active and not d.me.enabled
+    # then openpilot cancels the factory cruise: controlsd asks to cancel while the PCM is on and openpilot is disengaged
+    controlsd = (ROOT / "selfdrive/controls/controlsd.py").read_text(encoding="utf-8")
+    assert "CC.cruiseControl.cancel = CS.cruiseState.enabled and (not CC.enabled or not self.CP.pcmCruise)" in controlsd
+
+  def test_without_mads_steering_it_disengages_at_once(self):
+    d = PandaDrop(mads_on=False)
+    assert d.until_disengaged() == 10
+    assert d.names == [log.OnroadEvent.EventName.controlsMismatch] and FALLBACK_EVENT not in d.names_sp
+    alert = d.me.AM.current_alert
+    assert (alert.alert_text_1, alert.alert_text_2) == ("TAKE CONTROL IMMEDIATELY", "Controls Mismatch")
+
+  def test_a_short_disagreement_is_ignored(self):
+    d = PandaDrop()
+    for _ in range(9):
+      d.step()
+    for _ in range(300):
+      d.step(allowed=True)
+    assert d.me.enabled and not d.names and not d.names_sp
+
+  @pytest.mark.parametrize("kw", [{"brake": True}, {"cruise": False}])
+  def test_brake_and_cruise_off_keep_their_own_paths(self, kw):
+    d = PandaDrop()
+    assert d.until_disengaged(**kw) == 200  # only the stock 2 s mismatch (in the truck the brake or cruise ends it first)
+    assert d.names == [log.OnroadEvent.EventName.controlsMismatch] and not d.names_sp
+
+  def test_a_safety_mismatch_stays_an_immediate_disable(self):
+    d = PandaDrop()
+    for _ in range(9):
+      d.step()
+    d.step(safety_param=0)  # the Panda reports another safety mode: controlsMismatch at once, before the tenth frame
+    assert not d.me.enabled
+    assert d.names == [log.OnroadEvent.EventName.controlsMismatch] and not d.names_sp
+    assert not d.mads_enabled  # an immediate disable ends MADS too
+
+  @pytest.mark.parametrize("cp", [car_params(long=False), car_params(param=ChryslerSafetyFlags.RAM_DT),
+                                  car_params(platform="RAM_HD_5TH_GEN")], ids=["ram-dt-long-off", "no-safety-bit", "ram-hd"])
+  def test_other_builds_keep_the_stock_2_s_mismatch(self, cp):
+    d = PandaDrop(cp)
+    assert d.me.rampilot_fallback_watch is None
+    assert d.until_disengaged() == 200
+    assert d.names == [log.OnroadEvent.EventName.controlsMismatch]
+    assert not d.mads_enabled and not d.mads_active
+    alert = d.me.AM.current_alert
+    assert (alert.alert_text_1, alert.alert_text_2) == ("TAKE CONTROL IMMEDIATELY", "Controls Mismatch")
+    assert (alert.alert_status, alert.priority, alert.audible_alert) == (AlertStatus.critical, Priority.HIGHEST,
+                                                                         AudibleAlert.warningImmediate)
+
+  def test_watch(self):
+    w = rla.PandaFallbackWatch()
+    assert [w.update(True, True, False, False) for _ in range(12)] == [False] * 9 + [True] * 3
+    for kw in ({"enabled": False}, {"cruise_enabled": False}, {"brake_pressed": True}, {"panda_controls_allowed": True}):
+      args = {"enabled": True, "cruise_enabled": True, "brake_pressed": False, "panda_controls_allowed": False, **kw}
+      assert not w.update(**args)
+      assert w.frames == 0  # each one starts the count again
+    assert not any(w.update(True, True, False, False) for _ in range(9)) and w.update(True, True, False, False)
+
+  def test_wiring(self):
+    cls = next(n for n in TREE.body if isinstance(n, ast.ClassDef) and n.name == "SelfdriveD")
+    methods = {n.name: n for n in cls.body if isinstance(n, ast.FunctionDef)}
+    init = ast.unparse(methods["__init__"])
+    assert "self.rampilot_fallback_watch = PandaFallbackWatch() if self.rampilot_long_monitor is not None else None" in init
+    body = methods["update_events"].body
+    kinds = [("monitor" if isinstance(n, ast.If) and "rampilot_long_monitor" in ast.unparse(n.test) else
+              "fallback" if isinstance(n, ast.If) and "rampilot_fallback_watch" in ast.unparse(n.test) else
+              "malfunctions" if ast.unparse(n).startswith("num_events = len(self.events)") else
+              "panda" if isinstance(n, ast.For) and "pandaStates" in ast.unparse(n.iter) else None) for n in body]
+    order = [k for k in kinds if k]
+    assert order == ["panda", "monitor", "fallback", "malfunctions"]  # after the safety checks, before the HW checks
+    clause = ast.unparse(next(n for n, k in zip(body, kinds, strict=True) if k == "fallback"))
+    assert "not self.events.contains(ET.IMMEDIATE_DISABLE)" in clause and "self.mads.active" in clause
+    # MADS keeps steering only because it strips pcmDisable before its state machine; the new event is not a disable
+    mads_src = (ROOT / "sunnypilot/mads/mads.py").read_text(encoding="utf-8")
+    update_events = mads_src.split("def update_events(")[1].split("\n  def ")[0]
+    assert "self.events.remove(EventName.pcmDisable)" in update_events
+    assert set(sp_events.EVENTS_SP[FALLBACK_EVENT]) == {ET.PERMANENT}
+    assert custom.OnroadEventSP.EventName.schema.enumerants["rampilotLongBrakingOff"] == 21
+
+  def test_text_fits(self):
+    from PIL import Image, ImageDraw, ImageFont
+    font_path = ROOT / "selfdrive/assets/fonts"
+    drawer = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    for line, (name, size) in ((OFF_TITLE, ("Inter-Bold.ttf", 88)), (OFF_BODY, ("Inter-SemiBold.ttf", 66))):
+      left, _, right, _ = drawer.textbbox((0, 0), line, ImageFont.truetype(str(font_path / name), size))
+      assert right - left <= 2160 - 300, line

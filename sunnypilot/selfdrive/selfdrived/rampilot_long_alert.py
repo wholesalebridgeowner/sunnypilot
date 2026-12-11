@@ -29,12 +29,35 @@ ECHO_AGE_MAX_MS = 100.  # no DAS_3 reached the truck for this long...
 ECHO_FACTORY_FRAMES_MIN = 3  # ...while this many factory frames arrived since the last echo (not a host pause)
 SETTLE_FRAMES = round(0.2 / DT_CTRL)  # clean engagement before the monitor counts
 EMERGENCY_HOLDOFF_FRAMES = round(2.5 / DT_CTRL)  # the Panda's 2 s factory window, plus latency
+# The Panda's controls off this long while engaged: its fallback, not the short race between the pandaStates and CAN
+# sockets at an engagement (selfdrived allows a mismatch for two samples)
+FALLBACK_FRAMES = round(0.1 / DT_CTRL)
 
 
 def rampilot_long_enabled(CP: car.CarParams) -> bool:
   """openpilot long on the Ram 1500 DT with the Panda's RamPilot long safety mode."""
   return (CP.carFingerprint == "RAM_1500_5TH_GEN" and CP.openpilotLongitudinalControl and len(CP.safetyConfigs) > 0 and
           bool(CP.safetyConfigs[0].safetyParam & ChryslerSafetyFlags.RAMPILOT_LONG))
+
+
+class PandaFallbackWatch:
+  """The Panda's RamPilot long fallback (three refused comma copies, or 60 ms without a DAS_3 on bus 0) takes controls
+  away (chrysler.h chrysler_das_3_fallback_set) while openpilot is engaged and the factory cruise stays on. Left alone,
+  selfdrived waits 2 s (mismatch_counter 200) and raises controlsMismatch, an immediate disable that also ends MADS
+  steering, after showing "Comma Braking Unavailable / Factory Cruise Only".
+
+  update() is True while openpilot is engaged, the factory cruise is on, the brake is not pressed and the Panda has
+  reported controls not allowed for FALLBACK_FRAMES frames in a row. A brake press (the factory cruise cancels too) and
+  the cruise turning off keep their own paths."""
+  def __init__(self):
+    self.frames = 0
+
+  def update(self, enabled: bool, cruise_enabled: bool, brake_pressed: bool, panda_controls_allowed: bool) -> bool:
+    if not enabled or panda_controls_allowed or not cruise_enabled or brake_pressed:
+      self.frames = 0
+      return False
+    self.frames += 1
+    return self.frames >= FALLBACK_FRAMES
 
 
 class RamPilotLongMonitor:

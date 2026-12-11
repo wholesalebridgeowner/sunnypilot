@@ -28,7 +28,8 @@ from openpilot.sunnypilot.mads.mads import ModularAssistiveDrivingSystem
 from openpilot.sunnypilot.selfdrive.car.car_specific import CarSpecificEventsSP
 from openpilot.sunnypilot.selfdrive.car.cruise_helpers import CruiseHelper
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP, rampilot_bsm_unavailable
-from openpilot.sunnypilot.selfdrive.selfdrived.rampilot_long_alert import RamPilotLongMonitor, rampilot_long_enabled
+from openpilot.sunnypilot.selfdrive.selfdrived.rampilot_long_alert import PandaFallbackWatch, RamPilotLongMonitor, \
+  rampilot_long_enabled
 
 REPLAY = "REPLAY" in os.environ
 SIMULATION = "SIMULATION" in os.environ
@@ -68,6 +69,7 @@ class SelfdriveD(CruiseHelper):
 
     # RamPilot long: warn when the Panda refuses the comma's braking (Ram DT with the RamPilot long safety mode only)
     self.rampilot_long_monitor = RamPilotLongMonitor() if rampilot_long_enabled(self.CP) else None
+    self.rampilot_fallback_watch = PandaFallbackWatch() if self.rampilot_long_monitor is not None else None
 
     if CP_SP is None:
       cloudlog.info("selfdrived is waiting for CarParamsSP")
@@ -350,6 +352,20 @@ class SelfdriveD(CruiseHelper):
                                            cs_sp.rampilotBrakingNotDelivered, cs_sp.rampilotDas3EchoAgeMs,
                                            cs_sp.rampilotFactorySinceEcho, cs_sp.rampilotFactoryEmergency):
         self.events_sp.add(custom.OnroadEventSP.EventName.rampilotLongBrakingUnavailable)
+
+    # RamPilot long: the Panda's fallback took controls away while engaged (rampilot_long_alert.PandaFallbackWatch).
+    # With MADS steering, end the cruise engagement now the way a cruise cancel does: pcmDisable disengages here, and
+    # MADS strips it before its own state machine runs, so steering stays on; openpilot then cancels the factory cruise.
+    # Without MADS steering, disengage now (controlsMismatch) instead of after 2 s. A real safety mismatch above stays
+    # an immediate disable.
+    if self.rampilot_fallback_watch is not None and not self.events.contains(ET.IMMEDIATE_DISABLE):
+      panda_allowed = all(ps.controlsAllowed for ps in self.sm['pandaStates'] if ps.safetyModel not in IGNORED_SAFETY_MODES)
+      if self.rampilot_fallback_watch.update(self.enabled, CS.cruiseState.enabled, CS.brakePressed, panda_allowed):
+        if self.mads.active:
+          self.events.add(EventName.pcmDisable)
+          self.events_sp.add(custom.OnroadEventSP.EventName.rampilotLongBrakingOff)
+        else:
+          self.events.add(EventName.controlsMismatch)
 
     # Handle HW and system malfunctions
     # Order is very intentional here. Be careful when modifying this.

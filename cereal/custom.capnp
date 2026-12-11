@@ -176,6 +176,7 @@ struct OnroadEventSP @0xda96579883444c35 {
     laneTurnRight @18;
     rampilotBlindSpotUnavailable @19;  # RamPilot: blind-spot support did not start this drive
     rampilotLongBrakingUnavailable @20;  # RamPilot long: the comma's braking is not reaching the truck; factory cruise only
+    rampilotLongBrakingOff @21;  # RamPilot long: the Panda took the comma's braking away; cruise canceled, MADS keeps steering
   }
 }
 
