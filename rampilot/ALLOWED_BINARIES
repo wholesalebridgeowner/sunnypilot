@@ -11,7 +11,7 @@
 # The firmware pin, the safety-tree pin and the patch pins go in together, from a reviewed, twice-built
 # firmware (PANDA-FW-PLAN.md Phase A), in the same commit as the firmware file. A release without new
 # firmware changes no patch file.
-# Firmware below (gas and brake stays held and off; not for installation): built twice with both pinned panda patches
+# Firmware below (gas and brake stays off until the alpha longitudinal setting is turned on): built twice with both pinned panda patches
 # applied (0001 packet-aware forwarding, 0002 priority forwarding and drop reports), with panda-fw/tools/build_fw.sh
 # from 27c3bf36c7e632e1a8fd24069c39bd32f0231d96 plus this tree's chrysler.h, safety.h and safety_declarations.h
 # (A: the local repository; B: a fresh clone of github.com/wholesalebridgeowner/sunnypilot), byte-identical; the
