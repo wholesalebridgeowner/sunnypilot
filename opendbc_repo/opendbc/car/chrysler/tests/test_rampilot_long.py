@@ -438,7 +438,7 @@ class TestLongOff:
       assert (CS.das_3, CS.das_3_raw, CS.das_3_frames, CS.das_3_seen, CS.das_3_count) == (None, None, [], [], 0)
       sp = h.CI.CS.out_sp  # no RamPilot long fields set
       assert (sp.rampilotFactoryEmergency, sp.rampilotDas3EchoAgeMs, sp.rampilotBrakingNotDelivered,
-              sp.rampilotFactorySinceEcho, sp.rampilotCopiesRefused) == (False, 0., 0, 0, 0)
+              sp.rampilotFactorySinceEcho, sp.rampilotRefusedWhileBlocked) == (False, 0., 0, 0, 0)
     assert "DAS_3" in h.CI.can_parsers[Bus.cam].vl  # parsed as before for the cruise state, nothing more
 
 
@@ -1107,37 +1107,85 @@ class TestDelivery:
       d.observe(2, factory, ECHO)
       assert d.not_delivered_recent() == int(counted), fields
 
-  def test_refused_copies_are_counted_for_0_5_s(self):
-    # the Panda's RamPilot long fallback latches after three refused copies: selfdrived reads this count as evidence
+  def test_refusals_count_only_while_the_factory_frame_is_held_back(self):
+    # The Panda's RamPilot long fallback: it holds each factory frame back and refuses the comma's copy, so nothing
+    # reaches the truck (it counts these refusals; three latch it), then it forwards the factory frames again.
     h = Harness()
     self.drive(h, 3)
-    assert h.CI.CS.out_sp.rampilotCopiesRefused == 0
-    rejected, counts = [], []
-    for _ in range(3):
+    pending, rejected = self.pending, []
+    for _ in range(3):  # held back: no factory echo; each copy comes back refused with the next step
+      factory = h.factory(CRUISING)
+      _, out = h.step([factory], True, -2.0, echoes=pending, rejected=rejected)
+      pending, rejected = [], out
+      assert h.CI.CS.out_sp.rampilotRefusedWhileBlocked == 0  # judged once a later frame reaches the truck
+    counts, since = [], []
+    for _ in range(60):  # latched: the factory frames are forwarded and echoed; the copies are refused, harmlessly now
       factory = h.factory(CRUISING)
       _, out = h.step([factory], True, -2.0, echoes=[factory], rejected=rejected)
-      rejected = out  # each copy comes back refused with the next step
-      counts.append(h.CI.CS.out_sp.rampilotCopiesRefused)
-    assert counts == [0, 1, 2]
+      rejected = out
+      counts.append(h.CI.CS.out_sp.rampilotRefusedWhileBlocked)
+      since.append(h.CI.CS.out_sp.rampilotFactorySinceEcho)
+    assert counts[:3] == [2, 3, 3]  # the three held-back refusals, and none after the latch
+    assert counts[-1] == 0 and 46 <= counts.index(0) <= 51  # gone once they are 0.5 s old
+    assert since == [0] * 60
+
+  def test_an_echo_from_the_previous_counter_cycle_does_not_clear_a_refusal(self):
+    # a controls drop: factory frames forwarded and echoed (the same bytes come round every 16 frames), then engaged
+    # again and the fallback: those counters' factory frames are now held back, and their old echoes must not count
+    h = Harness()
+    self.drive(h, 3)
+    pending, rejected = self.pending, []
+    for _ in range(20):
+      factory = h.factory(CRUISING)
+      _, out = h.step([factory], True, -2.0, echoes=pending + [factory], rejected=rejected)
+      pending, rejected = [], out
+    self.drive(h, 3)
+    pending, rejected = self.pending, []
+    for _ in range(3):
+      factory = h.factory(CRUISING)
+      _, out = h.step([factory], True, -2.0, echoes=pending, rejected=rejected)
+      pending, rejected = [], out
     factory = h.factory(CRUISING)
     h.step([factory], True, -2.0, echoes=[factory], rejected=rejected)
-    assert h.CI.CS.out_sp.rampilotCopiesRefused == 3
-    counts = []
-    for _ in range(60):  # no more refusals: the count drains once they are 0.5 s old
-      factory = h.factory(CRUISING)
-      h.step([factory], True, -2.0, echoes=[factory])
-      counts.append(h.CI.CS.out_sp.rampilotCopiesRefused)
-    assert counts[0] == 3 and counts[-1] == 0 and 47 <= counts.index(0) <= 51
+    assert h.CI.CS.out_sp.rampilotRefusedWhileBlocked == 2
 
-  def test_refusals_are_counted_whatever_was_refused(self):
+  def test_refusals_after_any_other_controls_drop_do_not_count(self):
+    # any other controls drop: the Panda forwards every factory frame and refuses every copy; the truck gets the factory
+    # frame, which is no evidence of the fallback
+    h = Harness()
+    self.drive(h, 3)
+    pending, rejected, seen = self.pending, [], []
+    for _ in range(60):
+      factory = h.factory(CRUISING)
+      _, out = h.step([factory], True, -2.0, echoes=pending + [factory], rejected=rejected)
+      pending, rejected = [], out
+      sp = h.CI.CS.out_sp
+      seen.append((sp.rampilotRefusedWhileBlocked, sp.rampilotFactorySinceEcho))
+    assert seen == [(0, 0)] * 60
+
+  def test_refusal_judged_by_its_factory_echo_in_either_order(self):
+    p = CANPacker(DBC_NAME)
+    frames = [p.make_can_msg("DAS_3", 2, {**CRUISING, "COUNTER": c})[1] for c in (5, 6)]
+    copy = p.make_can_msg("DAS_3", 0, {**CRUISING, "COUNTER": 5})[1]
+    for echo_first, factory_echoed, expected in ((True, True, 0), (False, True, 0), (False, False, 1)):
+      d = rampilot_long.Das3Delivery()
+      d.tick(0)
+      d.observe(1, frames[0], 2)
+      d.copy_sent(copy, added_braking=False)
+      if echo_first and factory_echoed:
+        d.observe(2, frames[0], ECHO)
+      d.observe(3, copy, 192)  # refused
+      if not echo_first and factory_echoed:
+        d.observe(4, frames[0], ECHO)  # the factory frame reached the truck after all: harmless
+      d.observe(5, frames[1], 2)
+      d.observe(6, frames[1], ECHO)  # a later frame reaches the truck: judged now
+      assert d.refused_recent() == expected, (echo_first, factory_echoed)
     d = rampilot_long.Das3Delivery()
     d.tick(0)
-    p = CANPacker(DBC_NAME)
-    frame = p.make_can_msg("DAS_3", 0, {**CRUISING, "COUNTER": 5})[1]
-    d.observe(1, frame, 192)  # a copy the host never recorded sending still counts as refused
-    d.observe(2, frame[:7], 192)  # a short frame is not a DAS_3
-    assert d.refused_recent() == 1
-    d.tick(500_000_001 + 1)
+    d.observe(1, copy, 192)  # no factory frame known for that counter: nothing to judge
+    d.observe(2, frames[0][:7], 192)  # a short frame is not a DAS_3
+    d.observe(3, frames[1], 2)
+    d.observe(4, frames[1], ECHO)
     assert d.refused_recent() == 0
 
   def test_factory_frames_since_the_last_echo(self):

@@ -296,9 +296,10 @@ struct CarStateSP @0xb86e6369214c01c8 {
   # factory DAS_3 frames received on bus 2 since the last bus-0 echo: with a long echo age, the host is receiving, so the
   # echoes are missing rather than delayed by a host receive pause
   rampilotFactorySinceEcho @20 :UInt16;
-  # comma DAS_3 copies the Panda refused (returned as src 192) in the last 0.5 s: its RamPilot long fallback latches
-  # after three, so selfdrived reads this as evidence that a Panda controls drop is that fallback
-  rampilotCopiesRefused @21 :UInt16;
+  # comma DAS_3 copies the Panda refused (returned as src 192) in the last 0.5 s while it held their factory frame back
+  # (the frame never came back as a bus-0 echo): the refusals its RamPilot long fallback counts, three in a row latch it.
+  # Refusals after any other controls drop, when the factory frame is forwarded, do not count.
+  rampilotRefusedWhileBlocked @21 :UInt16;
 }
 
 struct LiveMapDataSP @0xf416ec09499d9d19 {

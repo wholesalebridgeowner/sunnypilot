@@ -354,7 +354,8 @@ class SelfdriveD(CruiseHelper):
         self.events_sp.add(custom.OnroadEventSP.EventName.rampilotLongBrakingUnavailable)
 
     # RamPilot long: the Panda's fallback took controls away while engaged (rampilot_long_alert.PandaFallbackWatch: two
-    # fresh pandaStates in a row and a refused copy or a delivery gap in the last 0.5 s; otherwise the stock 2 s).
+    # fresh pandaStates in a row, and a copy refused while its factory frame was held back or a 60 ms delivery gap in
+    # the last 0.5 s; otherwise the stock 2 s).
     # With MADS steering, end the cruise engagement now the way a cruise cancel does: pcmDisable disengages here, and
     # MADS strips it before its own state machine runs, so steering stays on; openpilot then cancels the factory cruise.
     # Without MADS steering, disengage now (controlsMismatch) instead of after 2 s. A real safety mismatch above stays
@@ -363,8 +364,8 @@ class SelfdriveD(CruiseHelper):
       panda_allowed = all(ps.controlsAllowed for ps in self.sm['pandaStates'] if ps.safetyModel not in IGNORED_SAFETY_MODES)
       cs_sp = self.sm['carStateSP']
       if self.rampilot_fallback_watch.update(self.sm.frame, self.enabled, CS.cruiseState.enabled, CS.brakePressed, panda_allowed,
-                                             self.sm.updated['pandaStates'], cs_sp.rampilotCopiesRefused,
-                                             cs_sp.rampilotDas3EchoAgeMs):
+                                             self.sm.updated['pandaStates'], cs_sp.rampilotRefusedWhileBlocked,
+                                             cs_sp.rampilotFactorySinceEcho):
         if self.mads.active:
           self.events.add(EventName.pcmDisable)
           self.events_sp.add(custom.OnroadEventSP.EventName.rampilotLongBrakingOff)

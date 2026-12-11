@@ -227,7 +227,13 @@ class Das3Delivery:
     # factory frames received since the last bus-0 echo: the host is receiving, so a long echo age is not a host pause
     self.factory_since_echo = 0
     self.not_delivered: deque[int] = deque()  # times of added-braking copies replaced by the factory frame
-    self.refused: deque[int] = deque()  # times of copies the Panda refused (src 192)
+    # The Panda's RamPilot long fallback counts a refused copy only while it holds the factory frame back (controls
+    # allowed, the comma standing in): that factory frame never reaches bus 0. After any other controls drop it forwards
+    # the factory frame and refuses the copy, which is harmless. A refusal is judged by whether its factory frame comes
+    # back as a bus-0 echo before a later frame does.
+    self.factory_echoed: dict[int, bytes] = {}  # counter -> the factory frame, once it came back as a bus-0 echo
+    self.refusals_pending: deque[tuple[int, bytes, int, int]] = deque(maxlen=32)  # (counter, factory frame, its seq, time)
+    self.refused: deque[int] = deque()  # times of refusals whose factory frame was held back
 
   def observe(self, stamp: int, dat: bytes, src: int) -> None:
     """A DAS_3 frame from the factory (src 2), a bus-0 echo (src 128) or a refused copy (src 192), in arrival order."""
@@ -243,11 +249,13 @@ class Das3Delivery:
       if held is not None:
         self.unjudged.append(held)
       self.echoes.pop(counter, None)
+      self.factory_echoed.pop(counter, None)
       self.factory_since_echo += 1
       # On an idle bus the Panda reports a forwarded frame's echo before the frame itself: when the last DAS_3 event was
       # the echo of exactly this frame (nothing arrived or was sent in between), that echo is this frame's.
       if self.last_echo == (counter, dat, self.seq - 1):
         self.echoes[counter] = [dat]
+        self.factory_echoed[counter] = dat
         self._passed_over(self.seq, stamp)
       self.last_factory_counter = counter
     elif src == DAS_3_ECHO_SRC:
@@ -268,11 +276,16 @@ class Das3Delivery:
           self._passed_over(late[-1][2], stamp)
         return
       self.echoes.setdefault(counter, []).append(dat)
+      if dat == self.factory.get(counter):
+        self.factory_echoed[counter] = dat
+      self._judge_refusals(ref)
       self._judge(counter, stamp)
       self._passed_over(ref, stamp)
     elif src == DAS_3_REJECT_SRC:
       # refused: this copy was never on its way to the truck, and an echo in the same update does not count it
-      self.refused.append(stamp)
+      factory = self.factory.get(counter)
+      if factory is not None:  # judged by the next echo (_judge_refusals)
+        self.refusals_pending.append((counter, factory, self.factory_seq[counter], stamp))
       if counter in self.sent and self.sent[counter][0] == dat:
         self.sent.pop(counter)
       self.passed = [(held, t) for held, t in self.passed if held[0] != dat]
@@ -321,9 +334,23 @@ class Das3Delivery:
     since = self.last_echo_ns if self.last_echo_ns is not None else self.first_ns
     return max(self.now_ns - since, 0) / 1e6
 
+  def _judge_refusals(self, ref: int) -> None:
+    # an echo of the frame with sequence number ref: a pending refusal whose factory frame was echoed was harmless; one
+    # whose factory frame is older than ref and still not echoed was held back by the Panda
+    keep = deque(maxlen=self.refusals_pending.maxlen)
+    for counter, factory, seq, stamp in self.refusals_pending:
+      if self.factory_echoed.get(counter) == factory:
+        continue
+      if seq < ref:
+        self.refused.append(stamp)
+      else:
+        keep.append((counter, factory, seq, stamp))
+    self.refusals_pending = keep
+
   def refused_recent(self) -> int:
-    """Copies the Panda refused (src 192) in the last 0.5 s. Its RamPilot long fallback latches after three refusals, so
-    selfdrived reads this as evidence that a Panda controls drop is that fallback."""
+    """Copies the Panda refused while it held their factory frame back, in the last 0.5 s: the refusals its RamPilot long
+    fallback counts (three in a row latch it), so selfdrived reads them as evidence that a controls drop is that fallback.
+    Refusals after any other controls drop, when the factory frame is forwarded, do not count."""
     if self.now_ns is not None:
       while self.refused and self.now_ns - self.refused[0] > NOT_DELIVERED_WINDOW_NS:
         self.refused.popleft()

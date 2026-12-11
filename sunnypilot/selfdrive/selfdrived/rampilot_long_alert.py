@@ -33,10 +33,12 @@ EMERGENCY_HOLDOFF_FRAMES = round(2.5 / DT_CTRL)  # the Panda's 2 s factory windo
 # recorded drives (433, 438, 43e, 443: 45 engagements, about 3 h) the Panda reported it for one sample at most, and
 # always showed controls allowed by its first sample after an engagement.
 FALLBACK_SAMPLES = 2
-# Evidence of the RamPilot long fallback within this long before: a refused comma copy (it latches after three) or no
-# DAS_3 echo for the Panda's delivery timeout
+# Evidence of the RamPilot long fallback within this long before: a copy refused while the Panda held its factory frame
+# back (the refusals its fallback counts; three latch it), or factory frames arriving with nothing reaching bus 0 for
+# the Panda's 60 ms delivery timeout (three 20 ms factory frames since the last bus-0 echo). After any other controls
+# drop the Panda forwards the factory frames, so neither shows.
 EVIDENCE_FRAMES = round(0.5 / DT_CTRL)
-DELIVERY_GAP_MS = 60.
+DELIVERY_GAP_FRAMES = 3
 
 
 def rampilot_long_enabled(CP: car.CarParams) -> bool:
@@ -53,7 +55,8 @@ class PandaFallbackWatch:
 
   update() is True while openpilot is engaged, the factory cruise is on, the brake is not pressed, the last
   FALLBACK_SAMPLES fresh pandaStates in a row reported controls not allowed, and the comma saw evidence of the fallback
-  within EVIDENCE_FRAMES: a copy the Panda refused, or no DAS_3 echo for DELIVERY_GAP_MS. Without that evidence the
+  within EVIDENCE_FRAMES: a copy refused while its factory frame was held back, or DELIVERY_GAP_FRAMES factory frames
+  with nothing reaching bus 0. Without that evidence the
   stock 2 s mismatch stays. A brake press (the factory cruise cancels too) and the cruise turning off keep their own
   paths."""
   def __init__(self):
@@ -61,8 +64,8 @@ class PandaFallbackWatch:
     self.evidence_frame: int | None = None
 
   def update(self, frame: int, enabled: bool, cruise_enabled: bool, brake_pressed: bool, panda_controls_allowed: bool,
-             panda_fresh: bool, copies_refused: int, echo_age_ms: float) -> bool:
-    if copies_refused > 0 or echo_age_ms >= DELIVERY_GAP_MS:
+             panda_fresh: bool, refused_while_blocked: int, factory_since_echo: int) -> bool:
+    if refused_while_blocked > 0 or factory_since_echo >= DELIVERY_GAP_FRAMES:
       self.evidence_frame = frame
     if not enabled or panda_controls_allowed or not cruise_enabled or brake_pressed:
       self.samples = 0

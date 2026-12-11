@@ -215,7 +215,7 @@ class CarState(CarStateBase, MadsCarState):
       ret_sp.rampilotDas3EchoAgeMs = self.das_3_delivery.echo_age_ms()
       ret_sp.rampilotBrakingNotDelivered = self.das_3_delivery.not_delivered_recent()
       ret_sp.rampilotFactorySinceEcho = min(self.das_3_delivery.factory_since_echo, 0xFFFF)
-      ret_sp.rampilotCopiesRefused = min(self.das_3_delivery.refused_recent(), 0xFFFF)
+      ret_sp.rampilotRefusedWhileBlocked = min(self.das_3_delivery.refused_recent(), 0xFFFF)
 
     MadsCarState.update_mads(self, ret, can_parsers)
 

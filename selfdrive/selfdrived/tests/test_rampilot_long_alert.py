@@ -386,13 +386,13 @@ class PandaDrop:
     return log.PandaState.new_message(safetyModel=car.CarParams.SafetyModel.chrysler, safetyParam=int(param),
                                       controlsAllowed=allowed)
 
-  def step(self, allowed=False, cruise=True, brake=False, safety_param=None, refused=0, echo_age=20.):
+  def step(self, allowed=False, cruise=True, brake=False, safety_param=None, refused=0, since_echo=0):
     me = self.me
     self.frames += 1
     fresh = self.frames % 10 == 0
     if fresh:
       self.panda = self.panda_state(allowed, safety_param)
-    cs_sp = custom.CarStateSP.new_message(rampilotCopiesRefused=refused, rampilotDas3EchoAgeMs=echo_age)
+    cs_sp = custom.CarStateSP.new_message(rampilotRefusedWhileBlocked=refused, rampilotFactorySinceEcho=since_echo)
     me.sm = SubMaster(2000 + self.frames, pandaStates=[self.panda], carStateSP=cs_sp)
     me.sm.updated = {"pandaStates": fresh, "carStateSP": True}
     me.events.clear()
@@ -427,7 +427,7 @@ class TestPandaFallback:
   def test_with_mads_steering_the_cruise_engagement_ends_and_steering_stays_on(self, monkeypatch):
     d = PandaDrop(monkeypatch)
     d.run(5, allowed=True)
-    # the fallback: three refused copies, then the Panda takes controls away
+    # the fallback: three copies refused while their factory frames were held back, then the Panda takes controls away
     assert d.until_disengaged(refused=3) == 20  # the second fresh pandaStates after the drop (frames 10 and 20)
     assert PCM_DISABLE in d.names and MISMATCH not in d.names and FALLBACK_EVENT in d.names_sp
     assert d.me.mads.enabled and d.me.mads.active  # sunnypilot's MADS kept steering
@@ -446,12 +446,12 @@ class TestPandaFallback:
 
   def test_a_delivery_gap_is_evidence_too(self, monkeypatch):
     d = PandaDrop(monkeypatch)
-    d.run(5, allowed=True, echo_age=65.)  # no DAS_3 echo for the Panda's 60 ms delivery timeout, just before the drop
+    d.run(5, allowed=True, since_echo=3)  # three factory frames with nothing reaching the truck (60 ms), before the drop
     assert d.until_disengaged() == 20 and FALLBACK_EVENT in d.names_sp
 
   def test_without_evidence_the_stock_2_s_mismatch_stays(self, monkeypatch):
     d = PandaDrop(monkeypatch)
-    d.run(5, allowed=True, echo_age=59.)
+    d.run(5, allowed=True, since_echo=2)
     assert d.until_disengaged() == 209  # the drop shows at the next pandaStates (frame 10), then 200 frames
     assert d.names == [MISMATCH] and FALLBACK_EVENT not in d.names_sp
     assert not d.me.mads.enabled  # stock: the immediate disable ends MADS too
@@ -516,7 +516,7 @@ class TestPandaFallback:
     d = PandaDrop(monkeypatch, cp)
     assert d.me.rampilot_fallback_watch is None
     d.run(5, allowed=True)
-    assert d.until_disengaged(refused=3, echo_age=500.) == 209
+    assert d.until_disengaged(refused=3, since_echo=25) == 209
     assert d.names == [MISMATCH]
     assert not d.me.mads.enabled and not d.me.mads.active
     alert = d.me.AM.current_alert
@@ -527,17 +527,17 @@ class TestPandaFallback:
   def test_watch(self):
     w = rla.PandaFallbackWatch()
     on = {"enabled": True, "cruise_enabled": True, "brake_pressed": False, "panda_controls_allowed": False,
-          "copies_refused": 0, "echo_age_ms": 0.}
-    assert not w.update(0, **{**on, "panda_controls_allowed": True, "copies_refused": 1}, panda_fresh=True)  # evidence
+          "refused_while_blocked": 0, "factory_since_echo": 0}
+    assert not w.update(0, **{**on, "panda_controls_allowed": True, "refused_while_blocked": 1}, panda_fresh=True)  # evidence
     assert [w.update(f, **on, panda_fresh=f % 10 == 0) for f in range(1, 25)].index(True) == 19  # second sample (frame 20)
     for kw in ({"enabled": False}, {"cruise_enabled": False}, {"brake_pressed": True}, {"panda_controls_allowed": True}):
       assert not w.update(30, **{**on, **kw}, panda_fresh=True)
       assert w.samples == 0  # each one starts the count again
     w = rla.PandaFallbackWatch()
     assert not any(w.update(f, **on, panda_fresh=True) for f in range(100))  # no evidence, no trigger
-    assert w.update(100, **{**on, "echo_age_ms": 60.}, panda_fresh=False)  # a 60 ms delivery gap
+    assert w.update(100, **{**on, "factory_since_echo": 3}, panda_fresh=False)  # a 60 ms delivery gap
     assert not w.update(100 + rla.EVIDENCE_FRAMES + 1, **on, panda_fresh=True)  # 0.5 s later it no longer counts
-    assert (rla.FALLBACK_SAMPLES, rla.EVIDENCE_FRAMES, rla.DELIVERY_GAP_MS) == (2, 50, 60.)
+    assert (rla.FALLBACK_SAMPLES, rla.EVIDENCE_FRAMES, rla.DELIVERY_GAP_FRAMES) == (2, 50, 3)
 
   def test_wiring(self):
     cls = next(n for n in TREE.body if isinstance(n, ast.ClassDef) and n.name == "SelfdriveD")
@@ -552,7 +552,7 @@ class TestPandaFallback:
     assert [k for k in kinds if k] == ["panda", "monitor", "fallback", "malfunctions"]  # after the safety checks
     clause = ast.unparse(next(n for n, k in zip(body, kinds, strict=True) if k == "fallback"))
     for part in ("not self.events.contains(ET.IMMEDIATE_DISABLE)", "self.mads.active", "self.sm.updated['pandaStates']",
-                 "cs_sp.rampilotCopiesRefused", "cs_sp.rampilotDas3EchoAgeMs", "self.sm.frame"):
+                 "cs_sp.rampilotRefusedWhileBlocked", "cs_sp.rampilotFactorySinceEcho", "self.sm.frame"):
       assert part in clause, part
     # selfdrived.step(): the selfdrive state machine consumes pcmDisable before MADS runs, as the harness above does
     step = [ast.unparse(n) for n in methods["step"].body]
@@ -564,7 +564,7 @@ class TestPandaFallback:
     assert "self.events.remove(EventName.pcmDisable)" in mads_src.split("def update_events(")[1].split("\n  def ")[0]
     assert set(sp_events.EVENTS_SP[FALLBACK_EVENT]) == {ET.PERMANENT}
     assert custom.OnroadEventSP.EventName.schema.enumerants["rampilotLongBrakingOff"] == 21
-    assert "rampilotCopiesRefused" in custom.CarStateSP.schema.fields
+    assert "rampilotRefusedWhileBlocked" in custom.CarStateSP.schema.fields
 
   def test_text_fits(self):
     from PIL import Image, ImageDraw, ImageFont
