@@ -564,8 +564,8 @@ class KnownBuildTests(unittest.TestCase):
             {"1f7233cb983f3c13fdbba47a86f8fbc796ad9211", "8c0f838f3724bed2a161d0a9585658afe2837b63",
              "62b146e1e2b9bb223fdfb33ac2c098d18eea78db", "6e514bbb00b2f2a26e7fac0aeb480eed3ee3e797",
              "f445acc2c210334458ef502ce51853896ae22f56", "cce066c15afb5ed5ee65627c5dad19193e93e97b",
-             "c4ef0cc35949b1ecde5c5864a71bb6c1a31a00ca", "ca3016336f136a90e83877ad98d05a9bdc9e25bd"},
-            set(KNOWN_BUILDS))
+             "c4ef0cc35949b1ecde5c5864a71bb6c1a31a00ca", "ca3016336f136a90e83877ad98d05a9bdc9e25bd",
+             "99fe323466b06f057089cbb824cd960d3d70c247"}, set(KNOWN_BUILDS))
         self.assertEqual(len(KNOWN_BUILDS), len(set(KNOWN_BUILDS.values())))
 
     def test_every_known_build_is_reviewed_and_named_in_its_report(self):
