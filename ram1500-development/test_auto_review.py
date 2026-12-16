@@ -12,6 +12,7 @@ import auto_review_job
 from auto_review_job import (group_routes, route_key, clock_audit_key, bounded_trial_key, read_json_or_none,
                              regression_origin_key, anonymous_clock_counts, MAX_COMPRESSED, MAX_SEGMENTS, pinned_qlog_messages,
                              SourcePinError, run, PREFIX, safe_trial_rejection_reason)
+from auto_review_alerts import Phone, STATE_KEY
 from auto_review_clock_audit import audit_clock_order, ClockAuditSourceError
 from auto_review_bounded_order import source_pinned_bounded_messages, OrderingTrialError
 
@@ -858,6 +859,235 @@ class LongAndIncompleteDriveTests(unittest.TestCase):
         _, report, _ = self.review((12,), reader)
         self.assertEqual((1, 3.0), (report["metrics"]["laneChange"]["completeStartingWindows"],
                                     report["metrics"]["laneChange"]["medianStartingSeconds"]))
+
+
+
+class FakePhone:
+    """Keeps what would have been sent; `works` False is a phone channel that is down."""
+    def __init__(self, works=True):
+        self.works, self.sent = works, []
+
+    def send(self, title, message):
+        if self.works:
+            self.sent.append((title, message))
+        return self.works
+
+    def told_recently(self, title):
+        return any(sent == title for sent, _ in self.sent)
+
+
+class FailureAlertTests(unittest.TestCase):
+    SECRET = "secret|00000454--abc"
+
+    def setUp(self):
+        self.s3, self.phone, self.waits = FixtureS3([]), FakePhone(), []
+
+    def one_run(self, reader=None, s3=None):
+        def load_reader():
+            if isinstance(reader, Exception):
+                raise reader
+            return reader or drive_on(RAMPILOT[-1])
+        with mock.patch("builtins.print") as printed:
+            try:
+                return auto_review_job.review(s3 or self.s3, "bucket", T, load_reader, self.phone, sleep=self.waits.append)
+            finally:
+                self.printed = " ".join(str(call.args[0]) for call in printed.call_args_list)
+
+    def crash(self, times):
+        for _ in range(times):
+            with self.assertRaises(MemoryError):
+                self.one_run(MemoryError())
+
+    def test_a_rejected_drive_is_told_once_with_its_build(self):
+        self.s3.objects = [obj(self.SECRET, n) for n in range(40)]
+        self.assertEqual("route_quarantined", self.one_run(drive_on(UNKNOWN))["status"])
+        self.assertEqual(1, len(self.phone.sent))
+        title, message = self.phone.sent[0]
+        self.assertEqual("Drive not reviewed", title)
+        self.assertIn("about 40 min", message)
+        self.assertIn(UNKNOWN[:7], message)
+        for _ in range(3):
+            self.one_run(drive_on(UNKNOWN))
+        self.assertEqual(1, len(self.phone.sent))
+
+    def test_every_reason_for_a_rejection_has_its_own_words(self):
+        def no_header(path):
+            yield car_state(10)
+        def unreadable(path):
+            raise ValueError("PRIVATE_DECODER_TEXT")
+        seen = set()
+        for reader in (drive_on(UNKNOWN), drive_on("PRIVATE_TEXT_IN_A_BROKEN_HEADER"), drive_on(RAMPILOT[0], RAMPILOT[1]),
+                       no_header, unreadable):
+            self.setUp()
+            self.s3.objects = [obj(self.SECRET, 0), obj(self.SECRET, 1)]
+            self.assertEqual("route_quarantined", self.one_run(reader)["status"])
+            (_, message), = self.phone.sent
+            seen.add(message)
+            for private in ("secret", "00000454", "PRIVATE", "http", "None", UNKNOWN):
+                self.assertNotIn(private, message)
+            drive = group_routes(self.s3.objects, T)[0]
+            self.assertNotIn(drive["hash"], message + self.printed)
+            self.assertNotIn(drive["fingerprint"], message + self.printed)
+        self.assertEqual(5, len(seen))
+        # only a named build can be added to the list, so only then is a later review promised
+        self.assertEqual(1, sum("once the build is added" in message for message in seen))
+
+    def test_more_uploads_of_a_told_drive_are_not_told_again_but_another_drive_is(self):
+        self.s3.objects = [obj(self.SECRET, 0)]
+        self.one_run(drive_on(UNKNOWN))
+        self.s3.objects = [obj(self.SECRET, 0), obj(self.SECRET, 1)]
+        self.assertEqual("route_quarantined", self.one_run(drive_on(UNKNOWN))["status"])
+        self.assertEqual(1, len(self.phone.sent))
+        self.s3.objects = [obj("secret|00000455--abd", 0)]
+        self.one_run(drive_on(UNKNOWN))
+        self.assertEqual(2, len(self.phone.sent))
+
+    def test_good_drives_and_idle_runs_are_silent(self):
+        self.s3.objects = [obj(self.SECRET, 0)]
+        self.assertEqual("review_saved", self.one_run()["status"])
+        self.assertEqual("no_new_eligible_routes", self.one_run()["status"])
+        self.assertEqual([], self.phone.sent)
+
+    def test_an_alert_the_phone_channel_refused_is_sent_by_a_later_run(self):
+        self.s3.objects = [obj(self.SECRET, 0)]
+        self.phone.works = False
+        self.assertEqual("route_quarantined", self.one_run(drive_on(UNKNOWN))["status"])
+        self.one_run()
+        self.phone.works = True
+        self.one_run()
+        self.one_run()
+        self.assertEqual(["Drive not reviewed"], [title for title, _ in self.phone.sent])
+
+    def test_three_unfinished_runs_in_a_row_are_told_once(self):
+        self.crash(3)
+        self.assertEqual([], self.phone.sent)
+        self.crash(5)
+        self.assertEqual(["Drive reviewer keeps failing"], [title for title, _ in self.phone.sent])
+
+    def test_a_run_that_finishes_starts_the_count_again_without_a_message(self):
+        self.crash(2)
+        self.one_run()
+        self.crash(3)
+        self.assertEqual([], self.phone.sent)
+        self.crash(1)
+        self.one_run()
+        self.crash(4)
+        self.assertEqual(2, len(self.phone.sent))
+
+    def test_a_failing_run_still_fails_and_a_refused_failure_alert_is_tried_again(self):
+        self.phone.works = False
+        self.crash(5)
+        self.phone.works = True
+        self.crash(2)
+        self.assertEqual(1, len(self.phone.sent))
+
+    def test_a_run_killed_without_an_exception_counts(self):
+        class Killed(BaseException):
+            """Stands for the container being stopped, for example out of memory: nothing after it runs."""
+        def killed(path):
+            raise Killed()
+        self.s3.objects = [obj(self.SECRET, 0)]
+        for _ in range(4):
+            with self.assertRaises(Killed):
+                self.one_run(killed)
+        self.assertEqual(["Drive reviewer keeps failing"], [title for title, _ in self.phone.sent])
+
+    def test_storage_out_of_reach_is_told_after_ten_minutes_and_not_by_every_run(self):
+        class NoStorage(FixtureS3):
+            def get_object(self, **_):
+                raise StorageError("AccessDenied")
+        for _ in range(3):
+            with self.assertRaises(StorageError):
+                self.one_run(s3=NoStorage([]))
+        self.assertEqual(["Drive reviewer has no storage"], [title for title, _ in self.phone.sent])
+        self.assertEqual([300, 300] * 3, self.waits)
+
+    def test_storage_that_only_refuses_writes_is_out_of_reach_too(self):
+        class ReadOnly(FixtureS3):
+            def put_object(self, **_):
+                raise StorageError("AccessDenied")
+        with self.assertRaises(StorageError):
+            self.one_run(s3=ReadOnly([]))
+        self.assertEqual(1, len(self.phone.sent))
+
+    def test_storage_that_comes_back_within_the_wait_is_silent(self):
+        class Back(FixtureS3):
+            failures = 2
+            def get_object(self, **kw):
+                if self.failures:
+                    self.failures -= 1
+                    raise StorageError("AccessDenied")
+                return super().get_object(**kw)
+        self.assertEqual("no_new_eligible_routes", self.one_run(s3=Back([]))["status"])
+        self.assertEqual(([], [300, 300]), (self.phone.sent, self.waits))
+
+    def test_missing_storage_settings_are_told(self):
+        with mock.patch.dict("os.environ", {"NTFY_TOPIC": "x"}, clear=True), \
+                mock.patch.object(auto_review_job, "Phone", lambda topic: self.phone), \
+                mock.patch("builtins.print"), self.assertRaisesRegex(RuntimeError, "Missing storage configuration"):
+            auto_review_job.main()
+        self.assertEqual(["Drive reviewer has no storage"], [title for title, _ in self.phone.sent])
+
+    def test_a_damaged_alert_record_does_not_stop_the_reviews(self):
+        self.s3.objects = [obj(self.SECRET, 0)]
+        for damaged in ([], "text", {"unfinishedRuns": "3", "pending": [1, {"title": "a"}], "rejectedTold": 7}, None):
+            self.s3.reports = {STATE_KEY: damaged}
+            self.assertEqual("review_saved", self.one_run()["status"])
+        class NotJson(FixtureS3):
+            def get_object(self, *, Key, **kw):
+                if Key == STATE_KEY and Key not in self.reports:
+                    return {"Body": SimpleNamespace(read=lambda: b"{cut off")}
+                return super().get_object(Key=Key, **kw)
+        self.assertEqual("review_saved", self.one_run(s3=NotJson(self.s3.objects))["status"])
+        self.assertEqual(([], []), (self.phone.sent, self.waits))
+
+
+class PhoneTests(unittest.TestCase):
+    TOPIC = "synthetic-topic"
+
+    def phone(self, answer, topic=TOPIC):
+        self.requests = []
+        def fetch(request):
+            self.requests.append(request)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        return Phone(topic, fetch=fetch)
+
+    def printed(self, call):
+        with mock.patch("builtins.print") as printed:
+            result = call()
+        return result, " ".join(str(c.args[0]) for c in printed.call_args_list)
+
+    def test_it_sends_the_title_and_the_text_and_never_prints_the_topic(self):
+        phone = self.phone(b"{}")
+        sent, log = self.printed(lambda: phone.send("Title", "Text"))
+        self.assertTrue(sent)
+        self.assertEqual("https://ntfy.sh", self.requests[0].full_url)
+        self.assertEqual({"topic": self.TOPIC, "title": "Title", "message": "Text"}, json.loads(self.requests[0].data))
+        self.assertIn('"sent":true', log)
+        self.assertNotIn(self.TOPIC, log)
+
+    def test_a_failure_to_send_is_reported_back_and_never_raised(self):
+        phone = self.phone(OSError("https://ntfy.sh/" + self.TOPIC))
+        sent, log = self.printed(lambda: phone.send("Title", "Text"))
+        self.assertFalse(sent)
+        self.assertIn('"sent":false', log)
+        self.assertNotIn(self.TOPIC, log)
+        self.assertFalse(phone.told_recently("Title"))
+
+    def test_without_a_topic_nothing_is_sent(self):
+        phone = self.phone(b"{}", topic=None)
+        self.assertFalse(self.printed(lambda: phone.send("Title", "Text"))[0])
+        self.assertFalse(phone.told_recently("Title"))
+        self.assertEqual([], self.requests)
+
+    def test_it_finds_its_own_earlier_message(self):
+        lines = b'{"event":"message","title":"Other"}\n{"event":"message","title":"Title"}\n'
+        self.assertTrue(self.phone(lines).told_recently("Title"))
+        self.assertIn("poll=1&since=12h", self.requests[0].full_url)
+        self.assertFalse(self.phone(lines).told_recently("Titl"))
+        self.assertFalse(self.phone(b"not json").told_recently("Title"))
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ import tempfile
 import time
 
 from auto_review import KNOWN_BUILDS, SCHEMA_COMMIT, compare, source_problem, summarize_log_messages
+from auto_review_alerts import Alerts, Phone, STATE_KEY, storage_unreachable
 from auto_review_clock_audit import AUDIT_VERSION, audit_clock_order, ClockAuditSourceError
 from auto_review_bounded_order import source_pinned_bounded_messages, OrderingTrialError
 from auto_review_crosssegment_order import source_pinned_route_messages, RouteOrderingError
@@ -330,7 +331,7 @@ def only_the_build_check_failed(quarantine, audit):
             and quarantine.get("rejectedCommit") in KNOWN_BUILDS)
 
 
-def run(s3, bucket, now, reader):
+def run(s3, bucket, now, reader, *, on_rejected=lambda *_: None):
     pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix="logs/")
     objects = (obj for page in pages for obj in page.get("Contents", ()))
     candidates = group_routes(objects, now)
@@ -424,6 +425,7 @@ def run(s3, bucket, now, reader):
                 "inputFingerprint": selected["fingerprint"],
                 "segments": len(paths),
             })
+            on_rejected(selected["hash"], problem, source.get("rejectedCommit"), len(paths))
             return {"status": "route_quarantined", "reason": reason, **source,
                     "segments": len(paths)}
     recorded_commit = ordering["recordedCommit"]
@@ -491,15 +493,26 @@ def run(s3, bucket, now, reader):
             "comparisonBaseline": delta["baselineAvailable"],
             "becameLatest": becomes_latest}
 
+def review(s3, bucket, now, load_reader, phone, *, sleep=time.sleep):
+    """One scheduled run, with a phone alert when it rejects a drive or when runs keep stopping before they finish."""
+    alerts = Alerts(lambda: read_json_or_none(s3, bucket, STATE_KEY),
+                    lambda state: put_private_json(s3, bucket, STATE_KEY, state), phone, sleep=sleep)
+    alerts.start()
+    result = run(s3, bucket, now, load_reader(), on_rejected=alerts.drive_rejected)
+    print("RAM_AUTO_REVIEW " + json.dumps(result, separators=(",", ":")), flush=True)
+    alerts.finish()
+    return result
+
 def main():
-    import boto3
-    from botocore.config import Config
-    from private_route_probe import reader_from_cereal
     env = os.environ
+    phone = Phone(env.get("NTFY_TOPIC"))
     required = ("S3_BUCKET", "S3_ENDPOINT", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY")
     missing = [name for name in required if not env.get(name)]
     if missing:
+        storage_unreachable(phone)
         raise RuntimeError("Missing storage configuration: " + ",".join(missing))
+    import boto3
+    from botocore.config import Config
     s3 = boto3.client("s3", endpoint_url=env["S3_ENDPOINT"],
                       aws_access_key_id=env["S3_ACCESS_KEY_ID"],
                       aws_secret_access_key=env["S3_SECRET_ACCESS_KEY"],
@@ -507,10 +520,10 @@ def main():
                       config=Config(s3={"addressing_style": "virtual"},
                                     # throttling, 5xx and dropped connections on every call (list, download, write)
                                     retries={"mode": "standard", "max_attempts": 5}))
-    schema = Path(env.get("PINNED_CEREAL_LOG_SCHEMA", "/opt/sunnypilot/cereal/log.capnp"))
-    reader = reader_from_cereal(schema)
-    result = run(s3, env["S3_BUCKET"], datetime.now(timezone.utc), reader)
-    print("RAM_AUTO_REVIEW " + json.dumps(result, separators=(",", ":")), flush=True)
+    def load_reader():
+        from private_route_probe import reader_from_cereal
+        return reader_from_cereal(Path(env.get("PINNED_CEREAL_LOG_SCHEMA", "/opt/sunnypilot/cereal/log.capnp")))
+    review(s3, env["S3_BUCKET"], datetime.now(timezone.utc), load_reader, phone)
 
 if __name__ == "__main__":
     main()
