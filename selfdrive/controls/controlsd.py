@@ -173,7 +173,7 @@ class Controls(ControlsExt, ModelStateBase):
       ahead = rampilot_handoff.bend_ahead(model_v2.orientation.z, CS.vEgo)
       steer = self.handoff.apply(CC.latActive and not self.LaC.extension._nnlc_enabled, CS.steeringTorque, steer, lac_log,
                                  lp.roll * ACCELERATION_DUE_TO_GRAVITY, self.bend_strength.slow, ahead, self.LaC.rampilot_bend_ff,
-                                 self.LaC.torque_params.latAccelFactor)
+                                 self.LaC.torque_params.latAccelFactor, 0.0 if in_lane_change else rampilot_handoff.lane_offset(model_v2))
       self.LaC.rampilot_yielding = self.handoff.holding_back
     actuators.torque = float(steer)
     actuators.steeringAngleDeg = float(steeringAngleDeg)

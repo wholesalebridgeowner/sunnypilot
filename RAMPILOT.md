@@ -64,15 +64,31 @@ Tests: `selfdrive/controls/lib/tests/test_rampilot_bend_strength.py`.
 When the driver steers against the Comma, the Ram 1500's steering torque now fades and comes back by itself afterwards (`selfdrive/controls/lib/rampilot_handoff.py`, called from `controlsd.py` after the torque controller). Stock has no such step on this truck: it keeps pulling toward its own path, up to full torque. Other brands in opendbc reduce the torque in proportion to the driver's.
 
 - The fade starts at a hand torque of 100 sensor units and is complete at 200 (the override threshold is 120). It only applies to torque against the hand; torque in the direction the driver steers is untouched.
-- While the hand still leans against it by more than 50 units the torque comes back over 2 s, so a hand that rests on the wheel does not keep it away. With less than that for 0.3 s it comes back over 1.5 s, or at once over 0.3 s when the wheel is free and the truck is 0.8 m/s² or more from the requested path. The stock rate limit still applies on top: full torque takes about 1.2 s.
-- It keeps the torque for the bend: the larger of what the truck's present bend and the road's bend take, with the bend extra above included. The road's bend is the larger of the slowly followed request of the section above and the planned path 1.9 to 3.5 s ahead, so that a bend that is just beginning counts. In a lane change a part of the torque counts as a bend and stays. In a long steady push the way back to the lane starts to count too: in simulation most of the torque is back after 2 to 3 s, as with stock.
+- It does not come back against a steady push, however long it lasts, unless the plan shows a bend that way. When the driver pushes the truck 0.6 m (2 ft) or more from the lane's centre, 35 % of what the controller asks for stays against him (rising from nothing at 0.3 m, over 1 s at the fastest), so that the truck is caught sooner after he lets go. Not in a lane change, and not without two clear lines 2.5 to 4.5 m apart (99.7 % of the recorded driving with clear lines; at an exit the far line belongs to another lane). In simulation a steady 200 units on a straight road, far beside the lane, leaves 0.3 to 0.4 of full torque against him (stock: all of it). A moderate push fades only part: at 150 units about 0.7 stays.
+- When he eases off, it comes back over 1.5 s, also under a hand that rests or hovers on the wheel. The freer the wheel and the further the truck is from the path or the lane's centre, the faster: over 0.3 s with a free wheel and 0.6 m or 0.8 m/s². The stock rate limit still applies on top: full torque takes about 1.2 s. In the simulated pushes below the steering was fully back 0.3 to 1 s after he let go.
+- It keeps the torque for the bend: the larger of what the truck's present bend and the road's bend take, each with its share of the bend extra above. The road's bend is the larger of the slowly followed request of the section above and the planned path 1.9 to 3.5 s ahead, so that a bend that is just beginning counts. While torque is held back the first of the two grows only as far as the plan does and by at most 1 m/s² a second; after a few seconds it would take the way back to the lane for a bend. In a lane change a part of the torque counts as a bend and stays.
 - A reading over 50 units that does not change at all for 1 s counts as no hand (a frozen sensor). A wrong reading that still moves is not recognised.
 - It only makes torque smaller. Maximum torque, rate limits, Panda limits, the steering-active bit, what counts as a driver override, disengagement and driver monitoring are unchanged. The integrator is frozen while torque is held back. Off with the neural-network lateral control and for every other car.
 - The logged controller output (`torqueState.output`) and the steering-limit warning use the torque before the fade; `carControl.actuators.torque` is after it. The learners (`torqued`, `lagd`) leave out driver overrides as before, not a lighter hand with torque held back.
 
-Recorded drives (four, December 2026, hand and truck as recorded): the torque against the driver's hand drops 56 % in lane changes and 52 % in other takeovers of a second or longer. With no override within 2 s, torque practically never changed (0.000 % of the time, by at most 2 % of full).
+Recorded drives (four, December 2026, hand and truck as recorded): the torque against the driver's hand drops 56 % in lane changes and 54 % in other takeovers of a second or longer. With no override within 2 s, torque practically never changed (0.000 % of the time, by at most 1 % of full).
 
-The trade-off: after a push the truck goes further before it comes back than with stock, because stock resists the push more. Simulation around the real `controlsd.state_control` with a sticking steering rack at 78 mph, farthest point from the lane's centre with the fade against stock: 150 units for 1 s, 0.6 m against 0.4 m on a straight road and 0.8 m against 0.6 m toward the outside of a 1 m/s² bend; 150 units for 2 s, 1.3 m against 0.9 m and 2.0 m against 1.4 m; 200 units for 2 s in that bend, 5.6 m against 2.8 m; 160 units held while that bend begins, 5.5 m against 3.6 m. The worst cases tried, 200 units: 2 s on a straight road, 3.9 m against 1.2 m; held while the bend begins, 10.5 m against 5.5 m; during a lane change, 160 units while a bend begins, 5.7 m against 3.6 m. A driver who firmly holds the truck 2 m or more beside the lane's centre feels the torque come and go about every 3 s. The simulation compares versions; it does not prove how the truck drives.
+The trade-off: after a push the truck goes further before it comes back than with stock, because stock resists the push more. Simulation around the real `controlsd.state_control` with a sticking steering rack at 78 mph, farthest point from the lane's centre with the fade against stock:
+
+| Hand torque against the Comma, then let go | With the fade | Stock |
+|---|---|---|
+| Straight road, 150 units for 1 s | 0.6 m | 0.4 m |
+| Straight road, 150 units for 2 s | 1.3 m | 0.9 m |
+| Straight road, 200 units for 1.5 s | 2.6 m | 0.9 m |
+| Straight road, 200 units for 2 s | 3.9 m | 1.2 m |
+| Toward the outside of a 1 m/s² bend, 150 units for 1 s | 0.8 m | 0.6 m |
+| Same bend, 150 units for 2 s | 2.1 m | 1.4 m |
+| Same bend, 200 units for 2 s | 6.4 m | 2.8 m |
+| 160 units held for 1.8 s while that bend begins | 5.2 m | 3.6 m |
+| Same, during a signalled lane change | 5.6 m | 3.6 m |
+| 200 units held for 1.8 s while that bend begins | 9.7 m | 5.5 m |
+
+From 6 m outside a bend the way back takes full torque and 10 to 15 s; with the simpler truck model of the tests it then swings about 3 m past the middle (stock, from 2.8 m: 0.6 m). A driver who firmly holds the truck 0.6 m beside the lane's centre meets the same resistance as with stock or less; at 1 m or more it still rises and falls. The simulation compares versions; it does not prove how the truck drives.
 
 Tests: `selfdrive/controls/lib/tests/test_rampilot_handoff.py`.
 
