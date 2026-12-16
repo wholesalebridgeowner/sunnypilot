@@ -34,6 +34,7 @@ class LatControlTorque(LatControl):
                              k_f=self.torque_params.kf)
     self.update_limits()
     self.steering_angle_deadzone_deg = self.torque_params.steeringAngleDeadzoneDeg
+    self.rampilot_bend_ff = 0.0  # RamPilot: extra for real bends, set by controlsd (rampilot_bend_strength.py); 0 = stock
 
     self.extension = LatControlTorqueExt(self, CP, CP_SP, CI)
 
@@ -72,6 +73,7 @@ class LatControlTorque(LatControl):
       pid_log.error = float(setpoint - measurement)
       ff = gravity_adjusted_lateral_accel
       ff += get_friction(desired_lateral_accel - actual_lateral_accel, lateral_accel_deadzone, FRICTION_THRESHOLD, self.torque_params)
+      ff += self.rampilot_bend_ff
 
       freeze_integrator = steer_limited_by_safety or CS.steeringPressed or CS.vEgo < 5
       output_lataccel = self.pid.update(pid_log.error,

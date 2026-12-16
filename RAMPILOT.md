@@ -42,7 +42,22 @@ Replay of this file on the logged plans (`ram-advisor-private/rampilot/enhanceme
 
 ## Steering in curves: the learned torque factor, tried and taken out
 
-From 12/9 to 12/15/2026 the Ram 1500 steered above 34 mph with the factor torqued measures on the truck, held between 1.5 and 2.0 (commit 6e514bb): up to 1.33 times the torque for the same request and error. Bends tracked the request better, but the steering got busier on straight highway. On the highway the logged steering output changed direction 10 to 16 times a minute (five drives with it) against about 6 (two drives before), and on straight road with no hands and no blinker 4 to 24 % of 10-second stretches had strong once-a-second tugging against none before. The owner felt the truck ping-pong on 12/15. The factor is the fixed 2.0 again at every speed; `controlsd.py` is the same as before the change. Side-to-side movement in the lane was not larger with the change than before it, so taking it out removes the tugging, not every drift. Everything else in this file stays.
+From 12/9 to 12/15/2026 the Ram 1500 steered above 34 mph with the factor torqued measures on the truck, held between 1.5 and 2.0 (commit 6e514bb): up to 1.33 times the torque for the same request and error. Bends tracked the request better, but the steering got busier on straight highway. On the highway the logged steering output changed direction 10 to 16 times a minute (five drives with it) against about 6 (two drives before), and on straight road with no hands and no blinker 4 to 24 % of 10-second stretches had strong once-a-second tugging against none before. The owner felt the truck ping-pong on 12/15. The factor is the fixed 2.0 again at every speed. Side-to-side movement in the lane was not larger with the change than before it, so taking it out removes the tugging, not every drift. Everything else in this file stays.
+
+## Steering in curves: more torque in real bends only
+
+The Ram 1500 now gets extra steering torque only for the part of a bend beyond 0.3 m/s² of requested lateral acceleration, on top of the unchanged controller at factor 2.0 (`selfdrive/controls/lib/rampilot_bend_strength.py`, called from `controlsd.py`, added to the feed-forward in `latcontrol_torque.py`). Straight road and lane centring get nothing extra; for a few seconds after a bend the total still differs a little, because the integrator settled at another value in the bend.
+
+- It follows the request with a 2 s lag, so quick turn-in corrections inside a bend do not get stronger. It is never for more than the request asks at that moment, so it goes down with the request as the bend opens or the model eases off.
+- It is never for more than the bend needs after the road's banking is taken off.
+- Its size comes from the factor torqued measures on the truck, held between 1.5 and 2.0: none at 2.0, a third more at 1.5. The size moves by at most 0.1 per second. At most 0.4 m/s² (a fifth of full torque).
+- None at or below 45 mph, fully from 56 mph. There is little recorded bend data in between.
+- A lane change, and the second after it, adds nothing by itself: the extra is cut to the bend the truck is in when it starts and can only go down from there.
+- Off with the neural-network lateral control and for every other car. Maximum torque, rate limits, Panda limits, what counts as a driver override, and driver monitoring are unchanged. A driver steering against a bend feels up to a fifth of full torque more resistance.
+
+Why not stronger everywhere: the steering sticks. On straight highway the wheel stays still until the torque passes about a tenth of full, then jumps, the driving model steers back, and the cycle repeats about every 3 s. In an offline replay of recorded drives (the controller, a truck model with the sticking in it, and the driving model's reaction, fitted to the recordings) the 12/9 version moved the wheel back and forth 10.8 times a minute on the 12/15 evening drive, where the log shows 12.5; the fixed factor gave 5.0 and this version 5.3. Steady bends on the December drives reached 97 % of the request with the fixed factor and 99.5 % with this version. The replay compares versions; it does not prove how the truck drives. The owner's truck moved from 22-inch to 20-inch winter tires on the afternoon of 12/15; the replay's bend data is almost all from the 22-inch set.
+
+Tests: `selfdrive/controls/lib/tests/test_rampilot_bend_strength.py`.
 
 ## Steering-limit flag (sunnypilot #1716 backport)
 

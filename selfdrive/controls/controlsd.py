@@ -6,7 +6,7 @@ from numbers import Number
 
 from cereal import car, log
 import cereal.messaging as messaging
-from openpilot.common.constants import CV
+from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY, CV
 from openpilot.common.params import Params
 from openpilot.common.realtime import config_realtime_process, Priority, Ratekeeper
 from openpilot.common.swaglog import cloudlog
@@ -15,6 +15,7 @@ from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_bend_strength  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -69,6 +70,9 @@ class Controls(ControlsExt, ModelStateBase):
       self.LaC = LatControlPID(self.CP, self.CP_SP, self.CI)
     elif self.CP.lateralTuning.which() == 'torque':
       self.LaC = LatControlTorque(self.CP, self.CP_SP, self.CI)
+    # RamPilot: more steering torque in real bends at highway speed (selfdrive/controls/lib/rampilot_bend_strength.py)
+    self.bend_strength = rampilot_bend_strength.BendStrength(self.CP.lateralTuning.torque.latAccelFactor) \
+                         if rampilot_bend_strength.applies(self.CP) else None
 
   def update(self):
     self.sm.update(15)
@@ -155,6 +159,11 @@ class Controls(ControlsExt, ModelStateBase):
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
     actuators.curvature = self.desired_curvature
+    if self.bend_strength is not None:
+      nnlc = self.LaC.extension._nnlc_enabled
+      learned = self.sm['liveTorqueParameters'].latAccelFactorFiltered if self.sm.all_checks(['liveTorqueParameters']) else None
+      self.LaC.rampilot_bend_ff = self.bend_strength.update(CC.latActive and not nnlc, CS.vEgo, self.desired_curvature * CS.vEgo ** 2,
+                                                            lp.roll * ACCELERATION_DUE_TO_GRAVITY, learned, in_lane_change)
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_safety, self.desired_curvature,
                                                        self.calibrated_pose, curvature_limited)  # TODO what if not available
