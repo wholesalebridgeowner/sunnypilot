@@ -21,16 +21,26 @@ from auto_review_bounded_order import source_pinned_bounded_messages, OrderingTr
 from auto_review_crosssegment_order import source_pinned_route_messages, RouteOrderingError
 
 PATH = re.compile(r"^logs/(.+)/([0-9]+)/qlog\.zst$")
-MAX_SEGMENTS = 96
+MAX_SEGMENTS = 720  # one-minute segments, so 12 hours; the longest drive so far has 332
 MAX_COMPRESSED = 25_000_000
 QUIET_HOURS = 0.5  # 30-minute upload quiet period; later uploads produce a new fingerprint
+INCOMPLETE_QUIET_HOURS = 24  # with segments missing: time for the Comma to reach Wi-Fi again and send them
 LOOKBACK_DAYS = 14
 PREFIX = "automated-ram-reviews/v1/"
 REPORT_VERSION = 2  # 1 knew only the stock build, did not record the build, and named its rejection decode_or_order_invalid
 SOURCE_PROBLEMS = frozenset({"recorded-source-not-verified", "mixed-recorded-source", "missing-source-header"})
 
+def missing_segments(items):
+    """The segments missing between 0 and the last uploaded one, as [first, last] ranges."""
+    ranges, expected = [], 0
+    for segment, _ in items:
+        if segment > expected:
+            ranges.append([expected, segment - 1])
+        expected = segment + 1
+    return ranges
+
 def group_routes(objects, now, *, quiet_hours=QUIET_HOURS, lookback_days=LOOKBACK_DAYS):
-    """Route grouping, strict contiguous segment gate; newest route first."""
+    """Route grouping; a route with missing segments waits INCOMPLETE_QUIET_HOURS for them; newest route first."""
     groups = defaultdict(list)
     for o in objects:
         match = PATH.fullmatch(o.get("Key", ""))
@@ -53,13 +63,13 @@ def group_routes(objects, now, *, quiet_hours=QUIET_HOURS, lookback_days=LOOKBAC
                or not (0 < o["Size"] <= MAX_COMPRESSED)
                for _, o in segments):
             continue
-        nums = sorted(s for s, _ in segments)
-        if nums != list(range(len(nums))):
+        if len({s for s, _ in segments}) != len(segments):
             continue
         # Only accept a route if *all* of its known objects have aged out.
         entries = sorted(segments)
+        missing = missing_segments(entries)
         latest = max(o["LastModified"] for _, o in entries)
-        if latest > now - timedelta(hours=quiet_hours):
+        if latest > now - timedelta(hours=INCOMPLETE_QUIET_HOURS if missing else quiet_hours):
             continue
         h = hashlib.sha256()
         h.update(SCHEMA_COMMIT.encode())
@@ -67,7 +77,7 @@ def group_routes(objects, now, *, quiet_hours=QUIET_HOURS, lookback_days=LOOKBAC
             h.update(f"{segment}:{o['Size']}:{o.get('ETag','')}:".encode())
             h.update(o["LastModified"].isoformat().encode())
         route_hash = hashlib.sha256(route.encode()).hexdigest()[:20]
-        candidates.append({"hash": route_hash, "route": route, "items": entries,
+        candidates.append({"hash": route_hash, "route": route, "items": entries, "missing": missing,
                            "fingerprint": h.hexdigest()[:24], "updated": latest})
     return sorted(candidates, key=lambda x: x["updated"], reverse=True)
 
@@ -395,7 +405,8 @@ def run(s3, bucket, now, reader):
         try:
             ordering = {}
             metrics = summarize_log_messages(
-                source_pinned_route_messages(paths, reader, ordering))
+                source_pinned_route_messages(paths, reader, ordering),
+                starts_mid_drive=selected["items"][0][0] > 0)
             if ordering["verifiedSegments"] != len(paths):
                 raise RouteOrderingError("missing-source-header")
         except Exception as exc:
@@ -433,9 +444,12 @@ def run(s3, bucket, now, reader):
     # A difference between two builds is not a difference between two drives. A version 1 report names no build: it
     # can only be the stock one, whose commit is also its schema commit.
     same_build = bool(latest) and recorded_commit == (latest.get("recordedCommit") or latest.get("schemaCommit"))
-    delta = compare(metrics, prior if is_newest and same_build else None)
-    if prior and is_newest and not same_build:
-        delta["baselineSkipped"] = "different_build"
+    # Counts over part of a drive say nothing next to those of a whole one, so such a drive is no baseline either.
+    missing = selected["missing"]
+    delta = compare(metrics, prior if is_newest and same_build and not missing else None)
+    if prior and is_newest and (missing or not same_build):
+        delta["baselineSkipped"] = "incomplete_drive" if missing else "different_build"
+    becomes_latest = is_newest and current_active > 0 and not missing
     report = {
         "reportVersion": REPORT_VERSION, "routeHash": selected["hash"],
         "inputFingerprint": selected["fingerprint"],
@@ -455,24 +469,27 @@ def run(s3, bucket, now, reader):
         },
         "lateralActiveSamples": current_active,
         "assistedSteeringReviewEligible": bool(current_active > 0),
-        "completeness": "contiguous-from-zero-after-30-minutes-quiet; final-route-count-unverified",
+        "missingSegments": missing,
+        "completeness": ("incomplete-after-24-hours-quiet" if missing else "contiguous-from-zero-after-30-minutes-quiet")
+                        + "; final-route-count-unverified",
         "metrics": metrics, "comparison": delta,
         "recommendation": "Observational review only. No automatic steering or braking code deployment.",
     }
     if replaced is not None:
         report["replacedQuarantine"] = {key: replaced.get(key) for key in ("reportVersion", "reason")}
     put_private_json(s3, bucket, route_key(selected), report)
-    if is_newest and current_active > 0:
+    if becomes_latest:
         put_private_json(s3, bucket, latest_key, report)
     # No location, route names, identifiers or telemetry in console output.
     return {"status": "review_saved", "segments": len(selected["items"]),
+            "missingSegments": sum(last - first + 1 for first, last in missing),
             "recordedBuild": report["recordedBuild"], "reviewedAgain": replaced is not None,
             "lateralActiveSamples": current_active,
             "assistedSteeringReviewEligible": current_active > 0,
             "laneChanges": metrics["laneChange"]["completeStartingWindows"],
             "steeringEventEpisodes": metrics["steering"]["steerSaturatedEventEpisodes"],
             "comparisonBaseline": delta["baselineAvailable"],
-            "becameLatest": is_newest and current_active > 0}
+            "becameLatest": becomes_latest}
 
 def main():
     import boto3

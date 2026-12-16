@@ -64,8 +64,11 @@ def percentile(values, frac):
         return round(values[lower], 4)
     return round(values[lower] * (upper - i) + values[upper] * (i - lower), 4)
 
+# Longer than any pause between two messages of one recording, shorter than one missing segment (60 s).
+HOLE_SECONDS = 5.0
+
 class RouteMetrics:
-    def __init__(self):
+    def __init__(self, starts_mid_drive=False):
         self.counts = Counter()
         self.events = Counter()
         self.event_episodes = Counter()
@@ -78,6 +81,9 @@ class RouteMetrics:
         self.last_car = None
         self.last_accel = None
         self.active_lane = None
+        # False until a state other than "starting" is seen: a lane change under way there has an unknown start.
+        self.lane_start_visible = not starts_mid_drive
+        self.hole_seconds = 0.0
         self.lanes = []
         self.headway = []
         self.jerk = []
@@ -91,6 +97,10 @@ class RouteMetrics:
             return
         if self.last is not None and t < self.last - 0.5:
             raise ValueError("non-monotonic route: inspect route ordering/schema")
+        if self.last is not None and t - self.last > HOLE_SECONDS:
+            self.hole_seconds += t - self.last
+            self.active_lane = None
+            self.lane_start_visible = False
         self.first = t if self.first is None else min(self.first, t)
         self.last = t if self.last is None else max(self.last, t)
         self.counts[kind] += 1
@@ -140,16 +150,18 @@ class RouteMetrics:
             state = str(get(data, "meta", "laneChangeState"))
             direction = str(get(data, "meta", "laneChangeDirection"))
             if state == "laneChangeStarting":
-                if self.active_lane is None:
+                if self.active_lane is None and self.lane_start_visible:
                     self.active_lane = {"start": t, "direction": direction,
                                         "peakSteeringRate": 0.0, "steeringSamples": 0}
-            elif self.active_lane is not None:
-                duration = t - self.active_lane["start"]
-                if 0 < duration <= 30 and self.active_lane["steeringSamples"]:
-                    self.lanes.append({"duration": duration,
-                                       "direction": self.active_lane["direction"],
-                                       "peakSteeringRate": self.active_lane["peakSteeringRate"]})
-                self.active_lane = None
+            else:
+                self.lane_start_visible = True
+                if self.active_lane is not None:
+                    duration = t - self.active_lane["start"]
+                    if 0 < duration <= 30 and self.active_lane["steeringSamples"]:
+                        self.lanes.append({"duration": duration,
+                                           "direction": self.active_lane["direction"],
+                                           "peakSteeringRate": self.active_lane["peakSteeringRate"]})
+                    self.active_lane = None
         elif kind == "onroadEvents":
             events = get(data, "onroadEvents") or data
             if isinstance(events, (str, bytes)):
@@ -185,6 +197,8 @@ class RouteMetrics:
         return {
             "schemaCommit": SCHEMA_COMMIT,
             "durationSeconds": round(self.last - self.first, 1) if self.first is not None else None,
+            "recordedSeconds": (round(self.last - self.first - self.hole_seconds, 1)
+                                if self.first is not None else None),
             "messageCounts": dict(self.counts),
             "coverage": {
                 "carStateSamples": self.counts["carState"],
@@ -232,8 +246,8 @@ class RouteMetrics:
             ],
         }
 
-def summarize_log_messages(messages):
-    acc = RouteMetrics()
+def summarize_log_messages(messages, starts_mid_drive=False):
+    acc = RouteMetrics(starts_mid_drive)
     for msg in messages:
         kind = str(msg.which())
         data = getattr(msg, kind)

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from auto_review import RouteMetrics, compare, summarize_log_messages, SCHEMA_COMMIT, KNOWN_BUILDS
 import auto_review_job
 from auto_review_job import (group_routes, route_key, clock_audit_key, bounded_trial_key, read_json_or_none,
-                             regression_origin_key, anonymous_clock_counts, MAX_COMPRESSED, pinned_qlog_messages,
+                             regression_origin_key, anonymous_clock_counts, MAX_COMPRESSED, MAX_SEGMENTS, pinned_qlog_messages,
                              SourcePinError, run, PREFIX, safe_trial_rejection_reason)
 from auto_review_clock_audit import audit_clock_order, ClockAuditSourceError
 from auto_review_bounded_order import source_pinned_bounded_messages, OrderingTrialError
@@ -752,6 +752,112 @@ class SecondReviewTests(unittest.TestCase):
             result = run(s3, "bucket", T, reader)
         self.assertEqual(("review_saved", "next-build"), (result["status"], result["recordedBuild"]))
         self.assertEqual("source_unverified", s3.reports[route_key(candidate)]["replacedQuarantine"]["reason"])
+
+
+def lane(time, state):
+    return FakeMessage("drivingModelData", time, {"meta": {"laneChangeState": state, "laneChangeDirection": "left"}})
+
+
+def steering(time, rate=1.0):
+    return FakeMessage("carState", time, {"vEgo": 20.0, "aEgo": 0.0, "steeringRateDeg": rate,
+                                          "cruiseState": {"enabled": True}})
+
+
+class LongAndIncompleteDriveTests(unittest.TestCase):
+    """Drives over 96 minutes, and drives whose missing minutes never came, are reviewed and say what is missing."""
+
+    def drive(self, segments, hours_ago=30):
+        return [obj("secret|0000041c--abc", n, hours_ago=hours_ago) for n in segments]
+
+    def review(self, segments, reader=None, latest=None):
+        s3 = FixtureS3(self.drive(segments))
+        if latest is not None:
+            s3.reports[PREFIX + "latest.json"] = latest
+        def minute_by_minute(path):
+            n = int(Path(path).parent.name)
+            yield source_header()
+            for step in range(60):
+                yield steering(1000 + 60 * n + step)
+            yield active(1059.5 + 60 * n)
+        result = run(s3, "bucket", T, reader or minute_by_minute)
+        self.assertEqual("review_saved", result["status"])
+        return result, s3.reports[route_key(group_routes(s3.objects, T)[0])], s3
+
+    def test_a_drive_of_hours_is_reviewed_up_to_the_limit(self):
+        self.assertGreaterEqual(MAX_SEGMENTS, 332)  # the longest drive so far
+        self.assertEqual(1, len(group_routes(self.drive(range(MAX_SEGMENTS)), T)))
+        self.assertEqual([], group_routes(self.drive(range(MAX_SEGMENTS + 1)), T))
+        result, report, s3 = self.review(range(200))
+        self.assertEqual((200, 0), (report["sourceVerifiedSegments"], result["missingSegments"]))
+        self.assertIn(PREFIX + "latest.json", s3.reports)
+
+    def test_missing_minutes_get_a_day_to_arrive(self):
+        for segments in ((0, 2), (12, 13), (5,)):
+            with self.subTest(segments=segments):
+                self.assertEqual([], group_routes(self.drive(segments, hours_ago=23), T))
+                self.assertEqual(1, len(group_routes(self.drive(segments, hours_ago=25), T)))
+        # the newest upload counts: one fresh part keeps the whole drive waiting
+        self.assertEqual([], group_routes(self.drive((0, 2)) + [obj("secret|0000041c--abc", 3, hours_ago=2)], T))
+        self.assertEqual(1, len(group_routes(self.drive((0, 1), hours_ago=1), T)))  # nothing missing: no day's wait
+
+    def test_the_parts_that_arrive_later_make_it_a_new_drive_to_review(self):
+        with_hole, full = group_routes(self.drive((0, 2)), T)[0], group_routes(self.drive((0, 1, 2)), T)[0]
+        self.assertNotEqual(route_key(with_hole), route_key(full))
+
+    def test_the_report_names_what_is_missing_and_counts_only_recorded_time(self):
+        result, report, _ = self.review((3, 4, 7, 9))
+        self.assertEqual([[0, 2], [5, 6], [8, 8]], report["missingSegments"])
+        self.assertEqual(6, result["missingSegments"])
+        self.assertTrue(report["completeness"].startswith("incomplete"))
+        self.assertEqual(419.5, report["metrics"]["durationSeconds"])
+        self.assertAlmostEqual(4 * 59.5 + 0.5, report["metrics"]["recordedSeconds"], delta=0.2)
+
+    def test_a_full_drive_names_nothing_missing(self):
+        _, report, _ = self.review((0, 1, 2))
+        self.assertEqual([], report["missingSegments"])
+        self.assertTrue(report["completeness"].startswith("contiguous-from-zero"))
+        self.assertEqual(report["metrics"]["durationSeconds"], report["metrics"]["recordedSeconds"])
+
+    def test_an_incomplete_drive_is_neither_compared_nor_a_baseline(self):
+        latest = {"routeHash": "another-drive", "routeUpdatedAt": (T - timedelta(days=3)).isoformat(),
+                  "recordedCommit": SCHEMA_COMMIT,
+                  "metrics": {"cruiseOwnership": {"latActiveSamples": {"True": 5}},
+                              "steering": {"steerSaturatedEventEpisodes": 3}}}
+        result, report, s3 = self.review((0, 2), latest=latest)
+        self.assertEqual((False, False), (result["comparisonBaseline"], result["becameLatest"]))
+        self.assertEqual("incomplete_drive", report["comparison"]["baselineSkipped"])
+        self.assertEqual(latest, s3.reports[PREFIX + "latest.json"])
+        self.assertTrue(self.review((0, 1), latest=latest)[0]["comparisonBaseline"])
+
+    def test_a_lane_change_cut_by_missing_minutes_is_not_measured(self):
+        def lane_changes(*events):
+            review = RouteMetrics()
+            for time, state in events:
+                review.ingest("carState", time - 0.01, {"steeringRateDeg": 2.0})
+                review.ingest("drivingModelData", time, {"meta": {"laneChangeState": state}})
+                review.ingest("carState", time + 0.01, {"steeringRateDeg": 2.0})
+            return review.report()["laneChange"]
+        starting, off = "laneChangeStarting", "off"
+        whole = ((100, off), (101, starting), (104, off))
+        self.assertEqual((1, 3.0), tuple(lane_changes(*whole)[k] for k in
+                                         ("completeStartingWindows", "medianStartingSeconds")))
+        # begun before the hole, or already under way after it: start or end unknown
+        self.assertEqual(0, lane_changes((100, off), (101, starting), (120, starting), (121, off))["completeStartingWindows"])
+        self.assertEqual(0, lane_changes((100, off), (101, starting), (120, off))["completeStartingWindows"])
+        # the next whole one after the hole counts
+        self.assertEqual(1, lane_changes((100, off), (101, starting), (120, starting), (121, off), (122, starting),
+                                         (125, off))["completeStartingWindows"])
+
+    def test_a_recording_that_begins_inside_a_lane_change_does_not_measure_it(self):
+        def reader(path):
+            yield source_header()
+            for time, state in ((10, "laneChangeStarting"), (11, "off"), (12, "laneChangeStarting"), (15, "off")):
+                yield steering(time - 0.01)
+                yield lane(time, state)
+                yield steering(time + 0.01)
+        _, report, _ = self.review((12,), reader)
+        self.assertEqual((1, 3.0), (report["metrics"]["laneChange"]["completeStartingWindows"],
+                                    report["metrics"]["laneChange"]["medianStartingSeconds"]))
 
 
 if __name__ == "__main__":
