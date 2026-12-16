@@ -15,7 +15,7 @@ from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
-from openpilot.selfdrive.controls.lib import rampilot_bend_strength  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_bend_strength, rampilot_handoff  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -73,6 +73,8 @@ class Controls(ControlsExt, ModelStateBase):
     # RamPilot: more steering torque in real bends at highway speed (selfdrive/controls/lib/rampilot_bend_strength.py)
     self.bend_strength = rampilot_bend_strength.BendStrength(self.CP.lateralTuning.torque.latAccelFactor) \
                          if rampilot_bend_strength.applies(self.CP) else None
+    # RamPilot: steering gives way to the driver's hands and comes back gently (selfdrive/controls/lib/rampilot_handoff.py)
+    self.handoff = rampilot_handoff.Handoff() if rampilot_handoff.applies(self.CP) else None
 
   def update(self):
     self.sm.update(15)
@@ -167,6 +169,12 @@ class Controls(ControlsExt, ModelStateBase):
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_safety, self.desired_curvature,
                                                        self.calibrated_pose, curvature_limited)  # TODO what if not available
+    if self.handoff is not None:
+      ahead = rampilot_handoff.bend_ahead(model_v2.orientation.z, CS.vEgo)
+      steer = self.handoff.apply(CC.latActive and not self.LaC.extension._nnlc_enabled, CS.steeringTorque, steer, lac_log,
+                                 lp.roll * ACCELERATION_DUE_TO_GRAVITY, self.bend_strength.slow, ahead, self.LaC.rampilot_bend_ff,
+                                 self.LaC.torque_params.latAccelFactor)
+      self.LaC.rampilot_yielding = self.handoff.holding_back
     actuators.torque = float(steer)
     actuators.steeringAngleDeg = float(steeringAngleDeg)
     # Ensure no NaNs/Infs

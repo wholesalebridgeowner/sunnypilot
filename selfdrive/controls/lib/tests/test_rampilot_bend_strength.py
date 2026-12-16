@@ -298,7 +298,7 @@ class TestRunsInControlsd:
   def test_extra_only_in_the_bend_and_on_the_right_side(self, monkeypatch, bend):
     c = _controls(monkeypatch); stock = _controls(monkeypatch)
     assert c.bend_strength is not None
-    stock.bend_strength = None
+    stock.bend_strength = stock.handoff = None
     assert _drive(c, 0.2, 5.0) == _drive(stock, 0.2, 5.0)            # straight road: the same torque to the last bit
     t, t0 = _drive(c, bend, 12.0), _drive(stock, bend, 12.0)
     assert c.LaC.rampilot_bend_ff == pytest.approx(bend * 0.7 * FULL, abs=2e-3)

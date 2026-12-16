@@ -59,6 +59,23 @@ Why not stronger everywhere: the steering sticks. On straight highway the wheel 
 
 Tests: `selfdrive/controls/lib/tests/test_rampilot_bend_strength.py`.
 
+## Steering that gives way to the driver
+
+When the driver steers against the Comma, the Ram 1500's steering torque now fades and comes back by itself afterwards (`selfdrive/controls/lib/rampilot_handoff.py`, called from `controlsd.py` after the torque controller). Stock has no such step on this truck: it keeps pulling toward its own path, up to full torque. Other brands in opendbc reduce the torque in proportion to the driver's.
+
+- The fade starts at a hand torque of 100 sensor units and is complete at 200 (the override threshold is 120). It only applies to torque against the hand; torque in the direction the driver steers is untouched.
+- While the hand still leans against it by more than 50 units the torque comes back over 2 s, so a hand that rests on the wheel does not keep it away. With less than that for 0.3 s it comes back over 1.5 s, or at once over 0.3 s when the wheel is free and the truck is 0.8 m/s² or more from the requested path. The stock rate limit still applies on top: full torque takes about 1.2 s.
+- It keeps the torque for the bend: the larger of what the truck's present bend and the road's bend take, with the bend extra above included. The road's bend is the larger of the slowly followed request of the section above and the planned path 1.9 to 3.5 s ahead, so that a bend that is just beginning counts. In a lane change a part of the torque counts as a bend and stays. In a long steady push the way back to the lane starts to count too: in simulation most of the torque is back after 2 to 3 s, as with stock.
+- A reading over 50 units that does not change at all for 1 s counts as no hand (a frozen sensor). A wrong reading that still moves is not recognised.
+- It only makes torque smaller. Maximum torque, rate limits, Panda limits, the steering-active bit, what counts as a driver override, disengagement and driver monitoring are unchanged. The integrator is frozen while torque is held back. Off with the neural-network lateral control and for every other car.
+- The logged controller output (`torqueState.output`) and the steering-limit warning use the torque before the fade; `carControl.actuators.torque` is after it. The learners (`torqued`, `lagd`) leave out driver overrides as before, not a lighter hand with torque held back.
+
+Recorded drives (four, December 2026, hand and truck as recorded): the torque against the driver's hand drops 56 % in lane changes and 52 % in other takeovers of a second or longer. With no override within 2 s, torque practically never changed (0.000 % of the time, by at most 2 % of full).
+
+The trade-off: after a push the truck goes further before it comes back than with stock, because stock resists the push more. Simulation around the real `controlsd.state_control` with a sticking steering rack at 78 mph, farthest point from the lane's centre with the fade against stock: 150 units for 1 s, 0.6 m against 0.4 m on a straight road and 0.8 m against 0.6 m toward the outside of a 1 m/s² bend; 150 units for 2 s, 1.3 m against 0.9 m and 2.0 m against 1.4 m; 200 units for 2 s in that bend, 5.6 m against 2.8 m; 160 units held while that bend begins, 5.5 m against 3.6 m. The worst cases tried, 200 units: 2 s on a straight road, 3.9 m against 1.2 m; held while the bend begins, 10.5 m against 5.5 m; during a lane change, 160 units while a bend begins, 5.7 m against 3.6 m. A driver who firmly holds the truck 2 m or more beside the lane's centre feels the torque come and go about every 3 s. The simulation compares versions; it does not prove how the truck drives.
+
+Tests: `selfdrive/controls/lib/tests/test_rampilot_handoff.py`.
+
 ## Steering-limit flag (sunnypilot #1716 backport)
 
 The installed build updates `steer_limited_by_safety` only while cruise is engaged. In steering-only mode the flag froze at its last value, which holds the steering-limit warning timer and the torque integrator. RamPilot updates it whenever steering is active, as newer sunnypilot does (7a43e2cb). It reuses the lateral-active value from `state_control()` instead of a second `get_lat_active()` call, because newer sunnypilot's blinker-pause timer counts down on each call.
