@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
-from auto_review import SCHEMA_COMMIT, summarize_log_messages
+from auto_review import KNOWN_BUILDS, SCHEMA_COMMIT, summarize_log_messages
 from auto_review_crosssegment_order import (
     RouteOrderingError, source_pinned_route_messages, MAX_PENDING_EVENTS,
 )
@@ -66,6 +66,22 @@ class CrossSegmentTests(unittest.TestCase):
             yield car(11)
         with self.assertRaisesRegex(RouteOrderingError, "missing-source-header"):
             list(source_pinned_route_messages([Path("0/qlog.zst")], no_header, {}))
+
+    def test_accepts_each_known_build_but_never_two_in_one_route(self):
+        paths = [Path("0/qlog.zst"), Path("1/qlog.zst")]
+        def recorded_on(first, second):
+            def reader(path):
+                segment = int(Path(path).parent.name)
+                yield header(second if segment else first)
+                yield car(10 + segment)
+            return reader
+        for commit in KNOWN_BUILDS:
+            counters = {}
+            self.assertEqual(2, len(list(source_pinned_route_messages(paths, recorded_on(commit, commit), counters))))
+            self.assertEqual(commit, counters["recordedCommit"])
+        first, second = list(KNOWN_BUILDS)[-2:]
+        with self.assertRaisesRegex(RouteOrderingError, "^mixed-recorded-source$"):
+            list(source_pinned_route_messages(paths, recorded_on(first, second), {}))
 
     def test_rejects_excessive_pending_events(self):
         def reader(_):

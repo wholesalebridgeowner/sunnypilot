@@ -6,8 +6,40 @@ must decode logs with the exact installed-build Cap'n Proto schema.
 """
 from collections import Counter
 import math
+import re
 
+# The build whose Cap'n Proto schema decodes every log.
 SCHEMA_COMMIT = "1f7233cb983f3c13fdbba47a86f8fbc796ad9211"
+
+# Every build installed on the Comma whose drives are reviewed: recorded commit -> name in the reports. A drive on any
+# other build is quarantined as source_unverified, and is reviewed once its commit is added here. Before adding one,
+# check that cereal/log.capnp, cereal/legacy.capnp and car.capnp are identical to SCHEMA_COMMIT's and that
+# cereal/custom.capnp only adds lines (true for all of these); otherwise its logs need their own schema.
+KNOWN_BUILDS = {
+    SCHEMA_COMMIT: "stock-0.10.1",
+    "8c0f838f3724bed2a161d0a9585658afe2837b63": "rampilot-8c0f838",  # lane change: releases the steer back faster
+    "62b146e1e2b9bb223fdfb33ac2c098d18eea78db": "rampilot-62b146e",  # lane change: waits at the entry of a curve
+    "6e514bbb00b2f2a26e7fac0aeb480eed3ee3e797": "rampilot-6e514bb",  # learned torque factor in curves
+    "f445acc2c210334458ef502ce51853896ae22f56": "rampilot-f445acc",  # gas and brake support added, switched off
+    "cce066c15afb5ed5ee65627c5dad19193e93e97b": "rampilot-cce066c",  # gas and brake fallback fixes
+    "c4ef0cc35949b1ecde5c5864a71bb6c1a31a00ca": "rampilot-c4ef0cc",  # learned torque factor taken out
+    "ca3016336f136a90e83877ad98d05a9bdc9e25bd": "rampilot-ca30163",  # more torque in real bends only
+}
+
+def source_problem(commit, drive_commit):
+    """What is wrong with the commit in a segment's header, as a fixed token, or None when it can be used.
+
+    drive_commit is the commit of the drive's earlier headers (None at the first one).
+    """
+    if type(commit) is not str or commit not in KNOWN_BUILDS:
+        return "recorded-source-not-verified"
+    if drive_commit is not None and commit != drive_commit:
+        return "mixed-recorded-source"
+    return None
+
+def commit_or_none(value):
+    """A full commit hash as it is; anything else a broken header may hold must not reach a report or the console."""
+    return value if type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value) else None
 
 def get(o, *names):
     for name in names:

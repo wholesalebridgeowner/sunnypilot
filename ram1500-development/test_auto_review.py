@@ -7,7 +7,7 @@ import json
 from types import SimpleNamespace
 from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent))
-from auto_review import RouteMetrics, compare, summarize_log_messages, SCHEMA_COMMIT
+from auto_review import RouteMetrics, compare, summarize_log_messages, SCHEMA_COMMIT, KNOWN_BUILDS
 import auto_review_job
 from auto_review_job import (group_routes, route_key, clock_audit_key, bounded_trial_key, read_json_or_none,
                              regression_origin_key, anonymous_clock_counts, MAX_COMPRESSED, pinned_qlog_messages,
@@ -538,6 +538,220 @@ class BoundedObservationTrialTests(unittest.TestCase):
         self.assertEqual(s3.reports[route_key(candidate)]["status"], "quarantined")
         self.assertNotIn("SECRET_ORIGINAL_DEVICE_AND_ROUTE", json.dumps(s3.reports))
         self.assertNotIn("latest.json", json.dumps(s3.reports))
+
+
+RAMPILOT = [commit for commit in KNOWN_BUILDS if commit != SCHEMA_COMMIT]
+UNKNOWN = "0123456789abcdef0123456789abcdef01234567"
+
+
+def active(time):
+    return FakeMessage("carControl", time, {"latActive": True, "longActive": False})
+
+
+def drive_on(*commits):
+    """Reader for a drive whose segment N was recorded on commits[N] (the last one for all later segments)."""
+    def read(path):
+        segment = int(Path(path).parent.name)
+        yield source_header(commit=commits[min(segment, len(commits) - 1)])
+        yield car_state(10 + 10 * segment)
+        yield active(11 + 10 * segment)
+    return read
+
+
+class KnownBuildTests(unittest.TestCase):
+    def test_the_list_holds_exactly_the_installed_builds(self):
+        self.assertEqual(
+            {"1f7233cb983f3c13fdbba47a86f8fbc796ad9211", "8c0f838f3724bed2a161d0a9585658afe2837b63",
+             "62b146e1e2b9bb223fdfb33ac2c098d18eea78db", "6e514bbb00b2f2a26e7fac0aeb480eed3ee3e797",
+             "f445acc2c210334458ef502ce51853896ae22f56", "cce066c15afb5ed5ee65627c5dad19193e93e97b",
+             "c4ef0cc35949b1ecde5c5864a71bb6c1a31a00ca", "ca3016336f136a90e83877ad98d05a9bdc9e25bd"},
+            set(KNOWN_BUILDS))
+        self.assertEqual(len(KNOWN_BUILDS), len(set(KNOWN_BUILDS.values())))
+
+    def test_every_known_build_is_reviewed_and_named_in_its_report(self):
+        for commit, name in KNOWN_BUILDS.items():
+            with self.subTest(build=name):
+                s3 = FixtureS3([obj("secret|00000454--abc", 0), obj("secret|00000454--abc", 1)])
+                result = run(s3, "bucket", T, drive_on(commit))
+                self.assertEqual("review_saved", result["status"])
+                self.assertEqual(name, result["recordedBuild"])
+                report = s3.reports[route_key(group_routes(s3.objects, T)[0])]
+                self.assertEqual((commit, name), (report["recordedCommit"], report["recordedBuild"]))
+                self.assertEqual(SCHEMA_COMMIT, report["schemaCommit"])
+                self.assertEqual(2, report["sourceVerifiedSegments"])
+
+    def test_unknown_build_is_rejected_under_its_own_reason(self):
+        s3 = FixtureS3([obj("secret|00000454--abc", 0)])
+        result = run(s3, "bucket", T, drive_on(UNKNOWN))
+        self.assertEqual(("route_quarantined", "source_unverified", "recorded-source-not-verified", UNKNOWN),
+                         (result["status"], result["reason"], result["sourceProblem"], result["rejectedCommit"]))
+        saved = s3.reports[route_key(group_routes(s3.objects, T)[0])]
+        self.assertEqual(("quarantined", "source_unverified", UNKNOWN),
+                         (saved["status"], saved["reason"], saved["rejectedCommit"]))
+        self.assertNotIn(PREFIX + "latest.json", s3.reports)
+
+    def test_near_matches_of_a_known_build_are_rejected(self):
+        known = RAMPILOT[0]
+        for commit in (known[:9], known.upper(), known + "0", known + "-dirty", "", None, known.encode()):
+            with self.subTest(commit=commit):
+                s3 = FixtureS3([obj("secret|00000454--abc", 0)])
+                self.assertEqual("source_unverified", run(s3, "bucket", T, drive_on(commit))["reason"])
+
+    def test_text_that_is_not_a_commit_is_never_stored_or_printed(self):
+        s3 = FixtureS3([obj("secret|00000454--abc", 0)])
+        result = run(s3, "bucket", T, drive_on("PRIVATE_TEXT_IN_A_BROKEN_HEADER"))
+        self.assertEqual("source_unverified", result["reason"])
+        self.assertIsNone(result["rejectedCommit"])
+        self.assertNotIn("PRIVATE_TEXT", json.dumps([result, s3.reports]))
+
+    def test_a_drive_that_mixes_two_known_builds_is_rejected(self):
+        s3 = FixtureS3([obj("secret|00000454--abc", n) for n in range(3)])
+        result = run(s3, "bucket", T, drive_on(RAMPILOT[0], RAMPILOT[0], RAMPILOT[1]))
+        self.assertEqual(("source_unverified", "mixed-recorded-source"), (result["reason"], result["sourceProblem"]))
+
+    def test_a_segment_without_a_build_header_is_rejected_as_a_source_problem(self):
+        def read(path):
+            if Path(path).parent.name == "0":
+                yield source_header(commit=RAMPILOT[0])
+            yield car_state(10 + int(Path(path).parent.name))
+        s3 = FixtureS3([obj("secret|00000454--abc", 0), obj("secret|00000454--abc", 1)])
+        result = run(s3, "bucket", T, read)
+        self.assertEqual(("source_unverified", "missing-source-header"), (result["reason"], result["sourceProblem"]))
+
+    def test_the_other_checks_use_the_same_list(self):
+        paths = [Path("0/qlog.zst"), Path("1/qlog.zst")]
+        for commit in KNOWN_BUILDS:
+            with self.subTest(commit=commit):
+                counters = {}
+                self.assertEqual(4, len(list(source_pinned_bounded_messages(paths, drive_on(commit), counters))))
+                self.assertEqual(commit, counters["recordedCommit"])
+                self.assertEqual(commit, audit_clock_order(paths, drive_on(commit))["recordedCommit"])
+                self.assertEqual(4, len(list(pinned_qlog_messages(paths, drive_on(commit)))))
+        for commits in ((UNKNOWN,), (RAMPILOT[0], RAMPILOT[1])):
+            with self.subTest(commits=commits):
+                with self.assertRaises(OrderingTrialError) as caught:
+                    list(source_pinned_bounded_messages(paths, drive_on(*commits), {}))
+                self.assertEqual("source_unverified", safe_trial_rejection_reason(caught.exception))
+                with self.assertRaises(ClockAuditSourceError):
+                    audit_clock_order(paths, drive_on(*commits))
+                with self.assertRaises(SourcePinError):
+                    list(pinned_qlog_messages(paths, drive_on(*commits)))
+
+
+class BuildComparisonTests(unittest.TestCase):
+    """latest.json is compared with the next drive only when both were recorded on the same build."""
+
+    def review(self, latest, commit):
+        s3 = FixtureS3([obj("secret|00000454--abc", 0)])
+        s3.reports[PREFIX + "latest.json"] = {
+            "routeHash": "another-drive", "routeUpdatedAt": (T - timedelta(days=1)).isoformat(),
+            "metrics": {"cruiseOwnership": {"latActiveSamples": {"True": 5}},
+                        "steering": {"steerSaturatedEventEpisodes": 3}}, **latest}
+        result = run(s3, "bucket", T, drive_on(commit))
+        self.assertEqual("review_saved", result["status"])
+        self.assertEqual(commit, s3.reports[PREFIX + "latest.json"]["recordedCommit"])
+        return result, s3.reports[route_key(group_routes(s3.objects, T)[0])]["comparison"]
+
+    def test_same_build_is_compared(self):
+        result, comparison = self.review({"recordedCommit": RAMPILOT[0]}, RAMPILOT[0])
+        self.assertTrue(result["comparisonBaseline"])
+        self.assertIn("steering.steerSaturatedEventEpisodes", comparison["metrics"])
+
+    def test_another_build_is_not_compared(self):
+        result, comparison = self.review({"recordedCommit": RAMPILOT[0]}, RAMPILOT[1])
+        self.assertFalse(result["comparisonBaseline"])
+        self.assertEqual(({}, "different_build"), (comparison["metrics"], comparison["baselineSkipped"]))
+
+    def test_a_latest_report_from_before_builds_were_recorded_is_the_stock_build(self):
+        self.assertTrue(self.review({"schemaCommit": SCHEMA_COMMIT}, SCHEMA_COMMIT)[0]["comparisonBaseline"])
+        self.assertFalse(self.review({"schemaCommit": SCHEMA_COMMIT}, RAMPILOT[0])[0]["comparisonBaseline"])
+
+
+class SecondReviewTests(unittest.TestCase):
+    """Quarantines written while the job knew only the stock build are reviewed once more."""
+    OLD = {"reportVersion": 1, "status": "quarantined", "reason": "decode_or_order_invalid",
+           "schemaCommit": SCHEMA_COMMIT}
+
+    def storage(self, *records):
+        s3 = FixtureS3([obj(f"secret|{n:08x}--abc", segment, hours_ago=12 + n)
+                        for n in range(len(records)) for segment in (0, 1)])
+        candidates = group_routes(s3.objects, T)  # newest first, the order of records
+        for candidate, record in zip(candidates, records):
+            if record is not None:
+                s3.reports[route_key(candidate)] = dict(record)
+        return s3, candidates
+
+    def test_old_quarantine_becomes_a_report_that_names_what_it_replaced(self):
+        s3, (candidate,) = self.storage(self.OLD)
+        result = run(s3, "bucket", T, drive_on(RAMPILOT[-1]))
+        self.assertEqual(("review_saved", True), (result["status"], result["reviewedAgain"]))
+        report = s3.reports[route_key(candidate)]
+        self.assertNotIn("status", report)
+        self.assertEqual({"reportVersion": 1, "reason": "decode_or_order_invalid"}, report["replacedQuarantine"])
+        self.assertEqual("no_new_eligible_routes", run(s3, "bucket", T, drive_on(RAMPILOT[-1]))["status"])
+
+    def test_new_upload_comes_first_then_the_oldest_quarantine(self):
+        s3, (fresh, newer, older) = self.storage(None, self.OLD, self.OLD)
+        reader = drive_on(RAMPILOT[-1])
+        self.assertFalse(run(s3, "bucket", T, reader)["reviewedAgain"])
+        self.assertIn("metrics", s3.reports[route_key(fresh)])
+        run(s3, "bucket", T, reader)
+        self.assertIn("metrics", s3.reports[route_key(older)])
+        self.assertEqual("quarantined", s3.reports[route_key(newer)]["status"])
+        run(s3, "bucket", T, reader)
+        self.assertIn("metrics", s3.reports[route_key(newer)])
+
+    def test_backlog_of_one_build_is_compared_drive_by_drive(self):
+        s3, (newer, older) = self.storage(self.OLD, self.OLD)
+        reader = drive_on(RAMPILOT[-1])
+        self.assertFalse(run(s3, "bucket", T, reader)["comparisonBaseline"])
+        self.assertTrue(run(s3, "bucket", T, reader)["comparisonBaseline"])
+
+    def test_clock_audit_tells_a_build_rejection_from_a_real_clock_problem(self):
+        for audit, again in (("source_unverified", True), ("clock_order_audited", False),
+                             ("reader_or_clock_invalid", False)):
+            with self.subTest(audit=audit):
+                s3, (candidate,) = self.storage(self.OLD)
+                s3.reports[clock_audit_key(candidate)] = {"status": audit, "auditVersion": 1}
+                status = run(s3, "bucket", T, drive_on(RAMPILOT[-1]))["status"]
+                self.assertEqual("review_saved" if again else "no_new_eligible_routes", status)
+
+    def test_a_drive_that_fails_again_is_not_retried_forever(self):
+        def broken(_):
+            yield source_header(commit=RAMPILOT[0])
+            raise ValueError("decoder")
+
+        def late_then_unknown(path):  # an order problem first, an unknown build behind it
+            if Path(path).parent.name == "0":
+                yield source_header(commit=RAMPILOT[0])
+                yield car_state(20)
+                yield car_state(10)
+            yield source_header(commit=UNKNOWN)
+        for reader, reason in ((broken, "decode_or_order_invalid"), (drive_on(UNKNOWN), "source_unverified"),
+                               (drive_on(RAMPILOT[0], RAMPILOT[1]), "source_unverified"),
+                               (late_then_unknown, "decode_or_order_invalid")):
+            for audit in (None, {"status": "source_unverified", "auditVersion": 1}):
+                with self.subTest(reason=reason, audit=audit):
+                    s3, (candidate,) = self.storage(self.OLD)
+                    if audit:
+                        s3.reports[clock_audit_key(candidate)] = audit
+                    results = [run(s3, "bucket", T, reader) for _ in range(4)]
+                    self.assertEqual((1, reason), (sum(r["status"] == "route_quarantined" for r in results),
+                                                   s3.reports[route_key(candidate)]["reason"]))
+                    self.assertEqual("no_new_eligible_routes", results[-1]["status"])
+                    # an audit that stopped at the old build check is done again, so it is about the clock
+                    self.assertEqual(2, s3.reports[clock_audit_key(candidate)]["auditVersion"])
+
+    def test_an_unknown_build_is_reviewed_once_it_joins_the_list(self):
+        s3, (candidate,) = self.storage(None)
+        reader = drive_on(UNKNOWN)
+        self.assertEqual("route_quarantined", run(s3, "bucket", T, reader)["status"])
+        self.assertEqual("clock_diagnostic_saved", run(s3, "bucket", T, reader)["status"])
+        self.assertEqual("no_new_eligible_routes", run(s3, "bucket", T, reader)["status"])
+        with mock.patch.dict(KNOWN_BUILDS, {UNKNOWN: "next-build"}):
+            result = run(s3, "bucket", T, reader)
+        self.assertEqual(("review_saved", "next-build"), (result["status"], result["recordedBuild"]))
+        self.assertEqual("source_unverified", s3.reports[route_key(candidate)]["replacedQuarantine"]["reason"])
 
 
 if __name__ == "__main__":

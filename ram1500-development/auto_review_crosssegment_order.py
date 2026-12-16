@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Bounded event-time ordering across Comma Q-log segment boundaries.
 
-Read-only diagnostics. Retains all source observations, requires an exact
-per-segment firmware source header, and fails when a late observation exceeds
+Read-only diagnostics. Retains all source observations, requires every segment's
+header to name the same known build, and fails when a late observation exceeds
 the validated window. Unlike the original bounded trial, it does not flush
 the pending heap at a segment boundary; that lets small, normal overlaps be
 ordered without masking a reset or creating synthetic data.
@@ -11,7 +11,7 @@ from __future__ import annotations
 import heapq
 import math
 
-from auto_review import SCHEMA_COMMIT
+from auto_review import commit_or_none, source_problem
 
 MAX_LAG_SECONDS = 2.0
 MAX_PENDING_EVENTS = 10000
@@ -31,6 +31,7 @@ def source_pinned_route_messages(paths, reader, counters):
         "crossSegmentInversions": 0,
         "maxBufferedEvents": 0,
         "reorderingWindowSeconds": MAX_LAG_SECONDS,
+        "recordedCommit": None,
     })
     max_seen = None
     last_arrival = None
@@ -45,8 +46,11 @@ def source_pinned_route_messages(paths, reader, counters):
             kind = str(message.which())
             if kind == "initData":
                 commit = getattr(message.initData, "gitCommit", None)
-                if type(commit) is not str or commit != SCHEMA_COMMIT:
-                    raise RouteOrderingError("recorded-source-not-verified")
+                problem = source_problem(commit, counters["recordedCommit"])
+                if problem:
+                    counters["rejectedCommit"] = commit_or_none(commit)
+                    raise RouteOrderingError(problem)
+                counters["recordedCommit"] = commit
                 headers += 1
                 continue
             ns = message.logMonoTime

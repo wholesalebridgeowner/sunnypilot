@@ -9,7 +9,7 @@ from __future__ import annotations
 import heapq
 import math
 
-from auto_review import SCHEMA_COMMIT
+from auto_review import source_problem
 
 MAX_LAG_SECONDS = 2.0  # observed private clock-audit inversions were all <2 s
 MAX_PENDING_EVENTS = 10000
@@ -22,7 +22,7 @@ class OrderingTrialError(ValueError):
 def source_pinned_bounded_messages(paths, reader, counters):
     """Yield bounded event-time-ordered original messages, never raw serialized data.
 
-    Every segment must contain the full exact recorded-build header. The
+    Every segment's header must name the same known build. The
     application saves a trial only after exhausting this generator successfully.
     Stable sequence numbers preserve logging order for identical timestamps.
     Within one segment, accept at most 2 seconds of arrival reordering; refuse
@@ -32,7 +32,7 @@ def source_pinned_bounded_messages(paths, reader, counters):
         raise OrderingTrialError("non-empty-counters")
     counters.update({
         "orderingTrialVersion": 1,
-        "sourceCommit": SCHEMA_COMMIT,
+        "recordedCommit": None,
         "verifiedSegments": 0,
         "observations": 0,
         "arrivalInversionsOverHalfSecond": 0,
@@ -54,8 +54,10 @@ def source_pinned_bounded_messages(paths, reader, counters):
             kind = str(message.which())
             if kind == "initData":
                 commit = getattr(message.initData, "gitCommit", None)
-                if type(commit) is not str or commit != SCHEMA_COMMIT:
-                    raise OrderingTrialError("recorded-source-not-verified")
+                problem = source_problem(commit, counters["recordedCommit"])
+                if problem:
+                    raise OrderingTrialError(problem)
+                counters["recordedCommit"] = commit
                 headers += 1
                 continue
             ns = message.logMonoTime

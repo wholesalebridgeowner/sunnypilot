@@ -40,7 +40,7 @@ def choose_candidate(s3, bucket, now):
 
 def safe_failure(exc):
     if type(exc) is RouteOrderingError and str(exc) in {
-        "non-empty-counters", "recorded-source-not-verified",
+        "non-empty-counters", "recorded-source-not-verified", "mixed-recorded-source",
         "invalid-event-clock", "lateness-exceeds-window", "bounded-memory-ceiling",
         "emission-regression", "missing-source-header",
     }:

@@ -8,7 +8,9 @@ using the installed-schema reader and exactly verified per-segment headers.
 from __future__ import annotations
 import math
 
-from auto_review import SCHEMA_COMMIT
+from auto_review import source_problem
+
+AUDIT_VERSION = 2  # 1 knew only the stock build
 
 
 class ClockAuditSourceError(ValueError):
@@ -23,8 +25,8 @@ def audit_clock_order(paths, reader):
     path strings, even if a decoding exception contains private content.
     """
     result = {
-        "auditVersion": 1,
-        "sourceCommit": SCHEMA_COMMIT,
+        "auditVersion": AUDIT_VERSION,
+        "recordedCommit": None,
         "segmentsVerified": 0,
         "observations": 0,
         "inversionsOverHalfSecond": 0,
@@ -43,8 +45,9 @@ def audit_clock_order(paths, reader):
             kind = str(message.which())
             if kind == "initData":
                 source = getattr(message.initData, "gitCommit", None)
-                if type(source) is not str or source != SCHEMA_COMMIT:
+                if source_problem(source, result["recordedCommit"]):
                     raise ClockAuditSourceError("source-unverified")
+                result["recordedCommit"] = source
                 headers += 1
                 continue
             ns = message.logMonoTime

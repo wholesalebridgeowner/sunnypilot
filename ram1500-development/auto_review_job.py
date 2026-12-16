@@ -15,8 +15,8 @@ import re
 import tempfile
 import time
 
-from auto_review import SCHEMA_COMMIT, compare, summarize_log_messages
-from auto_review_clock_audit import audit_clock_order, ClockAuditSourceError
+from auto_review import KNOWN_BUILDS, SCHEMA_COMMIT, compare, source_problem, summarize_log_messages
+from auto_review_clock_audit import AUDIT_VERSION, audit_clock_order, ClockAuditSourceError
 from auto_review_bounded_order import source_pinned_bounded_messages, OrderingTrialError
 from auto_review_crosssegment_order import source_pinned_route_messages, RouteOrderingError
 
@@ -26,6 +26,8 @@ MAX_COMPRESSED = 25_000_000
 QUIET_HOURS = 0.5  # 30-minute upload quiet period; later uploads produce a new fingerprint
 LOOKBACK_DAYS = 14
 PREFIX = "automated-ram-reviews/v1/"
+REPORT_VERSION = 2  # 1 knew only the stock build, did not record the build, and named its rejection decode_or_order_invalid
+SOURCE_PROBLEMS = frozenset({"recorded-source-not-verified", "mixed-recorded-source", "missing-source-header"})
 
 def group_routes(objects, now, *, quiet_hours=QUIET_HOURS, lookback_days=LOOKBACK_DAYS):
     """Route grouping, strict contiguous segment gate; newest route first."""
@@ -122,14 +124,16 @@ def pinned_qlog_messages(paths, reader):
     from an older process. They are metadata, not route motion observations.
     Other non-monotonic traffic is never reordered or silently discarded.
     """
+    drive_commit = None
     for path in paths:
         headers = 0
         for message in reader(path):
             kind = str(message.which())
             if kind == "initData":
                 recorded = getattr(message.initData, "gitCommit", None)
-                if type(recorded) is not str or recorded != SCHEMA_COMMIT:
+                if source_problem(recorded, drive_commit):
                     raise SourcePinError("recorded source is missing or does not match")
+                drive_commit = recorded
                 headers += 1
                 continue
             yield message
@@ -171,10 +175,10 @@ def run_quarantine_clock_audit(s3, bucket, selected, reader):
         try:
             diagnostic = audit_clock_order(paths, reader)
         except ClockAuditSourceError:
-            diagnostic = {"status": "source_unverified", "auditVersion": 1}
+            diagnostic = {"status": "source_unverified", "auditVersion": AUDIT_VERSION}
         except Exception:
             # Never persist exception strings: decoder failures may echo raw data.
-            diagnostic = {"status": "reader_or_clock_invalid", "auditVersion": 1}
+            diagnostic = {"status": "reader_or_clock_invalid", "auditVersion": AUDIT_VERSION}
     diagnostic.update({"routeHash": selected["hash"],
                        "inputFingerprint": selected["fingerprint"],
                        "segmentCount": len(paths)})
@@ -194,6 +198,7 @@ def safe_trial_rejection_reason(exc):
         return "decode_or_metrics_invalid"
     known = {
         "recorded-source-not-verified": "source_unverified",
+        "mixed-recorded-source": "source_unverified",
         "missing-segment-source-header": "source_unverified",
         "invalid-event-clock": "invalid_clock",
         "non-finite-event-clock": "invalid_clock",
@@ -301,6 +306,20 @@ def run_quarantine_regression_origin_audit(s3, bucket, selected, reader):
             "segments": len(paths), "releaseAuthorized": False}
 
 
+def only_the_build_check_failed(quarantine, audit):
+    """Whether a quarantine came from a build check that the drive can pass now, so the drive is reviewed once more.
+
+    A version 1 quarantine does not name its cause. Its clock audit does: source_unverified means the build check, any
+    other result means the audit got past that check. Without an audit the drive is tried once; whatever the second
+    review writes is version 2, which is tried again only when the rejected commit joins KNOWN_BUILDS.
+    """
+    if quarantine.get("reportVersion") == 1:
+        return (quarantine.get("reason") in ("decode_or_order_invalid", "source_unverified")
+                and (audit is None or audit.get("status") == "source_unverified"))
+    return (quarantine.get("sourceProblem") == "recorded-source-not-verified"
+            and quarantine.get("rejectedCommit") in KNOWN_BUILDS)
+
+
 def run(s3, bucket, now, reader):
     pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix="logs/")
     objects = (obj for page in pages for obj in page.get("Contents", ()))
@@ -309,6 +328,7 @@ def run(s3, bucket, now, reader):
     quarantined_for_diagnostic = None
     candidate_for_trial = None
     candidate_for_regression_origin = None
+    candidate_for_second_review = replaced = None
     previous_anonymous_counts = None
     for candidate in candidates:
         existing = read_json_or_none(s3, bucket, route_key(candidate))
@@ -316,6 +336,13 @@ def run(s3, bucket, now, reader):
             selected = candidate
         elif isinstance(existing, dict) and existing.get("status") == "quarantined":
             previous = read_json_or_none(s3, bucket, clock_audit_key(candidate))
+            if only_the_build_check_failed(existing, previous):
+                # Candidates run newest first, so the oldest is kept: each drive then has an earlier one to compare with.
+                candidate_for_second_review, replaced = candidate, existing
+                continue
+            if (isinstance(previous, dict) and previous.get("status") == "source_unverified"
+                    and previous.get("auditVersion") == 1):
+                previous = None  # this audit stopped at the old build check, so the clock was never looked at
             if previous is None and quarantined_for_diagnostic is None:
                 quarantined_for_diagnostic = candidate
             elif previous_anonymous_counts is None:
@@ -338,7 +365,12 @@ def run(s3, bucket, now, reader):
                 candidate_for_regression_origin = candidate
     # Prioritize fresh uploads over backlog diagnostics; every new route
     # gets at most one immutable report per input fingerprint. Old quarantines
-    # remain untouched and can be audited when no new upload is ready.
+    # remain untouched and can be audited when no new upload is ready, except
+    # the ones only the build check caused: their second review replaces them.
+    if selected is None:
+        selected = candidate_for_second_review
+    else:
+        replaced = None
     if selected is None:
         if candidate_for_trial is not None:
             return run_quarantine_bounded_trial(s3, bucket, candidate_for_trial, reader)
@@ -370,18 +402,20 @@ def run(s3, bucket, now, reader):
             # Persist a private, source-scoped tombstone so one invalid historical
             # route cannot fail every five-minute cron and starve older routes.
             # Neither the exception message nor private file identifiers escape.
-            reason = ("source_unverified" if isinstance(exc, SourcePinError)
-                      else "decode_or_order_invalid")
+            problem = (str(exc) if type(exc) is RouteOrderingError and str(exc) in SOURCE_PROBLEMS else None)
+            reason = "source_unverified" if problem else "decode_or_order_invalid"
+            source = {"sourceProblem": problem, "rejectedCommit": ordering.get("rejectedCommit")} if problem else {}
             put_private_json(s3, bucket, route_key(selected), {
-                "reportVersion": 1, "status": "quarantined",
-                "reason": reason, "schemaCommit": SCHEMA_COMMIT,
+                "reportVersion": REPORT_VERSION, "status": "quarantined",
+                "reason": reason, **source, "schemaCommit": SCHEMA_COMMIT,
                 "sourcePinRequiredPerSegment": True,
                 "routeHash": selected["hash"],
                 "inputFingerprint": selected["fingerprint"],
                 "segments": len(paths),
             })
-            return {"status": "route_quarantined", "reason": reason,
+            return {"status": "route_quarantined", "reason": reason, **source,
                     "segments": len(paths)}
+    recorded_commit = ordering["recordedCommit"]
     latest_key = PREFIX + "latest.json"
     latest = read_json_or_none(s3, bucket, latest_key)
     # A later upload can change a route's fingerprint; never use that
@@ -396,10 +430,17 @@ def run(s3, bucket, now, reader):
         and latest["metrics"].get("cruiseOwnership", {}).get("latActiveSamples", {}).get("True", 0) > 0)
     prior = latest["metrics"] if valid_prior and current_active > 0 else None
     is_newest = not latest or selected["updated"].isoformat() >= latest.get("routeUpdatedAt", "")
-    delta = compare(metrics, prior if is_newest else None)
+    # A difference between two builds is not a difference between two drives. A version 1 report names no build: it
+    # can only be the stock one, whose commit is also its schema commit.
+    same_build = bool(latest) and recorded_commit == (latest.get("recordedCommit") or latest.get("schemaCommit"))
+    delta = compare(metrics, prior if is_newest and same_build else None)
+    if prior and is_newest and not same_build:
+        delta["baselineSkipped"] = "different_build"
     report = {
-        "reportVersion": 1, "routeHash": selected["hash"],
+        "reportVersion": REPORT_VERSION, "routeHash": selected["hash"],
         "inputFingerprint": selected["fingerprint"],
+        "recordedCommit": recorded_commit,
+        "recordedBuild": KNOWN_BUILDS[recorded_commit],
         "schemaCommit": SCHEMA_COMMIT,
         "analyzedAt": now.isoformat(),
         "routeUpdatedAt": selected["updated"].isoformat(),
@@ -418,11 +459,14 @@ def run(s3, bucket, now, reader):
         "metrics": metrics, "comparison": delta,
         "recommendation": "Observational review only. No automatic steering or braking code deployment.",
     }
+    if replaced is not None:
+        report["replacedQuarantine"] = {key: replaced.get(key) for key in ("reportVersion", "reason")}
     put_private_json(s3, bucket, route_key(selected), report)
     if is_newest and current_active > 0:
         put_private_json(s3, bucket, latest_key, report)
     # No location, route names, identifiers or telemetry in console output.
     return {"status": "review_saved", "segments": len(selected["items"]),
+            "recordedBuild": report["recordedBuild"], "reviewedAgain": replaced is not None,
             "lateralActiveSamples": current_active,
             "assistedSteeringReviewEligible": current_active > 0,
             "laneChanges": metrics["laneChange"]["completeStartingWindows"],
