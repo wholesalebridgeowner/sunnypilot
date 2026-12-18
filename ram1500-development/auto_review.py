@@ -6,8 +6,42 @@ must decode logs with the exact installed-build Cap'n Proto schema.
 """
 from collections import Counter
 import math
+import re
 
+# The build whose Cap'n Proto schema decodes every log.
 SCHEMA_COMMIT = "1f7233cb983f3c13fdbba47a86f8fbc796ad9211"
+
+# Every build installed on the Comma whose drives are reviewed: recorded commit -> name in the reports. A drive on any
+# other build is quarantined as source_unverified, and is reviewed once its commit is added here. Before adding one,
+# check that cereal/log.capnp, cereal/legacy.capnp and car.capnp are identical to SCHEMA_COMMIT's and that
+# cereal/custom.capnp only adds lines (true for all of these); otherwise its logs need their own schema.
+KNOWN_BUILDS = {
+    SCHEMA_COMMIT: "stock-0.10.1",
+    "8c0f838f3724bed2a161d0a9585658afe2837b63": "rampilot-8c0f838",  # lane change: releases the steer back faster
+    "62b146e1e2b9bb223fdfb33ac2c098d18eea78db": "rampilot-62b146e",  # lane change: waits at the entry of a curve
+    "6e514bbb00b2f2a26e7fac0aeb480eed3ee3e797": "rampilot-6e514bb",  # learned torque factor in curves
+    "f445acc2c210334458ef502ce51853896ae22f56": "rampilot-f445acc",  # gas and brake support added, switched off
+    "cce066c15afb5ed5ee65627c5dad19193e93e97b": "rampilot-cce066c",  # gas and brake fallback fixes
+    "c4ef0cc35949b1ecde5c5864a71bb6c1a31a00ca": "rampilot-c4ef0cc",  # learned torque factor taken out
+    "ca3016336f136a90e83877ad98d05a9bdc9e25bd": "rampilot-ca30163",  # more torque in real bends only
+    "99fe323466b06f057089cbb824cd960d3d70c247": "rampilot-99fe323",  # steering gives way to the driver's hands
+    "48cb508a02174a7126f74e0874f848ccfd8853c7": "rampilot-48cb508",  # softer push back on small errors, lane-change push limit
+}
+
+def source_problem(commit, drive_commit):
+    """What is wrong with the commit in a segment's header, as a fixed token, or None when it can be used.
+
+    drive_commit is the commit of the drive's earlier headers (None at the first one).
+    """
+    if type(commit) is not str or commit not in KNOWN_BUILDS:
+        return "recorded-source-not-verified"
+    if drive_commit is not None and commit != drive_commit:
+        return "mixed-recorded-source"
+    return None
+
+def commit_or_none(value):
+    """A full commit hash as it is; anything else a broken header may hold must not reach a report or the console."""
+    return value if type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value) else None
 
 def get(o, *names):
     for name in names:
@@ -32,12 +66,15 @@ def percentile(values, frac):
         return round(values[lower], 4)
     return round(values[lower] * (upper - i) + values[upper] * (i - lower), 4)
 
+# Longer than any pause between two messages of one recording, shorter than one missing segment (60 s).
+HOLE_SECONDS = 5.0
+
 class RouteMetrics:
-    def __init__(self):
+    def __init__(self, starts_mid_drive=False):
         self.counts = Counter()
         self.events = Counter()
         self.event_episodes = Counter()
-        self.last_event = {}
+        self.last_onroad_events = set()
         self.long = Counter()
         self.lat = Counter()
         self.car_params = {}
@@ -46,6 +83,9 @@ class RouteMetrics:
         self.last_car = None
         self.last_accel = None
         self.active_lane = None
+        # False until a state other than "starting" is seen: a lane change under way there has an unknown start.
+        self.lane_start_visible = not starts_mid_drive
+        self.hole_seconds = 0.0
         self.lanes = []
         self.headway = []
         self.jerk = []
@@ -59,6 +99,10 @@ class RouteMetrics:
             return
         if self.last is not None and t < self.last - 0.5:
             raise ValueError("non-monotonic route: inspect route ordering/schema")
+        if self.last is not None and t - self.last > HOLE_SECONDS:
+            self.hole_seconds += t - self.last
+            self.active_lane = None
+            self.lane_start_visible = False
         self.first = t if self.first is None else min(self.first, t)
         self.last = t if self.last is None else max(self.last, t)
         self.counts[kind] += 1
@@ -108,29 +152,35 @@ class RouteMetrics:
             state = str(get(data, "meta", "laneChangeState"))
             direction = str(get(data, "meta", "laneChangeDirection"))
             if state == "laneChangeStarting":
-                if self.active_lane is None:
+                if self.active_lane is None and self.lane_start_visible:
                     self.active_lane = {"start": t, "direction": direction,
                                         "peakSteeringRate": 0.0, "steeringSamples": 0}
-            elif self.active_lane is not None:
-                duration = t - self.active_lane["start"]
-                if 0 < duration <= 30 and self.active_lane["steeringSamples"]:
-                    self.lanes.append({"duration": duration,
-                                       "direction": self.active_lane["direction"],
-                                       "peakSteeringRate": self.active_lane["peakSteeringRate"]})
-                self.active_lane = None
+            else:
+                self.lane_start_visible = True
+                if self.active_lane is not None:
+                    duration = t - self.active_lane["start"]
+                    if 0 < duration <= 30 and self.active_lane["steeringSamples"]:
+                        self.lanes.append({"duration": duration,
+                                           "direction": self.active_lane["direction"],
+                                           "peakSteeringRate": self.active_lane["peakSteeringRate"]})
+                    self.active_lane = None
         elif kind == "onroadEvents":
             events = get(data, "onroadEvents") or data
             if isinstance(events, (str, bytes)):
                 events = [events]
+            observed = set()
             for e in events:
                 name = str(e if isinstance(e, str) else get(e, "name"))
                 if name == "None":
                     continue
+                observed.add(name)
+            for name in observed:
                 self.events[name] += 1
-                prev = self.last_event.get(name)
-                if prev is None or t - prev > 1:
+                if name not in self.last_onroad_events:
                     self.event_episodes[name] += 1
-                self.last_event[name] = t
+            # A published empty event set is necessary to establish clearance.
+            # An approximately 1 Hz heartbeat is not a new alert episode.
+            self.last_onroad_events = observed
         elif kind == "controlsState":
             lateral = get(data, "lateralControlState")
             try:
@@ -149,6 +199,8 @@ class RouteMetrics:
         return {
             "schemaCommit": SCHEMA_COMMIT,
             "durationSeconds": round(self.last - self.first, 1) if self.first is not None else None,
+            "recordedSeconds": (round(self.last - self.first - self.hole_seconds, 1)
+                                if self.first is not None else None),
             "messageCounts": dict(self.counts),
             "coverage": {
                 "carStateSamples": self.counts["carState"],
@@ -191,11 +243,13 @@ class RouteMetrics:
                 "Counts of samples are not independent failure episodes",
                 "Drive routes, speed, weather and traffic must be matched before causal conclusions",
                 "A trend report is not controller-release evidence",
+                "Q-logs are sampled and do not resolve R-log lane timing, peak steering rates or actuator ownership",
+                "Alert episode counts are observed absent-to-present transitions; missing event messages leave continuity unverified",
             ],
         }
 
-def summarize_log_messages(messages):
-    acc = RouteMetrics()
+def summarize_log_messages(messages, starts_mid_drive=False):
+    acc = RouteMetrics(starts_mid_drive)
     for msg in messages:
         kind = str(msg.which())
         data = getattr(msg, kind)
@@ -208,19 +262,18 @@ def compare(current, previous):
     if not previous:
         return {"baselineAvailable": False, "metrics": {}}
     specs = [
-        ("laneChange", "medianStartingSeconds", 2),
-        ("laneChange", "p90PeakSteeringRateDegPerSecond", 2),
-        ("leadHeadway", "medianSeconds", 20),
-        ("comfort", "p90AbsJerkMps3", 100),
-        ("steering", "steerSaturatedEventEpisodes", 1),
+        ("laneChange", "medianStartingSeconds"),
+        ("laneChange", "p90PeakSteeringRateDegPerSecond"),
+        ("leadHeadway", "medianSeconds"),
+        ("comfort", "p90AbsJerkMps3"),
+        ("steering", "steerSaturatedEventEpisodes"),
     ]
     result = {}
-    for section, name, max_rel_change in specs:
+    for section, name in specs:
         a, b = current.get(section, {}).get(name), previous.get(section, {}).get(name)
         if number(a) and number(b):
             result[f"{section}.{name}"] = {
                 "previous": b, "current": a, "delta": round(a - b, 4),
-                "largeDifference": bool(b and abs((a-b)/b) > max_rel_change),
             }
     return {"baselineAvailable": True, "metrics": result,
             "interpretation": "Observational route-to-route comparison; do not infer improvement without matched conditions and validation."}
