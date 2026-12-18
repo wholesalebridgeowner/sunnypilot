@@ -15,7 +15,7 @@ from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
-from openpilot.selfdrive.controls.lib import rampilot_bend_strength, rampilot_handoff  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_bend_strength, rampilot_handoff, rampilot_lc_ceiling, rampilot_soft_pushback  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -75,6 +75,10 @@ class Controls(ControlsExt, ModelStateBase):
                          if rampilot_bend_strength.applies(self.CP) else None
     # RamPilot: steering gives way to the driver's hands and comes back gently (selfdrive/controls/lib/rampilot_handoff.py)
     self.handoff = rampilot_handoff.Handoff() if rampilot_handoff.applies(self.CP) else None
+    # RamPilot: half push back on small lane-centring errors (selfdrive/controls/lib/rampilot_soft_pushback.py)
+    self.LaC.rampilot_soft = rampilot_soft_pushback.applies(self.CP)
+    # RamPilot: lane changes push toward the new lane by at most 0.5 m/s^2 past the road (rampilot_lc_ceiling.py)
+    self.lc_ceiling = rampilot_lc_ceiling.LaneChangeCeiling() if rampilot_lc_ceiling.applies(self.CP) else None
 
   def update(self):
     self.sm.update(15)
@@ -156,8 +160,13 @@ class Controls(ControlsExt, ModelStateBase):
     if CC.latActive:
       new_desired_curvature = self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature, new_desired_curvature,
                                                       direction=lc_side, finishing=lc_finishing)
+      if self.lc_ceiling is not None:
+        road = rampilot_lc_ceiling.road_curvatures(model_v2.laneLines, model_v2.laneLineProbs)
+        new_desired_curvature = self.lc_ceiling.update(in_lane_change, CS.vEgo, lc_side, new_desired_curvature, road)
     else:
       self.lc_smoother.pause(in_lane_change, lc_side)
+      if self.lc_ceiling is not None:
+        self.lc_ceiling.pause(in_lane_change)
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
     actuators.curvature = self.desired_curvature

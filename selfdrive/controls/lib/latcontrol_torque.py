@@ -5,6 +5,7 @@ from cereal import log
 from opendbc.car.lateral import FRICTION_THRESHOLD, get_friction
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
+from openpilot.selfdrive.controls.lib.rampilot_soft_pushback import p_scale as rampilot_p_scale
 from openpilot.common.pid import PIDController
 
 from openpilot.sunnypilot.selfdrive.controls.lib.latcontrol_torque_ext import LatControlTorqueExt
@@ -36,6 +37,7 @@ class LatControlTorque(LatControl):
     self.steering_angle_deadzone_deg = self.torque_params.steeringAngleDeadzoneDeg
     self.rampilot_bend_ff = 0.0  # RamPilot: extra for real bends, set by controlsd (rampilot_bend_strength.py); 0 = stock
     self.rampilot_yielding = False  # RamPilot: torque held back for the driver's hands (rampilot_handoff.py); False = stock
+    self.rampilot_soft = False  # RamPilot: half push back on small errors, set by controlsd (rampilot_soft_pushback.py); False = stock
 
     self.extension = LatControlTorqueExt(self, CP, CP_SP, CI)
 
@@ -81,6 +83,13 @@ class LatControlTorque(LatControl):
                                       feedforward=ff,
                                       speed=CS.vEgo,
                                       freeze_integrator=freeze_integrator)
+      if self.rampilot_soft and not self.extension._nnlc_enabled:
+        # RamPilot: only the proportional part, and only for small errors; integrator, feed-forward and limits as stock
+        p_share = rampilot_p_scale(desired_lateral_accel - actual_lateral_accel, CS.vEgo)
+        if p_share < 1.0:
+          self.pid.p *= p_share
+          self.pid.control = float(np.clip(self.pid.p + self.pid.i + self.pid.d + self.pid.f, self.pid.neg_limit, self.pid.pos_limit))
+          output_lataccel = self.pid.control
       output_torque = self.torque_from_lateral_accel(output_lataccel, self.torque_params)
 
       # Lateral acceleration torque controller extension updates
