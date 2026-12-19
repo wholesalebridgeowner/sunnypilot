@@ -26,6 +26,7 @@ KNOWN_BUILDS = {
     "ca3016336f136a90e83877ad98d05a9bdc9e25bd": "rampilot-ca30163",  # more torque in real bends only
     "99fe323466b06f057089cbb824cd960d3d70c247": "rampilot-99fe323",  # steering gives way to the driver's hands
     "48cb508a02174a7126f74e0874f848ccfd8853c7": "rampilot-48cb508",  # softer push back on small errors, lane-change push limit
+    "4fd26a0d210e934acc6f29d5cec4543aa30a8b2c": "rampilot-4fd26a0",  # quick part of the turn from the motion sensor, push back matched to the truck
 }
 
 def source_problem(commit, drive_commit):
