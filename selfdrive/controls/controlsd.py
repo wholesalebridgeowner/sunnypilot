@@ -16,6 +16,7 @@ from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
 from openpilot.selfdrive.controls.lib import rampilot_bend_strength, rampilot_handoff, rampilot_lc_ceiling, rampilot_soft_pushback  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_pose_feedback  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -79,6 +80,9 @@ class Controls(ControlsExt, ModelStateBase):
     self.LaC.rampilot_soft = rampilot_soft_pushback.applies(self.CP)
     # RamPilot: lane changes push toward the new lane by at most 0.5 m/s^2 past the road (rampilot_lc_ceiling.py)
     self.lc_ceiling = rampilot_lc_ceiling.LaneChangeCeiling() if rampilot_lc_ceiling.applies(self.CP) else None
+    # RamPilot: the quick part of the truck's turn from the motion sensor, push back matched to the truck (rampilot_pose_feedback.py)
+    self.pose_feedback = rampilot_pose_feedback.PoseFeedback() if rampilot_pose_feedback.applies(self.CP) else None
+    self.pose_age = math.inf  # s since the last livePose
 
   def update(self):
     self.sm.update(15)
@@ -87,6 +91,9 @@ class Controls(ControlsExt, ModelStateBase):
     if self.sm.updated["livePose"]:
       device_pose = Pose.from_live_pose(self.sm['livePose'])
       self.calibrated_pose = self.pose_calibrator.build_calibrated_pose(device_pose)
+      self.pose_age = 0.0
+    else:
+      self.pose_age += rampilot_pose_feedback.DT
 
   def state_control(self):
     CS = self.sm['carState']
@@ -175,6 +182,15 @@ class Controls(ControlsExt, ModelStateBase):
       learned = self.sm['liveTorqueParameters'].latAccelFactorFiltered if self.sm.all_checks(['liveTorqueParameters']) else None
       self.LaC.rampilot_bend_ff = self.bend_strength.update(CC.latActive and not nnlc, CS.vEgo, self.desired_curvature * CS.vEgo ** 2,
                                                             lp.roll * ACCELERATION_DUE_TO_GRAVITY, learned, in_lane_change)
+    if self.pose_feedback is not None:
+      pose_on = CC.latActive and not self.LaC.extension._nnlc_enabled
+      live_pose = self.sm['livePose']
+      pose_ok = self.calibrated_pose is not None and rampilot_pose_feedback.pose_usable(
+        self.pose_age, self.sm.all_checks(['livePose']), live_pose.inputsOK, live_pose.sensorsOK, live_pose.posenetOK,
+        live_pose.angularVelocityDevice.valid, self.pose_calibrator.calib_valid)
+      yaw_rate = self.calibrated_pose.angular_velocity.yaw if self.calibrated_pose is not None else math.nan
+      self.LaC.rampilot_curvature_shift = self.pose_feedback.update(pose_on, CS.vEgo, self.curvature, yaw_rate, pose_ok, in_lane_change)
+      self.LaC.rampilot_push_share = rampilot_pose_feedback.push_share(CS.vEgo) if pose_on else 1.0
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_safety, self.desired_curvature,
                                                        self.calibrated_pose, curvature_limited)  # TODO what if not available

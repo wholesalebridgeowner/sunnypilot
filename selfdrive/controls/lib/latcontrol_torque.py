@@ -38,6 +38,8 @@ class LatControlTorque(LatControl):
     self.rampilot_bend_ff = 0.0  # RamPilot: extra for real bends, set by controlsd (rampilot_bend_strength.py); 0 = stock
     self.rampilot_yielding = False  # RamPilot: torque held back for the driver's hands (rampilot_handoff.py); False = stock
     self.rampilot_soft = False  # RamPilot: half push back on small errors, set by controlsd (rampilot_soft_pushback.py); False = stock
+    self.rampilot_curvature_shift = 0.0  # RamPilot: quick part of the turn from the motion sensor (rampilot_pose_feedback.py); 0 = stock
+    self.rampilot_push_share = 1.0  # RamPilot: push back matched to the truck (rampilot_pose_feedback.py); 1 = stock
 
     self.extension = LatControlTorqueExt(self, CP, CP_SP, CI)
 
@@ -58,6 +60,9 @@ class LatControlTorque(LatControl):
       pid_log.active = False
     else:
       actual_curvature = -VM.calc_curvature(math.radians(CS.steeringAngleDeg - params.angleOffsetDeg), CS.vEgo, params.roll)
+      # RamPilot: the turn the controller works from; the wheel reading, with its quick part from the motion sensor when set
+      rampilot_on = not self.extension._nnlc_enabled
+      measured_curvature = actual_curvature + self.rampilot_curvature_shift if rampilot_on and self.rampilot_curvature_shift else actual_curvature
       roll_compensation = params.roll * ACCELERATION_DUE_TO_GRAVITY
       curvature_deadzone = abs(VM.calc_curvature(math.radians(self.steering_angle_deadzone_deg), CS.vEgo, 0.0))
       desired_lateral_accel = desired_curvature * CS.vEgo ** 2
@@ -65,27 +70,29 @@ class LatControlTorque(LatControl):
       # desired rate is the desired rate of change in the setpoint, not the absolute desired curvature
       # desired_lateral_jerk = desired_curvature_rate * CS.vEgo ** 2
       actual_lateral_accel = actual_curvature * CS.vEgo ** 2
+      measured_lateral_accel = measured_curvature * CS.vEgo ** 2
       lateral_accel_deadzone = curvature_deadzone * CS.vEgo ** 2
 
       low_speed_factor = np.interp(CS.vEgo, LOW_SPEED_X, LOW_SPEED_Y)**2
       setpoint = desired_lateral_accel + low_speed_factor * desired_curvature
-      measurement = actual_lateral_accel + low_speed_factor * actual_curvature
+      measurement = measured_lateral_accel + low_speed_factor * measured_curvature
       gravity_adjusted_lateral_accel = desired_lateral_accel - roll_compensation
 
       # do error correction in lateral acceleration space, convert at end to handle non-linear torque responses correctly
       pid_log.error = float(setpoint - measurement)
       ff = gravity_adjusted_lateral_accel
-      ff += get_friction(desired_lateral_accel - actual_lateral_accel, lateral_accel_deadzone, FRICTION_THRESHOLD, self.torque_params)
+      ff += get_friction(desired_lateral_accel - measured_lateral_accel, lateral_accel_deadzone, FRICTION_THRESHOLD, self.torque_params)
       ff += self.rampilot_bend_ff
 
       freeze_integrator = steer_limited_by_safety or CS.steeringPressed or CS.vEgo < 5 or self.rampilot_yielding
-      output_lataccel = self.pid.update(pid_log.error,
+      pid_error = pid_log.error * self.rampilot_push_share if rampilot_on and self.rampilot_push_share != 1.0 else pid_log.error
+      output_lataccel = self.pid.update(pid_error,
                                       feedforward=ff,
                                       speed=CS.vEgo,
                                       freeze_integrator=freeze_integrator)
       if self.rampilot_soft and not self.extension._nnlc_enabled:
         # RamPilot: only the proportional part, and only for small errors; integrator, feed-forward and limits as stock
-        p_share = rampilot_p_scale(desired_lateral_accel - actual_lateral_accel, CS.vEgo)
+        p_share = rampilot_p_scale(desired_lateral_accel - measured_lateral_accel, CS.vEgo)
         if p_share < 1.0:
           self.pid.p *= p_share
           self.pid.control = float(np.clip(self.pid.p + self.pid.i + self.pid.d + self.pid.f, self.pid.neg_limit, self.pid.pos_limit))
