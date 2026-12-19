@@ -191,7 +191,6 @@ class Controls(ControlsExt, ModelStateBase):
         live_pose.angularVelocityDevice.valid, self.pose_calibrator.calib_valid)
       yaw_rate = self.calibrated_pose.angular_velocity.yaw if self.calibrated_pose is not None else math.nan
       self.LaC.rampilot_curvature_shift = self.pose_feedback.update(pose_on, CS.vEgo, self.curvature, yaw_rate, pose_ok, in_lane_change)
-      self.LaC.rampilot_push_share = self.pose_feedback.share
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_safety, self.desired_curvature,
                                                        self.calibrated_pose, curvature_limited)  # TODO what if not available
