@@ -91,9 +91,10 @@ class Controls(ControlsExt, ModelStateBase):
     if self.sm.updated["livePose"]:
       device_pose = Pose.from_live_pose(self.sm['livePose'])
       self.calibrated_pose = self.pose_calibrator.build_calibrated_pose(device_pose)
-    if self.pose_feedback is not None:  # RamPilot: livePose's age from the messages' own monotonic times, not a cycle count
+    if self.pose_feedback is not None:  # RamPilot: livePose's age by the messages' monotonic times and by when it arrived
       now_ns = max(self.sm.logMonoTime['selfdriveState'], self.sm.logMonoTime['carState'])
-      self.pose_age = rampilot_pose_feedback.age_s(now_ns, self.sm.logMonoTime['livePose'])
+      self.pose_age = max(rampilot_pose_feedback.age_s(now_ns, self.sm.logMonoTime['livePose']),
+                          rampilot_pose_feedback.received_age_s(time.monotonic(), self.sm.recv_time['livePose']))
 
   def state_control(self):
     CS = self.sm['carState']
