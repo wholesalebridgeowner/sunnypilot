@@ -8,8 +8,9 @@ The controller's strength is fixed, so each correction lands harder, and the ste
 and corrects back, every 1.4-4 s. On the same roads the simulated quick back-and-forth is 3.81 with the Dec 7 steering on
 the new truck against 2.90 on the Dec 7 truck; 48cb508 (soft push-back) brings it to 3.27.
 
-What it does, from BLEND_V[1] (about 45 mph) to FADE_V[0] (about 62 mph); 48cb508 below BLEND_V[0] (about 40 mph) and
-from FADE_V[1] (about 66 mph), in a straight line between:
+What it does, from BLEND_V[1] (about 45 mph) to FADE_V[0] (about 62 mph); 48cb508's settings below BLEND_V[0] (about
+40 mph) and from FADE_V[1] (about 66 mph), in a straight line between. Every hand-over is a walk, not a switch, and the
+integral carries on from its value, so the first moments after one are not 48cb508's to the bit:
   - the controller measures MOTION_MAX (0.6) of the truck's quick turn (quicker than SLOW_TAU, 3 s) from the motion
     sensor (livePose yaw rate / speed), the rest from the wheel reading. Steady bends, banking and the angle offset are
     set by the wheel reading exactly as before; only part of the quick turn comes from the sensor, which has no play.
@@ -18,10 +19,11 @@ from FADE_V[1] (about 66 mph), in a straight line between:
     brought the 45-62 mph back-and-forth down to Dec 7's level, gained nothing at 62-70 and made 75-86 worse; in the
     replays the softer push raised the slow 7-20 s wander and let the truck run closer to a line below 62 mph, and all of
     the quick turn from the sensor raised the faster-than-1.4 s jiggle more than 10 % in most windows (0.6: a few).
-  - during a lane change the sensor's part walks out over LC_TAU and back after; whenever livePose is late (older than
-    STALE_S by the messages' monotonic times, or since it last arrived on controlsd's own clock), stamped ahead of
-    controlsd's inputs, says its inputs, sensors, vision or yaw are not good, or the camera is not calibrated, it drops
-    out at once (the wheel reading only) and walks back in over LC_TAU when good again. Changes in speed walk the same
+  - during a lane change the sensor's part walks out at 1/LC_TAU per second (0.3 s from 0.6) and back after; whenever
+    livePose is late (older than STALE_S against controlsd's other inputs, against this device's own monotonic clock,
+    which locationd stamps it with, or since it last arrived), stamped ahead of either, says its inputs, sensors, vision
+    or yaw are not good, or the camera is not calibrated, it drops out at once (the wheel reading only) and walks back
+    in at the same rate when good again. A replay of an old drive on another clock never uses it. Changes in speed walk the same
     straight line, never faster than LC_TAU end to end. The integral carries on from its value, as it does through
     every other change.
   - the two readings may differ by at most MAX_SHIFT (0.5 m/s^2); on the recorded drives they differ by more 0.02-0.11 %
@@ -34,8 +36,10 @@ Evidence (closed loop on the truck model, livePose timing; private reports ram-a
 drive-2026-12-17-manual/GAP-TO-DEC7-2026-12-19.md and V2-2026-12-19.md). The simulation reproduces Dec 7 (quick
 back-and-forth 2.66 against 2.64 recorded). Quick 1.4-4 s / faster than 1.4 s / side pushes of 0.3 m/s^2 or more a minute,
 48cb508 -> this, 20 s windows scored from 10 s (replay scripts repo_pf15.py on this file, lcship3c.py):
-  - 45-62 mph: 3.92 / 1.49 / 9.4 -> 3.10 / 1.51 / 4.9 (slow wander 3.52 -> 3.52; lane-line margin within what a 3 %
-    gain change gives, on average +0.15 cm);
+  - 45-62 mph: 3.92 / 1.49 / 9.4 -> 3.10 / 1.51 / 4.9 (slow wander 3.52 -> 3.52). Closest approach to a line, window by
+    window against 48cb508 on two fits of the truck: 4-5 of 34 windows closer by more than 3 cm (worst 9.9 cm), 7-8
+    further by more than 3 cm; the six closest approaches overall 96-111 cm center to line against 97-112 (repo_pf19.py).
+    A shorter SLOW_TAU, less sensor or a smoothed sensor did not remove those losses (repo_pf16.py, repo_pf18.py);
   - 62-75 and 75-86 mph: 48cb508 (4.39 / 2.17 / 7.8 -> 4.38 / 2.18 / 7.8 at 62-75 from the fade's tail);
   - highway lane changes (16 above 60 mph): push in 0.73-0.74 and back 0.41-0.44 as 48cb508, jerk 1.63-1.74 ->
     1.60-1.65.

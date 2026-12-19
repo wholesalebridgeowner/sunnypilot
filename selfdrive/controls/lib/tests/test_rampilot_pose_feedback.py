@@ -415,8 +415,8 @@ class TestRunsInControlsd:
     c = _controls(monkeypatch)
     import openpilot.selfdrive.controls.controlsd as cd
     c.sm.update = lambda *a: None
-    monkeypatch.setattr(cd.time, "monotonic", lambda: 50.0)
-    c.sm.recv_time = {"livePose": 49.99}
+    monkeypatch.setattr(cd.time, "monotonic", lambda: 10.0)
+    c.sm.recv_time = {"livePose": 9.99}
     c.sm.logMonoTime = {"selfdriveState": 10_000_000_000, "carState": 9_990_000_000, "livePose": 9_700_000_000}
     c.update()
     assert c.pose_age == pytest.approx(0.3)
@@ -432,14 +432,36 @@ class TestRunsInControlsd:
     c = _controls(monkeypatch)
     c.sm.update = lambda *a: None
     c.sm.logMonoTime = {"selfdriveState": 10_000_000_000, "carState": 10_000_000_000, "livePose": 9_990_000_000}
-    c.sm.recv_time = {"livePose": 49.0}
-    monkeypatch.setattr(cd.time, "monotonic", lambda: 50.0)           # the stamps look fresh, but it last arrived 1 s ago
+    c.sm.recv_time = {"livePose": 9.0}
+    monkeypatch.setattr(cd.time, "monotonic", lambda: 10.0)           # the stamps look fresh, but it last arrived 1 s ago
     c.update()
     assert c.pose_age == pytest.approx(1.0)
     c.sm.logMonoTime["livePose"] = 11_000_000_000                     # stamped 1 s ahead of the other inputs
-    c.sm.recv_time["livePose"] = 50.0
+    c.sm.recv_time["livePose"] = 10.0
     c.update()
     assert c.pose_age == math.inf
+
+  def test_update_catches_a_backlog_that_arrives_all_at_once(self, monkeypatch):
+    import openpilot.selfdrive.controls.controlsd as cd
+    c = _controls(monkeypatch)
+    c.sm.update = lambda *a: None
+    c.sm.logMonoTime = {"selfdriveState": 9_000_000_000, "carState": 9_000_000_000, "livePose": 9_000_000_000}
+    c.sm.recv_time = {"livePose": 10.0}                                 # every message 1 s old, all just received
+    monkeypatch.setattr(cd.time, "monotonic", lambda: 10.0)
+    c.update()
+    assert c.pose_age == pytest.approx(1.0)
+    assert not rpf.pose_usable(c.pose_age, True, True, True, True, True, True)
+
+  @pytest.mark.parametrize("mono", [5.0, 1000.0])
+  def test_update_off_when_this_clock_disagrees_with_the_stamps(self, monkeypatch, mono):
+    import openpilot.selfdrive.controls.controlsd as cd                # e.g. a replay of an old drive: never used
+    c = _controls(monkeypatch)
+    c.sm.update = lambda *a: None
+    c.sm.logMonoTime = {"selfdriveState": 10_000_000_000, "carState": 10_000_000_000, "livePose": 9_990_000_000}
+    c.sm.recv_time = {"livePose": mono}
+    monkeypatch.setattr(cd.time, "monotonic", lambda: mono)
+    c.update()
+    assert c.pose_age > rpf.STALE_S
 
   def test_stock_share_at_city_speed(self, monkeypatch):
     c = _controls(monkeypatch)
@@ -493,7 +515,9 @@ class TestWiring:
     body = self.src.split("  def update(self):")[1].split("  def state_control(self):")[0]
     assert "now_ns = max(self.sm.logMonoTime['selfdriveState'], self.sm.logMonoTime['carState'])" in body
     assert "self.pose_age = max(rampilot_pose_feedback.age_s(now_ns, self.sm.logMonoTime['livePose'])," in body
-    assert "rampilot_pose_feedback.received_age_s(time.monotonic(), self.sm.recv_time['livePose']))" in body
+    assert "mono = time.monotonic()" in body
+    assert "rampilot_pose_feedback.age_s(int(mono * 1e9), self.sm.logMonoTime['livePose'])," in body
+    assert "rampilot_pose_feedback.received_age_s(mono, self.sm.recv_time['livePose']))" in body
     assert "self.pose_age += " not in self.src and "self.pose_age = 0.0" not in self.src
 
   def test_set_right_before_the_controller_runs(self):
