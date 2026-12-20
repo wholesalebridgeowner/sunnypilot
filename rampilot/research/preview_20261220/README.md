@@ -13,8 +13,20 @@ From this directory with Python 3 and NumPy installed, run `python -m unittest -
 - [Preview test](controller/preview.txt). A reversed historical GPS trace described the sequence of bends, but it was a different carriageway and missed much of the sharpest peak. The 0.938 correlation is for one selected section, not a measure of lane accuracy or general performance.
 - [Four-change study](experiments/README.md), [physics assumptions](experiments/Twin.md), [MPC](experiments/MPC.md), [closed-loop analysis](experiments/Closed_Loop.md) and [earlier studies](earlier/). Treat prior analyses as historical evidence. Several favorable results disappeared with feedback or longer delay.
 
-## Data boundaries
+## Reproduce the recorded tests
 
-The public tree includes code, results, verification logs, review diff and a manifest. The owner's separate Ram_Replay_Private.zip contains derived arrays, local figures and a copy of the code. No raw logs, video, absolute coordinates, keys or device access are needed here. For the historical reproductions use the private package in a separate local directory. Do not commit those inputs. Without the package, run the synthetic tests and implement the adapters against synthetic inputs. Label any unrun recorded-data checks.
+The 25 derived data files and six plots are included in this branch. No separate download, device connection or credentials are required. The data include motion, commands, relative GPS geometry and timings. Raw device logs, video and absolute coordinates are outside this replay package. The December 20 data are still reduced-rate.
 
-The historical scripts depend on their working directory. Read the README in the relevant subfolder and use Python with NumPy, SciPy and Matplotlib. The source snapshots under controller/src are for comparison, not import into vehicle processes. controller/compare.py checks the two controller Git blob hashes. Public test collection excludes recorded-data scripts.
+From this directory with NumPy, SciPy and Matplotlib installed, verify the manifest before regenerating results.
+
+```sh
+sha256sum --check --quiet SHA256SUMS
+export OPENBLAS_NUM_THREADS=1
+python -m unittest test_shadow_preview
+(cd experiments && python -m unittest test_mpc validate_twin test_replay verify_closed)
+(cd controller && python validate.py && python preview.py && python candidate.py)
+```
+
+See the [road preview](controller/Ram_Preview.png), [reported bends](experiments/Ram_Bends.png), [twin](experiments/Ram_Twin.png), [MPC](experiments/Ram_MPC.png), [timing](experiments/Steering_Timing.png) and [closed-loop](experiments/Closed_Loop.png) plots.
+
+The historical scripts depend on their working directory. Read the README in the relevant subfolder and use Python with NumPy, SciPy and Matplotlib. The source snapshots under controller/src are for comparison, not import into vehicle processes. controller/compare.py checks the two controller Git blob hashes. Default test collection excludes recorded-data scripts.
