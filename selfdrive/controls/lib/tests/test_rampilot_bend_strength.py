@@ -262,6 +262,8 @@ def _controls(monkeypatch, name="RAM_1500_5TH_GEN"):
       self.updated = dict.fromkeys(services, False)
       self.seen = dict.fromkeys(services, True)
       self.good = dict.fromkeys(services, True)
+      self.logMonoTime = dict.fromkeys(services, 0)   # no livePose stamps unless a test sets them
+      self.recv_time = dict.fromkeys(services, 0.0)
     def __getitem__(self, s): return self.data[s]
     def all_checks(self, services): return all(self.good[s] for s in services)
 

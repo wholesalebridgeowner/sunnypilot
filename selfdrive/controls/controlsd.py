@@ -192,7 +192,8 @@ class Controls(ControlsExt, ModelStateBase):
         self.pose_age, self.sm.all_checks(['livePose']), live_pose.inputsOK, live_pose.sensorsOK, live_pose.posenetOK,
         live_pose.angularVelocityDevice.valid, self.pose_calibrator.calib_valid)
       yaw_rate = self.calibrated_pose.angular_velocity.yaw if self.calibrated_pose is not None else math.nan
-      self.LaC.rampilot_curvature_shift = self.pose_feedback.update(pose_on, CS.vEgo, self.curvature, yaw_rate, pose_ok, in_lane_change)
+      self.LaC.rampilot_curvature_shift = self.pose_feedback.update(pose_on, CS.vEgo, self.curvature, yaw_rate, pose_ok, in_lane_change,
+                                                                    self.sm.logMonoTime['livePose'])
       self.LaC.rampilot_push_share = self.pose_feedback.push_share if pose_on else 1.0  # moves with the sensor's share
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_safety, self.desired_curvature,

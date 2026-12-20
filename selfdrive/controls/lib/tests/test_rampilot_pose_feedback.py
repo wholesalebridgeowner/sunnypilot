@@ -29,6 +29,7 @@ class TestSettings:
     from openpilot.selfdrive.controls.lib import rampilot_soft_pushback as rsp
     assert rpf.BLEND_V == rsp.BLEND_V == (18.0, 20.0)
     assert (rpf.SLOW_TAU, rpf.LC_TAU, rpf.MAX_SHIFT, rpf.STALE_S, rpf.DT, rpf.REENTRY_S) == (3.0, 0.5, 0.5, 0.2, 0.01, 1.0)
+    assert (rpf.REENTRY_SAMPLES, rpf.HELD_TAU) == (5, 0.1)
     assert rpf.FADE_V == (31.3, 34.9) and rpf.MOTION_MAX == 1.0 and rpf.AHEAD_S == 0.02 and rpf.PUSH_SHARE == 0.78
 
   @pytest.mark.parametrize("gone", ["OFF_BELOW", "PUSH_V", "speed_shares", "push_share"])
@@ -169,10 +170,27 @@ class TestRule:
     for k in range(1, int(round(rpf.LC_TAU / TICK)) + 1):
       change = _run(pf, TICK, yaw=0.3 / HWY, **bad) if "yaw" not in bad else _run(pf, TICK, **bad)
       assert pf.bias is None
-      assert change == pytest.approx(pf.weight * held)                # nothing new from the sensor
-      assert abs(change - last) <= abs(held) * TICK / rpf.LC_TAU + 1e-15
+      fade = max(1.0 - k * TICK / rpf.HELD_TAU, 0.0)
+      assert change == pytest.approx(pf.weight * held * fade, abs=1e-15)   # nothing new from the sensor
+      assert abs(change - last) <= abs(held) * (TICK / rpf.HELD_TAU + TICK / rpf.LC_TAU) + 1e-15
+      if k * TICK >= rpf.HELD_TAU - 1e-9:
+        assert change == 0.0 and pf.shift == 0.0                      # the wheel reading after HELD_TAU
       last = change
-    assert change == 0.0 and pf.shift == 0.0 and pf.weight == 0.0    # the wheel reading within LC_TAU
+    assert pf.weight == 0.0 and pf.push_share == 1.0                  # share and push out within LC_TAU
+
+  def test_a_stale_part_never_works_against_a_reversed_wheel_reading_for_long(self):
+    pf = PoseFeedback()
+    _run(pf, 5.0)
+    _run(pf, 0.3, yaw=3.0 / HWY)                                      # held at the cap, +0.5 m/s^2
+    assert pf.shift == pytest.approx(rpf.MAX_SHIFT, rel=1e-6)
+    wheel = -0.2                                                      # the truck reverses as livePose goes bad
+    for k in range(1, 30):
+      pf.update(True, HWY, wheel / HWY ** 2, 3.0 / HWY, False, False)
+      seen = wheel + pf.shift                                         # what the controller works from
+      if k * TICK >= 0.06 - 1e-9:
+        assert seen < 0.0                                             # the wheel reading's direction by 60 ms
+      if k * TICK >= rpf.HELD_TAU - 1e-9:
+        assert pf.shift == 0.0
 
   @pytest.mark.parametrize("bad", [dict(ok=False), dict(yaw=float("nan"))])
   def test_bad_motion_sensor_walks_out_and_back_in(self, bad):
@@ -359,7 +377,7 @@ class TestFlickeringPose:
     rows = _pattern(pf, 10.0, bad, good)
     settle = int(round(rpf.LC_TAU / TICK))
     for (_, c0, _, s0), (_, c1, _, s1) in zip(rows, rows[1:settle + 1]):   # walking out: no steps
-      assert abs(c1 - c0) <= rpf.MAX_SHIFT / 28.0 ** 2 * TICK / rpf.LC_TAU + 1e-15
+      assert abs(c1 - c0) <= rpf.MAX_SHIFT / 28.0 ** 2 * (TICK / rpf.HELD_TAU + TICK / rpf.LC_TAU) + 1e-15
       assert abs(s1 - s0) <= (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU + 1e-12
     for g, change, w, share in rows[settle:]:
       assert w == 0.0 and share == 1.0 and change == 0.0              # wheel reading and 48cb508's push, every tick
@@ -392,7 +410,7 @@ class TestFlickeringPose:
       v = 28.0 + 4.0 * math.sin(k / 3000)
       change = pf.update(True, v, 0.0, 0.01 * math.sin(k / 37), good, lc)
       if (good_run + 1 if good else 0) < rpf.REENTRY_S / TICK:        # waiting after a fault: only the held part, fading
-        assert abs(change - last) <= rpf.MAX_SHIFT / v ** 2 * TICK / rpf.LC_TAU * 1.01 + 1e-12
+        assert abs(change - last) <= rpf.MAX_SHIFT / v ** 2 * (TICK / rpf.HELD_TAU + TICK / rpf.LC_TAU) * 1.01 + 1e-12
       last = change
       since_bad = 0 if not good else since_bad + 1
       good_run = good_run + 1 if good else 0
@@ -407,6 +425,68 @@ class TestFlickeringPose:
     _run(pf, 15.0)                                                    # the slow part settles again (SLOW_TAU)
     step = 0.2 / HWY ** 2
     assert _run(pf, 0.1, yaw=step * HWY) == pytest.approx(rpf.MOTION_MAX * step, rel=0.05)
+
+
+class TestStamps:
+  """Coming back after a fault by livePose's own send times too (Codex #91): a backlog run through quickly, or copies
+  of one message, must not count as 1 s of good data."""
+  @staticmethod
+  def _feed(pf, seconds, every_ns, start_ns, v=HWY, ok=True):
+    ns = start_ns
+    for k in range(int(round(seconds / TICK))):
+      if k % 5 == 0:
+        ns = ns + every_ns
+      pf.update(True, v, 0.0, 0.0, ok, False, ns)
+    return ns
+
+  def test_normal_20_hz_comes_back_after_1_s(self):
+    pf = PoseFeedback()
+    ns = self._feed(pf, rpf.REENTRY_S - TICK, 50_000_000, 1_000_000_000)
+    assert pf.weight == 0.0
+    self._feed(pf, rpf.LC_TAU + 0.06, 50_000_000, ns)
+    assert pf.weight == rpf.MOTION_MAX
+
+  def test_one_message_repeated_never_counts(self):
+    pf = PoseFeedback()
+    for _ in range(1000):
+      pf.update(True, HWY, 0.0, 0.0, True, False, 5_000_000_000)
+    assert pf.weight == 0.0 and pf.push_share == 1.0 and pf.samples == 1
+
+  def test_a_backlog_spanning_half_a_second_does_not_count_as_1_s(self):
+    pf = PoseFeedback()
+    ns = 1_000_000_000
+    for k in range(300):                                              # 3 s of cycles, but the stamps cover 0.5 s
+      if k % 5 == 0 and k < 100:
+        ns += 25_000_000
+      pf.update(True, HWY, 0.0, 0.0, True, False, ns)
+    assert pf.weight == 0.0
+
+  def test_fewer_than_five_messages_in_the_second_do_not_count(self):
+    pf = PoseFeedback()
+    stamps = [1_000_000_000 + i * 334_000_000 for i in range(5)]      # 4 messages span 1.0 s, the 5th 1.34 s
+    for k in range(200):
+      pf.update(True, HWY, 0.0, 0.0, True, False, stamps[min(k // 34, 3)])
+    assert pf.samples == 4 and pf.weight == 0.0
+    pf.update(True, HWY, 0.0, 0.0, True, False, stamps[4])
+    assert pf.samples == 5 and pf.weight > 0.0
+
+  @pytest.mark.parametrize("bad", [0, -5, None, "x"])
+  def test_a_missing_or_bad_stamp_is_a_fault(self, bad):
+    pf = PoseFeedback()
+    ns = self._feed(pf, 5.0, 50_000_000, 1_000_000_000)
+    assert pf.weight == rpf.MOTION_MAX
+    if bad is None:
+      return                                                          # None means no stamps given at all: cycles only
+    pf.update(True, HWY, 0.0, 0.0, True, False, bad)
+    assert pf.good_ticks == 0 and pf.samples == 0 and pf.weight < rpf.MOTION_MAX
+
+  def test_a_stamp_going_backwards_is_a_fault(self):
+    pf = PoseFeedback()
+    ns = self._feed(pf, 5.0, 50_000_000, 1_000_000_000)
+    pf.update(True, HWY, 0.0, 0.0, True, False, ns - 100_000_000)
+    assert pf.good_ticks == 0 and pf.weight < rpf.MOTION_MAX
+    self._feed(pf, rpf.REENTRY_S - 0.1, 50_000_000, ns)
+    assert pf.weight == 0.0
 
 
 def _car(name):
@@ -502,7 +582,39 @@ class TestController:
       ta0, _ = _step(a, VM, params, CS, HWY, 0.3, 0.1 + shift)
     ta1, _ = _step(a, VM, params, CS, HWY, 0.3, 0.1)
     assert abs(ta1 - ta0) > 0.05                                      # the same jump in the wheel reading: a step
-    assert abs(tb1 - tb0) < 0.005                                     # the sensor's part fades: none
+    assert abs(tb1 - tb0) < 0.015                                     # the sensor's part fades over HELD_TAU
+    last = tb1
+    for _ in range(20):                                               # and the rest of the way, never a step
+      b.rampilot_curvature_shift = pf.update(True, HWY, 0.1 / HWY ** 2, 0.3 / HWY, False, False)
+      b.rampilot_push_share = pf.push_share
+      tb, _ = _step(b, VM, params, CS, HWY, 0.3, 0.1)
+      assert abs(tb - last) < 0.015
+      last = tb
+    assert b.rampilot_curvature_shift == 0.0
+
+  def test_driver_takeover_during_the_fallback(self, pair):
+    a, b, VM, params, CS = pair
+    pf = PoseFeedback()
+    for _ in range(500):
+      b.rampilot_curvature_shift = pf.update(True, HWY, 0.0, 0.0, True, False)
+      b.rampilot_push_share = pf.push_share
+      _step(b, VM, params, CS, HWY, 0.0, 0.0)
+    for _ in range(30):                                               # a quick turn one way in the sensor: shift at the cap
+      b.rampilot_curvature_shift = pf.update(True, HWY, 0.0, 3.0 / HWY, True, False)
+      b.rampilot_push_share = pf.push_share
+      _step(b, VM, params, CS, HWY, 0.0, 0.0)
+    assert pf.shift > 0.4
+    CS.steeringPressed = True                                         # the driver turns the other way as livePose goes bad
+    for k in range(1, 60):
+      b.rampilot_curvature_shift = pf.update(True, HWY, -0.3 / HWY ** 2, 3.0 / HWY, False, False)
+      b.rampilot_push_share = pf.push_share
+      a.rampilot_push_share = pf.push_share                           # same push, no sensor part
+      tb, _ = _step(b, VM, params, CS, HWY, 0.0, -0.3)
+      ta, _ = _step(a, VM, params, CS, HWY, 0.0, -0.3)
+      if k * TICK >= rpf.HELD_TAU - 1e-9:
+        assert b.rampilot_curvature_shift == 0.0
+        assert math.copysign(1.0, tb) == math.copysign(1.0, ta)        # pushing the way the wheel reading says
+    CS.steeringPressed = False
 
   @pytest.mark.parametrize("cause", ["lane change", "bad pose", "interrupted lane change"])
   def test_push_walks_back_with_a_carried_integral_and_no_jump(self, pair, cause):
@@ -581,7 +693,10 @@ def _good_pose(c, yaw):
 def _hold(c, seconds, lat_accel=0.0, v=HWY, lc=None):
   from cereal import log
   cc = lac_log = None
-  for _ in range(int(seconds * 100)):
+  lm = c.sm.logMonoTime
+  for k in range(int(seconds * 100)):
+    if k % 5 == 0:                                                    # livePose arrives 20 times a second
+      lm["livePose"] = max(lm.get("livePose", 0), 1_000_000_000) + 50_000_000
     c.sm["carState"].vEgo = v
     c.sm["carState"].steeringAngleDeg = 0.0
     c.sm["modelV2"].action.desiredCurvature = lat_accel / v ** 2
@@ -733,6 +848,7 @@ class TestWiring:
     assert i < body.index("steer, steeringAngleDeg, lac_log = self.LaC.update(") < i + 600
     assert "pose_on = CC.latActive and not self.LaC.extension._nnlc_enabled" in body
     assert self.src.count("rampilot_push_share") == 1
+    assert "in_lane_change,\n                                                                    self.sm.logMonoTime['livePose'])" in body
     j = body.index("self.LaC.rampilot_push_share = self.pose_feedback.push_share if pose_on else 1.0")
     assert i < j < body.index("steer, steeringAngleDeg, lac_log = self.LaC.update(")
 

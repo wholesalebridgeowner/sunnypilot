@@ -20,8 +20,10 @@ What it does, from BLEND_V[1] (about 45 mph) to FADE_V[0] (about 70 mph); 48cb50
     hand-over below moves both. After any fault the sensor's share walks out within LC_TAU and stays out until livePose
     has been usable for REENTRY_S (1 s) without a break, so the softer push runs without the sensor's part for at most
     LC_TAU after a fault, also when livePose flickers between good and bad (in the replays the softer push alone let
-    the truck wander and run closer to a line at highway speed). With STALE_S at 0.2 s, 1 s unbroken means at least
-    five fresh livePose messages. On engaging it also waits REENTRY_S before walking in.
+    the truck wander and run closer to a line at highway speed). The 1 s is counted three ways and all must hold: 100
+    controlsd cycles, 1 s between the first and the latest livePose since the fault by livePose's own send times, and
+    at least REENTRY_SAMPLES (5) distinct livePose messages; a stamp missing or going backwards counts as a fault. On
+    engaging it also waits REENTRY_S before walking in.
   - why it eases out above 70 mph: on the first drives on 4fd26a0 the 45-62 mph back-and-forth came down to Dec 7's level
     on matched road roughness, but above 75 mph the faster-than-1.4 s jiggle rose over 48cb508's. In the replays that
     jiggle comes with the sensor part (sensor alone 1.09-1.21 x 48cb508, push alone 0.98). Fading both between 70
@@ -31,10 +33,11 @@ What it does, from BLEND_V[1] (about 45 mph) to FADE_V[0] (about 70 mph); 48cb50
     livePose is late (older than STALE_S against controlsd's other inputs, against this device's own monotonic clock,
     which locationd stamps it with, or since it last arrived), stamped more than AHEAD_S (20 ms) ahead of either (up to
     20 ms ahead counts as fresh), says its inputs, sensors, vision or yaw are not good, or the camera is not calibrated,
-    from then until livePose has been usable for REENTRY_S without a break no new livePose is used: the sensor's part
-    fades out on its last good reading as its share walks to none (at most LC_TAU, so there is no step in the torque
-    request, also when livePose flickers), the push walks back to 48cb508's with it, and both walk back in from none
-    after that. A replay on another clock is not used unless that clock happens to sit within
+    from then until livePose has been usable for REENTRY_S without a break no new livePose is used: the sensor's last
+    good part fades out over HELD_TAU (0.1 s; the Ram 1500's steering rate limit, 6 of 350 per 20 ms, takes about as
+    long to pass on the same change in one step), so the request has no step and a stale part cannot work against the
+    wheel reading for longer than that; its share and the push walk back to 48cb508's over LC_TAU, and both walk back
+    in from none after the wait. A replay on another clock is not used unless that clock happens to sit within
     STALE_S behind or AHEAD_S ahead of the stamps. Changes in speed walk the same straight line, never faster than LC_TAU
     end to end. The integral carries on from its value, as it does through every other change.
   - the two readings may differ by at most MAX_SHIFT (0.5 m/s^2); on the recorded drives they differ by more 0.02-0.11 %
@@ -58,10 +61,12 @@ the truck where they exist:
     closer 1-2, worst 3.8-4.4 cm);
   - 16 highway lane changes with the lane-change limit (lcship4.py): push in 0.73-0.74, back 0.41-0.44, jerk 1.59-1.68
     (48cb508 1.63-1.74, 4fd26a0 1.66-1.67).
-Flickering livePose (tests): good and bad in patterns from 1/1 to 20/60 ticks, warm or cold: the wheel reading and
-48cb508's push within LC_TAU and on every tick after; recovery 1.5 s after the last fault. A sensor drop with a 0.2 m/s^2
-part in use moves the torque request by under 0.005 in a tick, against more than 0.05 for the same jump in the wheel
-reading.
+Faults (tests): livePose good and bad in patterns from 1/1 to 20/60 ticks, warm or cold: the wheel reading and
+48cb508's push within LC_TAU and on every tick after; back in from none 1 s after the last fault, not sooner for a
+backlog or repeated copies of one message. A sensor drop with a 0.2 m/s^2 part in use moves the torque request by
+under 0.015 a tick over HELD_TAU, against 0.109 in one tick for the same jump in the wheel reading; a part at the cap
+(0.5 m/s^2) against a wheel reading reversed to -0.2 m/s^2 gives way to the wheel reading's direction within 60 ms, and
+with the driver's hands on the wheel the request follows the wheel reading's direction from HELD_TAU on.
 Replays measure the model of the truck; the road decides.
 """
 import math
@@ -80,6 +85,8 @@ MAX_SHIFT = 0.5          # m/s^2: the most the reading used may differ from the 
 STALE_S = 0.2            # s: livePose older than this is not used (it comes 20 times a second)
 AHEAD_S = 0.02           # s: livePose stamped further ahead of controlsd's newest input than this is not used
 REENTRY_S = 1.0          # s: unbroken usable livePose before the sensor (and with it the softer push) walks back in
+REENTRY_SAMPLES = 5      # distinct livePose messages within that, by their send times (it comes 20 times a second)
+HELD_TAU = 0.1           # s: after a fault the sensor's last good part fades out over this (no new livePose is used)
 _REENTRY_TICKS = int(round(REENTRY_S / DT))
 
 
@@ -138,6 +145,10 @@ class PoseFeedback:
     self.shift = 0.0    # last change made to the measured turn, m/s^2 (for logs and tests)
     self.good_ticks = 0  # controlsd cycles of unbroken usable livePose
     self.held = 0.0     # the sensor's last good difference from the wheel reading, curvature: faded out after a fault
+    self.fade_ticks = 0  # controlsd cycles since the sensor stopped being used
+    self.first_ns = None  # livePose send times since the last fault: first, latest, and how many distinct
+    self.last_ns = None
+    self.samples = 0
 
   @property
   def push_share(self) -> float:
@@ -151,6 +162,10 @@ class PoseFeedback:
     self.shift = 0.0
     self.good_ticks = 0
     self.held = 0.0
+    self.fade_ticks = 0
+    self.first_ns = None
+    self.last_ns = None
+    self.samples = 0
 
   @staticmethod
   def _walk(w: float, target: float) -> float:
@@ -158,8 +173,10 @@ class PoseFeedback:
     return min(w + step, target) if target > w else max(w - step, target)
 
   def update(self, active: bool, v_ego: float, wheel_curvature: float, yaw_rate: float, pose_ok: bool,
-             lane_change: bool) -> float:
-    """Change to add to the wheel reading's curvature (1/m) for the controller's measurement; 0 = stock."""
+             lane_change: bool, pose_ns: int | None = None) -> float:
+    """Change to add to the wheel reading's curvature (1/m) for the controller's measurement; 0 = stock. pose_ns is
+    livePose's logMonoTime; when given, coming back after a fault also needs REENTRY_S between the first and the latest
+    livePose since it, and REENTRY_SAMPLES distinct ones, by their own send times."""
     try:
       v, wheel, yaw = float(v_ego), float(wheel_curvature), float(yaw_rate)
     except (TypeError, ValueError):
@@ -169,8 +186,22 @@ class PoseFeedback:
       self.reset()
       return 0.0
     good = bool(pose_ok) and math.isfinite(yaw)
+    if good and pose_ns is not None:      # livePose's own send times: elapsed time and distinct messages since a fault
+      try:
+        ns = int(pose_ns)
+      except (TypeError, ValueError):
+        ns = -1
+      if ns <= 0 or (self.last_ns is not None and ns < self.last_ns):
+        good = False                      # no stamp, or one going backwards: a fault
+      elif self.first_ns is None:
+        self.first_ns, self.last_ns, self.samples = ns, ns, 1
+      elif ns > self.last_ns:
+        self.last_ns, self.samples = ns, self.samples + 1
+    if not good:
+      self.first_ns, self.last_ns, self.samples = None, None, 0
     self.good_ticks = min(self.good_ticks + 1, _REENTRY_TICKS) if good else 0
-    waiting = self.good_ticks < _REENTRY_TICKS   # since a fault or engaging: nothing new from the sensor is used
+    waiting = self.good_ticks < _REENTRY_TICKS or (pose_ns is not None and (
+      self.samples < REENTRY_SAMPLES or self.last_ns - self.first_ns < REENTRY_S * 1e9))   # since a fault or engaging
     self.weight = self._walk(self.weight, motion_share(v) if not waiting and not lane_change else 0.0)
 
     limit = MAX_SHIFT / v ** 2
@@ -186,24 +217,15 @@ class PoseFeedback:
     else:
       self.bias = None    # a bad or late motion sensor: start again from the wheel reading when it is good
 
-    if waiting:           # the last good part fades out with the weight: no step, nothing new
-      self.held = min(max(self.held, -limit), limit) if self.weight > 0.0 else 0.0
-      change = self.weight * self.held
+    if waiting:           # nothing new from the sensor: its last good part fades out over HELD_TAU
+      self.fade_ticks += 1
+      fade = max(1.0 - self.fade_ticks * DT / HELD_TAU, 0.0)
+      if fade == 0.0 or self.weight == 0.0:
+        self.held = 0.0
+      change = self.weight * min(max(self.held, -limit), limit) * fade
     else:
+      self.fade_ticks = 0
       self.held = diff
       change = self.weight * diff
-    self.shift = change * v ** 2
-    return change
-
-    pose = yaw / v
-    gap = wheel - pose
-    if self.bias is None:
-      self.bias = gap     # starts on the wheel reading exactly
-    else:
-      self.bias += DT / (SLOW_TAU + DT) * (gap - self.bias)
-
-    diff = min(max(pose + self.bias - wheel, -limit), limit)
-    self.held = diff
-    change = self.weight * diff
     self.shift = change * v ** 2
     return change
