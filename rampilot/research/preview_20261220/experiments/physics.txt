@@ -1,0 +1,6 @@
+fit 7 0.2 0.06381780666163038
+train 17 speed 62.21 r 0.82 RMSE 0.0915 actual predicted SD [0.1599 0.1311]
+main 10 speed 62.19 r 0.823 RMSE 0.1259 actual predicted SD [0.2158 0.1489]
+later 15 speed 62.39 r 0.895 RMSE 0.1034 actual predicted SD [0.213  0.1495]
+lower 9 speed 59.31 r 0.758 RMSE 0.2084 actual predicted SD [0.3004 0.1566]
+Dec7 2 speed 63.25 r 0.751 RMSE 0.0872 actual predicted SD [0.1317 0.0925]

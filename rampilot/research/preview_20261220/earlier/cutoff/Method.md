@@ -1,0 +1,13 @@
+# RamPilot crossover replay | 19 December 2026
+
+The proposed cutoff reduced simulated jitter at the cost of more meandering. No primary case improved both. Offline sensitivity study only. No device connection or deployment.
+
+Run python cutoff.py beside comparison.npz with NumPy and SciPy. Run python verify.py for sinusoidal responses using the filter from 4fd26a0, with an unused vehicle import removed. Output triples are slow drift, meandering and jitter, in that order. The supplied comparison file contains reduced motion signals only. Each row of meta is day, segment, 0.1-second start index, mean GPS mph and camera lane range in cm. Signals are measured yaw rate times GPS speed in cm/s², vehicle speed in m/s, requested and wheel-derived lateral acceleration, reconstructed shift, normalized command, calibrated motion minus wheel estimate, and P term. December 7 has only the first channel, repeated for alignment.
+
+Source segments 0–69 of December 19 route 464, excluding 20 and 21. December 7 route 433 available highway sample from earlier comparison. Keep 16-second assisted windows with no indicated driver press or blinkers, reliable lane detections, no lane-change state, valid GPS, and absolute yaw rate below 1.5 degrees/s. Primary speed range 75–82 mph. Wind indicates segments 51–54 around the driver's report, without measuring actual wind. Offset checks overlap and are not new drives.
+
+The first-order digital filter has a -3 dB corner at 1/3 Hz relative to high-frequency gain. The primary replay applies the new-to-existing filter transfer ratio to the inferred gyro correction in curvature units. The independent check differences two filtered versions of the calibrated motion versus wheel gap. Both use interpolated reduced logs. Upsampling does not restore lost information. Filter history restarts per window. A clean subset excludes the earliest windows and near-clipped differences.
+
+The replay perturbs recorded motion using 72 combinations of response gain, delay, response smoothing, friction sensitivity and wheel lag. It holds the logged path requests, integral history and external disturbances fixed. The zero-change run must reproduce recorded motion. No full planner, tire, road or actuator simulation is implied. Date comparisons are descriptive, with different tires, roads and conditions.
+
+Metrics are Hann-windowed RMS for 0.0625–0.1875, 0.25–0.6875 and 0.75–1.5 Hz. Absolute summaries are median levels across windows, then scenarios. Percentages are medians of paired within-window changes, then scenarios, so they need not equal ratios of level medians. The scenario grid is a sensitivity check, not a probability distribution.

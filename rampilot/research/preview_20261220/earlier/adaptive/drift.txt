@@ -1,0 +1,2 @@
+holdout False slow band percent min median max [-0.11074285  0.09394333  0.6176076 ]
+holdout True slow band percent min median max [-0.23536849  0.06295175  0.53319061]

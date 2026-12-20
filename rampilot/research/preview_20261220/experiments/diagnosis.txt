@@ -1,0 +1,50 @@
+train SD actual 0.15987 wheel SD 0.0573 wheel r 0.218
+base SD, RMSE, r [0.13113 0.09145 0.82023]
+wheel SD, RMSE, r [0.03393 0.15602 0.21816]
+hybrid SD, RMSE, r [0.1317  0.08955 0.82842]
+FIR SD, RMSE, r [0.13752 0.07831 0.8719 ]
+delayed SD, RMSE, r [0.13163 0.09045 0.82456]
+oracle scalar 1.0 SD after 0.13113 residual SD 0.09145
+variance shortfall by frequency % [25.61 32.78 28.84 12.77]
+error energy % [29.63 25.53 31.06 13.77]
+matched amplitude rmse 0.09586166482000215
+main SD actual 0.21577 wheel SD 0.2053 wheel r 0.362
+base SD, RMSE, r [0.14893 0.12587 0.82301]
+wheel SD, RMSE, r [0.12146 0.20571 0.36234]
+hybrid SD, RMSE, r [0.17907 0.12919 0.80145]
+FIR SD, RMSE, r [0.16769 0.10697 0.87382]
+delayed SD, RMSE, r [0.1507  0.12465 0.8262 ]
+oracle scalar 1.1924 SD after 0.17758 residual SD 0.12256
+variance shortfall by frequency % [45.58 29.8  19.39  5.23]
+error energy % [21.94 34.19 35.83  8.04]
+matched amplitude rmse 0.12837508547336413
+later SD actual 0.21296 wheel SD 0.2187 wheel r 0.521
+base SD, RMSE, r [0.14954 0.10338 0.89536]
+wheel SD, RMSE, r [0.1294  0.1827  0.52102]
+hybrid SD, RMSE, r [0.18164 0.08444 0.92052]
+FIR SD, RMSE, r [0.1604  0.09785 0.90029]
+delayed SD, RMSE, r [0.15176 0.10274 0.89462]
+oracle scalar 1.2751 SD after 0.19068 residual SD 0.09484
+variance shortfall by frequency % [68.51 17.86  8.63  5.  ]
+error energy % [48.76 23.24 18.85  9.15]
+matched amplitude rmse 0.09742057567553317
+lower SD actual 0.30043 wheel SD 0.5018 wheel r 0.792
+base SD, RMSE, r [0.15657 0.2084  0.75834]
+wheel SD, RMSE, r [0.29693 0.19268 0.79198]
+hybrid SD, RMSE, r [0.27427 0.1399  0.8854 ]
+FIR SD, RMSE, r [0.16894 0.2071  0.74781]
+delayed SD, RMSE, r [0.16112 0.20697 0.75802]
+oracle scalar 1.4551 SD after 0.22783 residual SD 0.19584
+variance shortfall by frequency % [75.89 15.09  7.31  1.71]
+error energy % [68.03 17.16 12.31  2.49]
+matched amplitude rmse 0.20886736069433504
+Dec7 SD actual 0.13166 wheel SD 0.0274 wheel r 0.452
+base SD, RMSE, r [0.09246 0.08721 0.75074]
+wheel SD, RMSE, r [0.01624 0.12516 0.45211]
+hybrid SD, RMSE, r [0.09496 0.0863  0.75599]
+FIR SD, RMSE, r [0.11806 0.09111 0.73891]
+delayed SD, RMSE, r [0.10634 0.08613 0.75794]
+oracle scalar 1.0691 SD after 0.09884 residual SD 0.08697
+variance shortfall by frequency % [51.79 13.78 26.86  7.57]
+error energy % [35.42 21.68 31.92 10.98]
+matched amplitude rmse 0.09295685521035456

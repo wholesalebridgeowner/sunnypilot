@@ -1,0 +1,7 @@
+am 1800 RMSE, abs p95, max in CAN-equivalent units [1.141 2.59  7.05 ]
+am differing samples 0 max absolute command delta 0.0
+pm 3000 RMSE, abs p95, max in CAN-equivalent units [0.287 0.625 1.691]
+pm differing samples 0 max absolute command delta 0.0
+bend 1320 RMSE, abs p95, max in CAN-equivalent units [ 2.787  5.548 12.257]
+bend differing samples 413 max absolute command delta 8.7124
+Patch and reversal verified against the recorded Git revision in a temporary directory.

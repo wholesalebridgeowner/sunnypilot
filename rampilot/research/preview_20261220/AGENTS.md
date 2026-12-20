@@ -1,0 +1,1 @@
+For this offline study, read TASKS.md and README.md before editing. Codex owns response and independent validation. Keep vehicle code and private inputs out of the PR. Run python -m unittest -v test_shadow_preview from this directory.

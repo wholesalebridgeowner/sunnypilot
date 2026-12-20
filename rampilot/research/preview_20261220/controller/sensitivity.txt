@@ -1,0 +1,35 @@
+bend 6 mode failed/96, median range cm, inside peak, opposite exit peak, cases improving both
+15 0 [93.3 48.8 44.4] 0
+0 31 [104.   54.5  49.7] 0
+14 13 [91.6 48.8 42.9] 64
+13 22 [89.5 48.7 40.6] 30
+11 25 [102.3  53.8  49.3] 0
+7 17 [95.8 50.4 45.1] 1
+bend 35 mode failed/96, median range cm, inside peak, opposite exit peak, cases improving both
+15 0 [67.5 41.7 25.8] 0
+0 29 [72.9 40.4 31.7] 9
+14 6 [61.  35.4 25.1] 56
+13 12 [67.4 33.9 32.3] 16
+11 22 [60.6 30.9 28.7] 27
+7 10 [71.6 36.9 33.2] 2
+bend 88 mode failed/96, median range cm, inside peak, opposite exit peak, cases improving both
+15 0 [77.  47.9 29.1] 0
+0 32 [65.7 35.7 29.2] 29
+14 20 [71.8 46.1 26.1] 63
+13 25 [60.4 43.  17.6] 64
+11 28 [78.4 50.2 28.1] 1
+7 25 [70.  38.2 31.3] 5
+am 960 mode failed/96, median range cm, inside peak, opposite exit peak, cases improving both
+15 0 [63.8 22.9  0. ] 0
+0 24 [94.6 31.9  0. ] 0
+14 0 [63.8 22.9  0. ] 0
+13 15 [65.5 21.2  0. ] 0
+11 14 [78.7 29.   0. ] 0
+7 16 [65.5 22.1  0. ] 0
+pm 20717 mode failed/96, median range cm, inside peak, opposite exit peak, cases improving both
+15 0 [134.   87.1   0. ] 0
+0 19 [144.7  87.7   0. ] 0
+14 0 [134.   87.1   0. ] 0
+13 14 [131.1  87.2   0. ] 0
+11 15 [139.9  89.3   0. ] 0
+7 16 [135.   89.4   0. ] 0

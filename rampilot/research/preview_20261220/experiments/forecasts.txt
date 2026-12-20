@@ -1,0 +1,6 @@
+Dec20 main horizon 0.4 train/test 592 874 RMSE deg/s [0.2107 0.1699 0.1541 0.1508 0.1482 0.1474] adaptive30 vs fixed % -3.83
+Dec20 later horizon 0.4 train/test 592 522 RMSE deg/s [0.1091 0.0947 0.0768 0.0753 0.0739 0.0738] adaptive30 vs fixed % -3.68
+Dec7 transfer horizon 0.4 train/test 592 178 RMSE deg/s [0.1356 0.1027 0.0856 0.0858 0.085  0.0848] adaptive30 vs fixed % -0.69
+Dec20 main horizon 1.0 train/test 583 868 RMSE deg/s [0.261  0.1914 0.1625 0.1539 0.1514 0.1509] adaptive30 vs fixed % -6.81
+Dec20 later horizon 1.0 train/test 583 507 RMSE deg/s [0.174  0.1287 0.0957 0.0918 0.0897 0.0898] adaptive30 vs fixed % -6.33
+Dec7 transfer horizon 1.0 train/test 583 175 RMSE deg/s [0.1491 0.1116 0.0916 0.0919 0.0915 0.0914] adaptive30 vs fixed % -0.1

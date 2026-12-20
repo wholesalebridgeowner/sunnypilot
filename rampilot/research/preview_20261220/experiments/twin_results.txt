@@ -1,0 +1,34 @@
+Dec7 [ 3.64167986  2.25784484  2.28869423 30.71039119]
+weave 10 base [8.6670e+00 3.4070e+00 3.2170e+00 1.0000e-01 3.4000e-02 2.1000e-02
+ 3.9613e+01]
+3 1 failed 0 / 240 median [-4.93 -3.53  0.03 -9.3  -6.99 -1.85  1.21] levels [ 8.05  3.37  3.22 39.7 ] both lane and jitter down 0.104
+3 2 failed 0 / 240 median [ -8.8   -6.13   0.16 -13.06 -12.14  -3.26   4.76] levels [ 7.75  3.25  3.23 40.73] both lane and jitter down 0.125
+5 1 failed 0 / 240 median [ -6.75  -2.01   0.19 -10.29  -6.14  -1.56   0.23] levels [ 7.79  3.37  3.22 39.7 ] both lane and jitter down 0.0
+5 2 failed 0 / 240 median [-12.22  -4.83   0.46 -14.64 -11.46  -3.19   1.96] levels [ 7.52  3.28  3.23 40.18] both lane and jitter down 0.0
+7 1 failed 0 / 240 median [ -7.99   0.54   0.04 -11.08  -4.88  -1.38   0.  ] levels [ 7.71  3.4   3.22 39.24] both lane and jitter down 0.179
+7 2 failed 0 / 240 median [-14.7   -2.59   0.04 -15.25 -10.24  -2.91  -0.69] levels [ 7.4   3.33  3.21 39.37] both lane and jitter down 0.242
+8 1 failed 0 / 240 median [ -7.83   1.34   0.   -11.18  -4.33  -1.38   0.  ] levels [ 7.67  3.46  3.21 38.82] both lane and jitter down 0.225
+8 2 failed 0 / 240 median [-15.73  -1.7   -0.13 -15.91  -9.5   -2.94  -1.84] levels [ 7.29  3.39  3.2  39.17] both lane and jitter down 0.408
+later 15 base [7.7290e+00 1.9110e+00 1.8100e+00 1.0700e-01 1.7000e-02 1.1000e-02
+ 3.7276e+01]
+3 1 failed 0 / 360 median [ -6.08  -3.93   0.15 -16.14  -8.22  -1.38   0.  ] levels [ 7.29  1.91  1.82 36.5 ] both lane and jitter down 0.114
+3 2 failed 0 / 360 median [ -9.2   -5.09   0.11 -21.73  -9.97  -2.15   4.27] levels [ 7.24  1.84  1.82 37.08] both lane and jitter down 0.111
+5 1 failed 0 / 360 median [-11.65  -3.15   0.4  -18.04  -8.28  -1.18   0.  ] levels [ 7.14  1.91  1.82 36.11] both lane and jitter down 0.022
+5 2 failed 0 / 360 median [-16.02  -5.4    0.49 -24.36 -10.37  -2.02   0.2 ] levels [ 6.87  1.84  1.82 36.23] both lane and jitter down 0.028
+7 1 failed 0 / 360 median [-15.42  -2.69   0.08 -20.12  -7.77  -1.23  -1.61] levels [ 6.83  1.91  1.81 35.17] both lane and jitter down 0.106
+7 2 failed 0 / 360 median [-20.37  -3.94   0.18 -26.65 -10.49  -1.84  -4.25] levels [ 6.39  1.86  1.8  35.65] both lane and jitter down 0.167
+8 1 failed 0 / 360 median [-1.641e+01 -2.140e+00 -2.000e-02 -2.095e+01 -7.300e+00 -1.210e+00
+ -2.270e+00] levels [ 6.63  1.91  1.8  35.  ] both lane and jitter down 0.281
+8 2 failed 0 / 360 median [-21.15  -2.26   0.05 -26.81 -10.2   -1.82  -4.71] levels [ 6.23  1.87  1.8  35.5 ] both lane and jitter down 0.322
+lower 9 base [7.5570e+00 2.4190e+00 2.5090e+00 1.0200e-01 2.4000e-02 1.3000e-02
+ 4.4903e+01]
+3 1 failed 0 / 216 median [-1.02  0.53 -0.06 -5.53  0.3  -1.94  0.  ] levels [ 7.3   2.42  2.5  46.12] both lane and jitter down 0.204
+3 2 failed 0 / 216 median [-5.210e+00 -4.250e+00 -1.000e-02 -1.311e+01 -9.640e+00 -3.480e+00
+ -4.600e-01] levels [ 7.35  2.36  2.51 45.27] both lane and jitter down 0.273
+5 1 failed 0 / 216 median [-1.99  0.83  0.07 -6.12  0.   -1.83  0.  ] levels [ 7.18  2.42  2.51 46.04] both lane and jitter down 0.181
+5 2 failed 0 / 216 median [ -8.56  -4.08   0.35 -15.49  -8.87  -3.29  -1.63] levels [ 7.11  2.41  2.51 44.5 ] both lane and jitter down 0.153
+7 1 failed 0 / 216 median [-2.94  0.93  0.   -6.75  0.   -1.88  0.  ] levels [ 7.16  2.42  2.51 45.91] both lane and jitter down 0.356
+7 2 failed 0 / 216 median [-1.107e+01 -2.060e+00 -1.000e-02 -1.686e+01 -8.040e+00 -3.360e+00
+ -3.960e+00] levels [ 6.96  2.44  2.51 43.61] both lane and jitter down 0.352
+8 1 failed 0 / 216 median [-3.24  0.8   0.   -6.99  0.   -1.99  0.  ] levels [ 7.18  2.42  2.51 45.81] both lane and jitter down 0.31
+8 2 failed 0 / 216 median [-12.88  -0.59  -0.02 -16.63  -7.73  -3.39  -4.67] levels [ 6.96  2.45  2.51 43.09] both lane and jitter down 0.324
