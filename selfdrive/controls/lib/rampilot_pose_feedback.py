@@ -36,7 +36,10 @@ What it does, from BLEND_V[1] (about 45 mph) to FADE_V[0] (about 70 mph); 48cb50
     from then until livePose has been usable for REENTRY_S without a break no new livePose is used: the sensor's last
     good part fades out over HELD_TAU (0.1 s; the Ram 1500's steering rate limit, 6 of 350 per 20 ms, takes about as
     long to pass on the same change in one step), so the request has no step and a stale part cannot work against the
-    wheel reading for longer than that; its share and the push walk back to 48cb508's over LC_TAU, and both walk back
+    wheel reading for longer than that. The 0.1 s is counted in cycles and on controlsd's monotonic clock from the last
+    cycle that used the sensor, whichever ends first, so a late or irregular loop ends it sooner, not later (a cycle
+    0.1 s or more after that one has none of it); the walks in and out stay at most DT/LC_TAU per cycle, so a late
+    cycle never steps the push or the share; its share and the push walk back to 48cb508's over LC_TAU, and both walk back
     in from none after the wait. A replay on another clock is not used unless that clock happens to sit within
     STALE_S behind or AHEAD_S ahead of the stamps. Changes in speed walk the same straight line, never faster than LC_TAU
     end to end. The integral carries on from its value, as it does through every other change.
@@ -66,7 +69,11 @@ Faults (tests): livePose good and bad in patterns from 1/1 to 20/60 ticks, warm 
 backlog or repeated copies of one message. A sensor drop with a 0.2 m/s^2 part in use moves the torque request by
 under 0.015 a tick over HELD_TAU, against 0.109 in one tick for the same jump in the wheel reading; a part at the cap
 (0.5 m/s^2) against a wheel reading reversed to -0.2 m/s^2 gives way to the wheel reading's direction within 60 ms, and
-with the driver's hands on the wheel the request follows the wheel reading's direction from HELD_TAU on.
+with the driver's hands on the wheel the request follows the wheel reading's direction from HELD_TAU on. With cycles
+coming late or irregularly (5 to 160 ms apart, 40,000 cycles with faults), no part is left 0.1 s after the last cycle
+that used the sensor by controlsd's clock; a first fault cycle 160 ms late (Codex #93) has none; a clock going
+backwards or missing is a fault; coming back, the share and the push move at most DT/LC_TAU a cycle however late the
+cycles are. The replays pass no clock and run on cycles alone.
 Replays measure the model of the truck; the road decides.
 """
 import math
@@ -146,6 +153,8 @@ class PoseFeedback:
     self.good_ticks = 0  # controlsd cycles of unbroken usable livePose
     self.held = 0.0     # the sensor's last good difference from the wheel reading, curvature: faded out after a fault
     self.fade_ticks = 0  # controlsd cycles since the sensor stopped being used
+    self.used_s = None   # controlsd's clock at the last cycle that used the sensor, and at the latest cycle
+    self.call_s = None
     self.first_ns = None  # livePose send times since the last fault: first, latest, and how many distinct
     self.last_ns = None
     self.samples = 0
@@ -163,6 +172,8 @@ class PoseFeedback:
     self.good_ticks = 0
     self.held = 0.0
     self.fade_ticks = 0
+    self.used_s = None
+    self.call_s = None
     self.first_ns = None
     self.last_ns = None
     self.samples = 0
@@ -173,10 +184,12 @@ class PoseFeedback:
     return min(w + step, target) if target > w else max(w - step, target)
 
   def update(self, active: bool, v_ego: float, wheel_curvature: float, yaw_rate: float, pose_ok: bool,
-             lane_change: bool, pose_ns: int | None = None) -> float:
+             lane_change: bool, pose_ns: int | None = None, now_s: float | None = None) -> float:
     """Change to add to the wheel reading's curvature (1/m) for the controller's measurement; 0 = stock. pose_ns is
     livePose's logMonoTime; when given, coming back after a fault also needs REENTRY_S between the first and the latest
-    livePose since it, and REENTRY_SAMPLES distinct ones, by their own send times."""
+    livePose since it, and REENTRY_SAMPLES distinct ones, by their own send times. now_s is controlsd's monotonic clock;
+    when given, the last good part is gone HELD_TAU after the last cycle that used the sensor by that clock too, also
+    when cycles come late, and a clock missing or going backwards counts as a fault."""
     try:
       v, wheel, yaw = float(v_ego), float(wheel_curvature), float(yaw_rate)
     except (TypeError, ValueError):
@@ -186,6 +199,17 @@ class PoseFeedback:
       self.reset()
       return 0.0
     good = bool(pose_ok) and math.isfinite(yaw)
+    clock_ok = True
+    now = math.nan
+    if now_s is not None:                 # controlsd's own clock: elapsed time, whatever the cycles do
+      try:
+        now = float(now_s)
+      except (TypeError, ValueError):
+        now = math.nan
+      clock_ok = math.isfinite(now) and (self.call_s is None or now >= self.call_s)
+      if math.isfinite(now):
+        self.call_s = now
+      good = good and clock_ok
     if good and pose_ns is not None:      # livePose's own send times: elapsed time and distinct messages since a fault
       try:
         ns = int(pose_ns)
@@ -219,12 +243,19 @@ class PoseFeedback:
 
     if waiting:           # nothing new from the sensor: its last good part fades out over HELD_TAU
       self.fade_ticks += 1
-      fade = max(1.0 - self.fade_ticks * DT / HELD_TAU, 0.0)
+      fade = max(1.0 - self.fade_ticks * DT / HELD_TAU, 0.0)            # by cycles
+      if now_s is not None:                                              # and by elapsed time, whichever is less
+        if clock_ok and self.used_s is not None:
+          elapsed = now - self.used_s
+          fade = 0.0 if elapsed >= HELD_TAU - 1e-9 else min(fade, 1.0 - elapsed / HELD_TAU)   # 1e-9: clock rounding
+        else:
+          fade = 0.0
       if fade == 0.0 or self.weight == 0.0:
         self.held = 0.0
       change = self.weight * min(max(self.held, -limit), limit) * fade
     else:
       self.fade_ticks = 0
+      self.used_s = now if now_s is not None else None
       self.held = diff
       change = self.weight * diff
     self.shift = change * v ** 2

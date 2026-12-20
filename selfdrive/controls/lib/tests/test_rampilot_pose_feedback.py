@@ -489,6 +489,96 @@ class TestStamps:
     assert pf.weight == 0.0
 
 
+class TestElapsedTime:
+  """The last good part ends HELD_TAU after the last cycle that used the sensor on controlsd's clock as well as by
+  cycles, so a late or irregular loop cannot keep a stale part longer (Codex #93)."""
+  @staticmethod
+  def _warm(pf, until_s, yaw=0.0):
+    """100 Hz, livePose at 20 Hz, the clock from 0.01 s; then a quick turn so a real part is in use."""
+    t, ns, k = 0.0, 1_000_000_000, 0
+    while t < until_s - 1e-9:
+      t = round(t + TICK, 6)
+      if k % 5 == 0:
+        ns += 50_000_000
+      pf.update(True, HWY, 0.0, yaw if t > until_s - 0.3 else 0.0, True, False, ns, t)
+      k += 1
+    return t, ns
+
+  def test_codex_93_delayed_loop(self):
+    pf = PoseFeedback()
+    t, ns = self._warm(pf, 3.0, yaw=3.0 / HWY)                        # held at the cap, +0.5 m/s^2
+    assert pf.weight == rpf.MOTION_MAX and pf.shift == pytest.approx(rpf.MAX_SHIFT, rel=1e-6)
+    assert pf.update(True, HWY, -0.2 / HWY ** 2, 3.0 / HWY, False, False, ns, 3.210) == 0.0   # first late cycle: 210 ms
+    assert pf.shift == 0.0
+    assert pf.update(True, HWY, -0.2 / HWY ** 2, 3.0 / HWY, False, False, ns, 3.370) == 0.0
+    assert pf.shift == 0.0
+
+  @pytest.mark.parametrize("late_ms, part", [(10, 0.9), (30, 0.7), (50, 0.5), (90, 0.1), (100, 0.0), (160, 0.0)])
+  def test_first_fault_cycle_after_a_gap(self, late_ms, part):
+    pf = PoseFeedback()
+    self._warm(pf, 3.0, yaw=3.0 / HWY)
+    w = pf.weight - TICK / rpf.LC_TAU
+    pf.update(True, HWY, 0.0, 3.0 / HWY, False, False, None, 3.0 + late_ms / 1000)
+    assert pf.shift == pytest.approx(w * rpf.MAX_SHIFT * part, abs=1e-9)
+
+  def test_nominal_cadence_is_the_same_as_cycles_only(self):
+    a, b = PoseFeedback(), PoseFeedback()
+    self._warm(a, 3.0, yaw=3.0 / HWY)
+    _run(b, 3.0 - 0.3); _run(b, 0.3, yaw=3.0 / HWY)
+    t = 3.0
+    for k in range(60):
+      t = round(t + TICK, 6)
+      ca = a.update(True, HWY, 0.0, 3.0 / HWY, False, False, None, t)
+      cb = b.update(True, HWY, 0.0, 3.0 / HWY, False, False)
+      assert ca == pytest.approx(cb, abs=1e-12)
+
+  def test_irregular_cycles_never_keep_a_part_past_held_tau(self):
+    rng = random.Random(93)
+    pf = PoseFeedback()
+    t, ns, used = 0.0, 1_000_000_000, None
+    for k in range(40_000):
+      t = round(t + rng.choice([0.005, 0.01, 0.01, 0.01, 0.02, 0.04, 0.06, 0.16]), 6)
+      if rng.random() < 0.5:
+        ns += 50_000_000
+      good = rng.random() > (0.2 if (k // 2000) % 2 else 0.002)
+      v = 28.0 + 4.0 * math.sin(k / 2000)
+      yaw = 0.3 * math.sin(k / 23) / v
+      pf.update(True, v, 0.0, yaw, good, False, ns, t)
+      if pf.fade_ticks == 0:
+        used = t
+      elif used is not None:
+        left = max(1.0 - (t - used) / rpf.HELD_TAU, 0.0)
+        assert abs(pf.shift) <= pf.weight * rpf.MAX_SHIFT * left + 1e-9
+        if t - used >= rpf.HELD_TAU - 1e-9:
+          assert pf.shift == 0.0
+
+  @pytest.mark.parametrize("bad", [2.9, float("nan"), float("inf"), "x"])
+  def test_a_clock_going_backwards_or_bad_is_a_fault(self, bad):
+    pf = PoseFeedback()
+    t, ns = self._warm(pf, 3.0, yaw=3.0 / HWY)
+    pf.update(True, HWY, 0.0, 3.0 / HWY, True, False, ns + 50_000_000, bad)
+    assert pf.good_ticks == 0 and pf.shift == 0.0 and pf.weight < rpf.MOTION_MAX
+
+  def test_recovery_under_irregular_cycles_never_steps(self):
+    rng = random.Random(7)
+    pf = PoseFeedback()
+    t, ns = self._warm(pf, 3.0)
+    pf.update(True, HWY, 0.0, 0.0, False, False, ns, round(t + TICK, 6))   # a fault
+    t = round(t + TICK, 6)
+    first_ns, w_last, share_last = None, pf.weight, pf.push_share
+    for k in range(600):
+      t = round(t + rng.choice([0.005, 0.01, 0.03, 0.07]), 6)
+      ns += 25_000_000                                                 # livePose keeps coming
+      first_ns = first_ns or ns
+      pf.update(True, HWY, 0.0, 0.0, True, False, ns, t)
+      assert abs(pf.weight - w_last) <= TICK / rpf.LC_TAU + 1e-12      # per cycle, however late
+      assert abs(pf.push_share - share_last) <= (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU + 1e-12
+      if ns - first_ns < rpf.REENTRY_S * 1e9 and w_last == 0.0:
+        assert pf.weight == 0.0                                        # not back before 1 s of livePose stamps
+      w_last, share_last = pf.weight, pf.push_share
+    assert pf.weight == rpf.MOTION_MAX
+
+
 def _car(name):
   from openpilot.selfdrive.controls.lib.tests.test_rampilot_bend_strength import _car as car
   return car(name)
@@ -818,6 +908,24 @@ class TestRunsInControlsd:
     assert c.LaC.rampilot_curvature_shift == 0.0
     assert rpf.PUSH_SHARE < c.LaC.rampilot_push_share < 1.0           # walking back, not a step
 
+  def test_a_late_cycle_ends_the_part_by_controlsds_clock(self, monkeypatch):
+    c = _controls(monkeypatch)
+    _good_pose(c, 0.0)
+    c.pose_mono = 100.0
+    for _ in range(400):
+      c.pose_mono = round(c.pose_mono + TICK, 6)
+      _hold(c, 0.01)
+    _good_pose(c, 3.0 / HWY)
+    for _ in range(30):
+      c.pose_mono = round(c.pose_mono + TICK, 6)
+      _hold(c, 0.01)
+    assert c.pose_feedback.shift > 0.4
+    c.pose_age = rpf.STALE_S + 0.01                                   # livePose late, and the cycle 160 ms late
+    c.pose_mono = round(c.pose_mono + 0.16, 6)
+    _hold(c, 0.01)
+    assert c.LaC.rampilot_curvature_shift == 0.0
+    assert rpf.PUSH_SHARE < c.LaC.rampilot_push_share < 1.0           # the push still walks, one step a cycle
+
   def test_off_when_steering_is_off(self, monkeypatch):
     c = _controls(monkeypatch)
     _good_pose(c, 0.3 / HWY)
@@ -848,7 +956,8 @@ class TestWiring:
     assert i < body.index("steer, steeringAngleDeg, lac_log = self.LaC.update(") < i + 600
     assert "pose_on = CC.latActive and not self.LaC.extension._nnlc_enabled" in body
     assert self.src.count("rampilot_push_share") == 1
-    assert "in_lane_change,\n                                                                    self.sm.logMonoTime['livePose'])" in body
+    assert "in_lane_change,\n                                                                    self.sm.logMonoTime['livePose'], self.pose_mono)" in body
+    assert self.src.count("self.pose_mono = mono\n") == 1 and "      mono = time.monotonic()" in self.src
     j = body.index("self.LaC.rampilot_push_share = self.pose_feedback.push_share if pose_on else 1.0")
     assert i < j < body.index("steer, steeringAngleDeg, lac_log = self.LaC.update(")
 

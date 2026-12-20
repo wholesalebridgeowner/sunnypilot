@@ -83,6 +83,7 @@ class Controls(ControlsExt, ModelStateBase):
     # RamPilot: the quick part of the truck's turn from the motion sensor, push back matched to the truck (rampilot_pose_feedback.py)
     self.pose_feedback = rampilot_pose_feedback.PoseFeedback() if rampilot_pose_feedback.applies(self.CP) else None
     self.pose_age = math.inf  # s since the last livePose
+    self.pose_mono = None  # controlsd's monotonic clock at this cycle's inputs (s): the pose feedback's fade runs on it
 
   def update(self):
     self.sm.update(15)
@@ -94,6 +95,7 @@ class Controls(ControlsExt, ModelStateBase):
     if self.pose_feedback is not None:  # RamPilot: livePose's age by the messages' monotonic times and by when it arrived
       now_ns = max(self.sm.logMonoTime['selfdriveState'], self.sm.logMonoTime['carState'])
       mono = time.monotonic()  # locationd stamps livePose with time.monotonic() on this same device: catches a backlog
+      self.pose_mono = mono
       self.pose_age = max(rampilot_pose_feedback.age_s(now_ns, self.sm.logMonoTime['livePose']),
                           rampilot_pose_feedback.age_s(int(mono * 1e9), self.sm.logMonoTime['livePose']),
                           rampilot_pose_feedback.received_age_s(mono, self.sm.recv_time['livePose']))
@@ -193,7 +195,7 @@ class Controls(ControlsExt, ModelStateBase):
         live_pose.angularVelocityDevice.valid, self.pose_calibrator.calib_valid)
       yaw_rate = self.calibrated_pose.angular_velocity.yaw if self.calibrated_pose is not None else math.nan
       self.LaC.rampilot_curvature_shift = self.pose_feedback.update(pose_on, CS.vEgo, self.curvature, yaw_rate, pose_ok, in_lane_change,
-                                                                    self.sm.logMonoTime['livePose'])
+                                                                    self.sm.logMonoTime['livePose'], self.pose_mono)
       self.LaC.rampilot_push_share = self.pose_feedback.push_share if pose_on else 1.0  # moves with the sensor's share
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_safety, self.desired_curvature,
