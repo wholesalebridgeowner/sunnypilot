@@ -1,0 +1,12 @@
+test_constant (test_shadow_preview.PreviewTests.test_constant) ... ok
+test_gap (test_shadow_preview.PreviewTests.test_gap) ... ok
+test_invalid (test_shadow_preview.PreviewTests.test_invalid) ... ok
+test_missing_camera (test_shadow_preview.PreviewTests.test_missing_camera) ... ok
+test_no_extrapolation (test_shadow_preview.PreviewTests.test_no_extrapolation) ... ok
+test_reject_wrong_route (test_shadow_preview.PreviewTests.test_reject_wrong_route) ... ok
+test_yaw_and_symmetry (test_shadow_preview.PreviewTests.test_yaw_and_symmetry) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.059s
+
+OK

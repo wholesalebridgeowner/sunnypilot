@@ -1,0 +1,37 @@
+null error 8.575671046743596e-17
+command phase ms .4375,.5,.5625 [-0.  0.  0.] small perturbations 72 [0. 0. 0.] meander min 0.0
+(0, 1, 0) main 5 windows 47 paired [0. 0. 0.] both 0 cmd [0. 0. 0.] phase ms [-0. -0. -0.] group ms [0. 0. 0.]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [4.709 3.664 4.003] range [0. 0. 0.] [0. 0. 0.]
+command phase ms .4375,.5,.5625 [24.  25.3 25.9] small perturbations 67 [ 9.85 10.82 -1.5 ] meander min 5.46
+(0.6, 1, 0.3333333333333333) main 5 windows 47 paired [10.75 12.32 -0.59] both 0 cmd [ 4.6   6.   -4.54] phase ms [-206.1   67.6  110.8] group ms [402.5 270.2 187.9]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [5.184 4.095 3.868] range [  6.38   5.46 -15.35] [ 16.19  24.56 224.6 ]
+command phase ms .4375,.5,.5625 [23.  21.  21.1] small perturbations 69 [10.18 10.12 -0.24] meander min 4.76
+(0.8, 1, 0.3333333333333333) main 5 windows 47 paired [11.19 10.93 -0.06] both 0 cmd [ 4.79  4.37 -2.84] phase ms [-264.6   24.2   77.6] group ms [357.7 256.7 187.6]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [5.219 4.056 3.888] range [  6.73   4.76 -12.97] [ 16.73  21.28 156.72]
+command phase ms .4375,.5,.5625 [ 4.  12.4 18. ] small perturbations 65 [-1.39  6.7   1.79] meander min 3.59
+(0.8, 1, 0) main 5 windows 47 paired [-1.43  6.86  2.75] both 0 cmd [-0.13  7.25  2.09] phase ms [192.8 177.8 164.3] group ms [181.2 143.1 114.5]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [4.612 3.907 4.066] range [ -2.76   3.59 -11.79] [   2.83  234.33 2466.27]
+command phase ms .4375,.5,.5625 [ 1.2  8.1 13.3] small perturbations 66 [-1.22  5.26  2.29] meander min 2.75
+(1, 1, 0) main 5 windows 47 paired [-1.29  5.33  3.15] both 0 cmd [-0.13  6.05  3.52] phase ms [155.9 147.6 139.4] group ms [149.8 127.3 108.1]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [4.623 3.844 4.119] range [-3.05  2.75 -9.65] [2.19000e+00 1.99480e+02 2.34864e+03]
+command phase ms .4375,.5,.5625 [-1.5  3.   7.6] small perturbations 67 [-0.96  3.41  3.21] meander min 1.63
+(1.5, 1, 0) main 5 windows 47 paired [-0.97  3.47  3.35] both 0 cmd [-0.11  4.22  5.08] phase ms [105.1 102.4  99.4] group ms [103.2  95.5  87.7]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [4.645 3.741 4.125] range [-1.92  1.63 -7.83] [1.43000e+00 1.09960e+02 1.56151e+03]
+command phase ms .4375,.5,.5625 [-2.2  1.1  4.7] small perturbations 68 [-0.77  2.48  3.02] meander min 1.11
+(2, 1, 0) main 5 windows 47 paired [-0.79  2.49  3.38] both 0 cmd [-0.09  3.21  5.27] phase ms [79.1 77.9 76.6] group ms [78.3 74.8 71.1]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [4.659 3.693 4.11 ] range [-1.5   1.11 -6.03] [4.0000e-01 9.6400e+00 4.6581e+02]
+command phase ms .4375,.5,.5625 [-1.8 10.  18.5] small perturbations 55 [-1.72  8.02  3.1 ] meander min 4.24
+(1, 2, 0) main 5 windows 47 paired [-1.95  8.92  8.33] both 0 cmd [-0.21  8.55  7.81] phase ms [229.5 240.6 248.5] group ms [238.1 264.8 271. ]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [4.581 3.974 4.333] range [ -7.24   4.24 -11.83] [-6.50000e-01  2.65210e+02  3.88167e+03]
+command phase ms .4375,.5,.5625 [-4.   1.7  8.9] small perturbations 57 [-1.29  4.69  4.48] meander min 2.12
+(1.5, 2, 0) main 5 windows 47 paired [-1.49  5.17  9.47] both 0 cmd [-0.17  5.42 17.54] phase ms [151.3 155.1 159. ] group ms [154.  164.6 173.8]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [4.611 3.842 4.319] range [-22.58   2.12  -9.05] [-6.50000e-01  1.79850e+02  3.83696e+03]
+command phase ms .4375,.5,.5625 [15.  14.  14.5] small perturbations 67 [8.73 7.38 0.16] meander min 3.75
+(1, 1, 0.25) main 5 windows 47 paired [9.94 8.54 1.01] both 0 cmd [ 4.13  3.68 -0.29] phase ms [-211.2   33.6   76.5] group ms [339.  221.3 164.7]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [5.15  3.986 3.988] range [  5.92   3.75 -11.19] [ 15.3   16.29 250.67]
+command phase ms .4375,.5,.5625 [23.1 19.5 18. ] small perturbations 70 [10.56  9.06 -0.65] meander min 4.3
+(1, 1, 0.3333333333333333) main 5 windows 47 paired [11.42  9.55 -0.22] both 0 cmd [ 4.94  3.37 -1.6 ] phase ms [-301.5   -6.    52.7] group ms [326.3 240.9 181.3]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [5.241 4.038 3.898] range [  6.93   4.3  -11.62] [ 17.05  19.17 121.93]
+command phase ms .4375,.5,.5625 [24.6 17.7 14.6] small perturbations 71 [10.96  8.49 -0.73] meander min 3.08
+(1.5, 1, 0.3333333333333333) main 5 windows 47 paired [11.7   8.57 -0.64] both 0 cmd [ 5.14  2.37 -0.81] phase ms [-352.4  -51.2   12.7] group ms [279.7 209.  160.8]
+Dec7 31 [3.901 3.549 3.619] recorded [4.709 3.664 4.003] sim [5.271 4.02  3.919] range [ 7.12  3.08 -9.97] [17.48 16.14 48.36]

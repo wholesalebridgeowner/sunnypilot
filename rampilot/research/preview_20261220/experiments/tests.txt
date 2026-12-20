@@ -1,0 +1,11 @@
+test_detector (test_replay.Checks.test_detector) ... ok
+test_fail_closed (test_replay.Checks.test_fail_closed) ... ok
+test_prefix_and_null (test_replay.Checks.test_prefix_and_null) ... ok
+test_reference (test_replay.Checks.test_reference) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.695s
+
+OK
+ref average detector weight 0.14
+today average detector weight 0.694

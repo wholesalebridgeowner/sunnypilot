@@ -1,0 +1,46 @@
+development offset 1.0 windows [(12, 10, 'straight'), (12, 170, 'straight'), (12, 330, 'straight'), (13, 10, 'straight'), (13, 330, 'straight'), (14, 170, 'bend'), (14, 330, 'bend'), (15, 10, 'bend'), (15, 170, 'bend'), (15, 330, 'straight'), (16, 330, 'straight'), (17, 10, 'straight'), (17, 330, 'straight'), (18, 10, 'straight'), (18, 170, 'straight'), (18, 330, 'straight'), (19, 330, 'straight'), (23, 10, 'bend'), (23, 170, 'straight'), (23, 330, 'straight'), (24, 170, 'bend'), (24, 330, 'straight')]
+straight 16 median [-0.578 -0.843] range [[-1.67 -3.88]
+ [-0.05  0.42]] both 34
+entry 9.5 s MAE baseline 0.1483 % change [-0.196  0.049  0.269]
+exit 14.3 s MAE baseline 0.1539 % change [-3.297 -0.26   1.181]
+steady 43.7 s MAE baseline 0.1006 % change [-0.252 -0.012  0.024]
+max command delta 0.0455
+holdout offset 1.0 windows [(26, 10, 'bend'), (26, 330, 'straight'), (27, 10, 'bend'), (27, 170, 'straight'), (27, 330, 'bend'), (28, 10, 'bend'), (28, 170, 'straight'), (28, 330, 'bend'), (29, 330, 'straight')]
+straight 4 median [-0.433 -0.774] range [[-1.05 -2.65]
+ [ 0.55  6.87]] both 23
+per window [[-0.73 -0.08]
+ [ 0.12 -0.74]
+ [-0.12 -1.26]
+ [-0.86 -0.91]]
+entry 13.1 s MAE baseline 0.0852 % change [0.    0.194 0.357]
+exit 9.1 s MAE baseline 0.1931 % change [0.302 0.686 1.422]
+steady 22.6 s MAE baseline 0.0801 % change [-0.076  0.146  0.66 ]
+max command delta 0.0209
+development offset 5.0 windows [(11, 370, 'straight'), (12, 50, 'straight'), (12, 210, 'straight'), (12, 370, 'straight'), (13, 50, 'straight'), (13, 370, 'straight'), (14, 210, 'bend'), (14, 370, 'bend'), (15, 50, 'bend'), (15, 210, 'straight'), (15, 370, 'straight'), (16, 370, 'straight'), (17, 50, 'straight'), (17, 370, 'straight'), (18, 50, 'straight'), (18, 210, 'straight'), (18, 370, 'straight'), (19, 210, 'straight'), (19, 370, 'straight'), (22, 370, 'bend'), (23, 50, 'bend'), (23, 210, 'straight'), (23, 370, 'straight'), (24, 210, 'bend'), (24, 370, 'straight')]
+straight 19 median [-0.644 -0.751] range [[-1.31 -3.72]
+ [-0.19 -0.19]] both 36
+entry 9.0 s MAE baseline 0.1348 % change [-0.143  0.126  0.383]
+exit 15.1 s MAE baseline 0.1593 % change [-2.501 -0.113  1.227]
+steady 33.5 s MAE baseline 0.114 % change [-0.78  -0.023  0.11 ]
+max command delta 0.0443
+holdout offset 5.0 windows [(26, 50, 'bend'), (26, 370, 'straight'), (27, 50, 'bend'), (27, 210, 'straight'), (27, 370, 'bend'), (28, 50, 'bend'), (28, 210, 'bend'), (28, 370, 'bend'), (29, 370, 'bend')]
+straight 2 median [-0.438 -0.027] range [[-1.36 -1.35]
+ [ 0.42  2.54]] both 20
+entry 13.6 s MAE baseline 0.0873 % change [-0.56   0.175  0.555]
+exit 12.6 s MAE baseline 0.1853 % change [0.431 0.864 1.517]
+steady 23.0 s MAE baseline 0.0832 % change [0.034 0.168 0.528]
+max command delta 0.0197
+development offset 9.0 windows [(11, 410, 'straight'), (12, 90, 'straight'), (12, 250, 'straight'), (12, 410, 'straight'), (13, 90, 'straight'), (13, 410, 'straight'), (14, 250, 'bend'), (14, 410, 'straight'), (15, 90, 'bend'), (15, 250, 'straight'), (15, 410, 'straight'), (16, 410, 'straight'), (17, 90, 'straight'), (17, 410, 'straight'), (18, 90, 'straight'), (18, 250, 'straight'), (18, 410, 'straight'), (19, 250, 'straight'), (19, 410, 'straight'), (22, 410, 'straight'), (23, 90, 'bend'), (23, 250, 'straight'), (23, 410, 'straight'), (24, 250, 'bend'), (24, 410, 'bend'), (8, 90, 'straight')]
+straight 21 median [-0.598 -0.931] range [[-1.55 -3.26]
+ [ 0.08 -0.03]] both 34
+entry 10.3 s MAE baseline 0.1396 % change [-0.172  0.146  0.428]
+exit 12.6 s MAE baseline 0.1535 % change [-2.322 -0.223  1.41 ]
+steady 22.6 s MAE baseline 0.1152 % change [-0.915  0.013  0.267]
+max command delta 0.0371
+holdout offset 9.0 windows [(26, 90, 'bend'), (26, 410, 'straight'), (27, 90, 'bend'), (27, 250, 'straight'), (27, 410, 'bend'), (28, 90, 'straight'), (28, 250, 'bend'), (28, 410, 'bend'), (29, 250, 'bend'), (29, 410, 'bend')]
+straight 3 median [-0.153 -0.603] range [[-1.03 -2.06]
+ [ 0.93  1.26]] both 23
+entry 16.8 s MAE baseline 0.0892 % change [-0.253  0.147  0.494]
+exit 13.7 s MAE baseline 0.164 % change [0.341 0.615 1.141]
+steady 29.5 s MAE baseline 0.0805 % change [-0.021  0.122  0.407]
+max command delta 0.0214

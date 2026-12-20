@@ -1,0 +1,18 @@
+intervals [(960, 1140)] windows 10 mean engagement 0.69
+detector median [-9.22 -5.78 -0.71 -6.81 -4.   -1.56] worst [-5.85 -4.67 -0.11 -5.47 -3.41 -0.63] all six lower 36 of 36
+ungated median [-14.1   -8.34  -1.6   -9.53  -7.17  -3.22] worst [-9.64 -6.49 -0.34 -7.7  -6.18 -1.89] all six lower 36 of 36
+intervals [(960, 1140), (1200, 1311), (1352, 1426), (1482, 1574), (1608, 1632), (1668, 1693)] windows 23 mean engagement 0.72
+detector median [-10.12  -6.12  -1.04  -6.76  -5.24  -1.69] worst [-7.23 -4.3  -0.04 -5.36 -4.32 -0.68] all six lower 36 of 36
+ungated median [-13.38  -8.07  -1.81  -9.67  -6.91  -2.84] worst [-9.32 -5.21 -0.4  -7.81 -6.02 -2.02] all six lower 36 of 36
+intervals [(1886, 2019), (2060, 2098)] windows 9 mean engagement 0.71
+detector median [-14.75  -5.07  -1.03 -12.07  -7.08  -1.6 ] worst [-10.03  -2.84  -0.05  -9.61  -6.1   -1.09] all six lower 36 of 36
+ungated median [-17.33  -5.82  -1.21 -12.19  -6.79  -2.25] worst [-12.18  -4.31  -0.18  -9.66  -5.86  -1.48] all six lower 36 of 36
+intervals [(960, 1140), (1200, 1311), (1352, 1426), (1482, 1574), (1608, 1632), (1668, 1693), (1886, 2019), (2060, 2098)] windows 32 mean engagement 0.72
+detector median [-11.46  -5.89  -1.02  -8.36  -5.81  -1.69] worst [-8.32 -4.32 -0.04 -6.67 -4.94 -0.94] all six lower 36 of 36
+ungated median [-14.22  -7.39  -1.83 -10.66  -6.9   -2.59] worst [-9.5  -5.18 -0.34 -8.41 -5.94 -1.71] all six lower 36 of 36
+intervals [(960, 1140), (1200, 1311), (1352, 1426), (1482, 1574), (1608, 1632), (1668, 1693)] windows 23 mean engagement 0.72
+detector median [-11.95  -5.57   0.    -7.01  -6.1   -1.43] worst [-6.75 80.66  5.61 -5.07 28.82 -0.28] all six lower 24 of 48
+ungated median [-15.53  -8.33   0.05 -10.01  -7.96  -2.54] worst [-8.7  22.6   7.13 -7.26 -2.8  -0.86] all six lower 24 of 48
+intervals [(1886, 2019), (2060, 2098)] windows 9 mean engagement 0.71
+detector median [-18.6   -3.17   0.16 -12.22  -8.05  -0.96] worst [ -9.57 135.24   7.57  -8.59  30.56   1.73] all six lower 23 of 48
+ungated median [-20.47  -4.3    0.08 -12.34  -7.51  -1.54] worst [-11.63 155.7   20.06  -8.61  23.91  12.93] all six lower 24 of 48

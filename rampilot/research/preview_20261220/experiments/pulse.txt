@@ -1,0 +1,26 @@
+windows 10 recorded [8.67 3.41 3.22]
+lag 3.5 failed [0 0 0] of 120
+1 pairs 120 median [ 0.    0.02 -0.02  0.01  0.02 -0.12 -0.02] off/on slow jitter lane [ 8.67  3.22 39.61] [ 8.67  3.22 39.56] all lower 0.15
+2 pairs 120 median [ 26.48  -4.05  -0.41   3.77 -13.1   -0.67  26.36] off/on slow jitter lane [ 8.67  3.22 39.61] [10.54  3.3  50.4 ] all lower 0.008
+lag 4 failed [0 0 0] of 120
+1 pairs 120 median [-0.    0.03 -0.29 -0.   -0.03 -0.04 -0.06] off/on slow jitter lane [ 9.7   2.97 41.46] [ 9.7   2.95 41.46] all lower 0.192
+2 pairs 120 median [ 24.16  -6.33  -0.62   4.44 -14.51  -0.35  25.58] off/on slow jitter lane [ 9.7   2.97 41.46] [11.57  2.97 53.79] all lower 0.033
+lag 6 failed [ 9  8 11] of 120
+1 pairs 111 median [-0.01  0.   -0.16 -0.03  0.01 -0.33  0.  ] off/on slow jitter lane [14.61  4.13 60.12] [14.45  4.1  59.75] all lower 0.225
+2 pairs 108 median [ 16.64 -11.7   -1.69   6.11 -17.44   1.29  20.88] off/on slow jitter lane [14.61  4.12 59.84] [16.67  4.05 70.01] all lower 0.065
+lag 8 failed [63 63 68] of 120
+1 pairs 57 median [ 0.    0.   -0.01  0.    0.    0.    0.  ] off/on slow jitter lane [24.43  4.33 83.86] [24.41  4.33 86.43] all lower 0.123
+2 pairs 48 median [  7.3  -14.26  -1.29   4.33 -22.02  -0.09  12.36] off/on slow jitter lane [22.7   4.25 80.26] [23.63  4.19 91.88] all lower 0.146
+windows 9 recorded [7.73 1.86 1.6 ]
+lag 3.5 failed [0 0 0] of 108
+1 pairs 108 median [-0.51 -0.47 -0.66 -0.33 -0.33 -0.1  -0.29] off/on slow jitter lane [ 7.73  1.6  37.89] [ 7.65  1.58 37.53] all lower 0.009
+2 pairs 108 median [33.71  0.22  0.97  7.07 -8.09  0.32 30.89] off/on slow jitter lane [ 7.73  1.6  37.89] [ 9.93  1.67 49.16] all lower 0.0
+lag 4 failed [0 0 0] of 108
+1 pairs 108 median [-0.61  1.4  -0.22 -0.46  0.27 -0.32 -0.32] off/on slow jitter lane [ 8.49  1.57 39.31] [ 8.45  1.6  39.13] all lower 0.0
+2 pairs 108 median [33.   -1.54  0.65  7.98 -8.01  1.88 31.62] off/on slow jitter lane [ 8.49  1.57 39.31] [10.64  1.64 51.84] all lower 0.0
+lag 6 failed [0 0 1] of 108
+1 pairs 108 median [-0.74  1.09  0.13 -0.3   0.12 -0.64 -0.12] off/on slow jitter lane [11.55  2.29 53.97] [11.33  2.31 53.54] all lower 0.056
+2 pairs 107 median [ 33.   -10.8   -1.15  11.13 -16.51   5.6   27.37] off/on slow jitter lane [11.55  2.3  53.66] [14.73  2.3  69.32] all lower 0.0
+lag 8 failed [29 28 30] of 108
+1 pairs 79 median [-0.15  0.    0.   -0.06  0.    0.    0.  ] off/on slow jitter lane [17.69  2.51 74.35] [17.22  2.5  74.35] all lower 0.114
+2 pairs 72 median [ 20.47 -15.62   1.49  13.62 -20.48   7.6   23.36] off/on slow jitter lane [16.65  2.47 73.41] [20.93  2.53 91.68] all lower 0.014

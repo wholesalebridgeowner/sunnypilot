@@ -1,0 +1,19 @@
+test_delay (validate_twin.TwinTests.test_delay) ... ok
+test_physics (validate_twin.TwinTests.test_physics) ... ok
+test_replay (validate_twin.TwinTests.test_replay) ... ok
+test_splits (validate_twin.TwinTests.test_splits) ... ok
+test_detector (test_replay.Checks.test_detector) ... ok
+test_fail_closed (test_replay.Checks.test_fail_closed) ... ok
+test_prefix_and_null (test_replay.Checks.test_prefix_and_null) ... ok
+test_reference (test_replay.Checks.test_reference) ... ok
+test_delay (verify_closed.Tests.test_delay) ... ok
+test_feedback (verify_closed.Tests.test_feedback) ... ok
+test_identity (verify_closed.Tests.test_identity) ... ok
+test_prefix (verify_closed.Tests.test_prefix) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.271s
+
+OK
+ref average detector weight 0.14
+today average detector weight 0.694

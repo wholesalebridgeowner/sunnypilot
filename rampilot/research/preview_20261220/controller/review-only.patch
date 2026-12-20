@@ -1,0 +1,11 @@
+--- a/selfdrive/controls/lib/rampilot_bend_strength.py
++++ b/selfdrive/controls/lib/rampilot_bend_strength.py
+@@ -35,7 +35,7 @@
+ FACTOR_MIN = 1.5
+ BLEND_V = (20.0, 25.0)  # m/s, about 45 and 56 mph
+ GAIN_RATE = 0.1         # per s; the gain is fixed factor / learned factor - 1, so 0 to 0.33
+-EXTRA_MAX = 0.4         # m/s^2, a fifth of full torque at the fixed factor
++EXTRA_MAX = 0.0         # Offline comparison: preserve bend tracking, suppress extra feed-forward.
+ LC_TAIL_S = 1.0
+ 
+ 

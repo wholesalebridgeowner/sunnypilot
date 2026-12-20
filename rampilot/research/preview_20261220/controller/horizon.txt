@@ -1,0 +1,6 @@
+0.427177 Dec 7 acceleration RMS difference from recorded command 9.479049965158401e-06
+0.498773 Dec 7 acceleration RMS difference from recorded command 0.007164462599829649
+1 Dec 7 acceleration RMS difference from recorded command 0.044125617495818115
+2 Dec 7 acceleration RMS difference from recorded command 0.07329164022620778
+5 Dec 7 acceleration RMS difference from recorded command 0.09923984276192807
+10 Dec 7 acceleration RMS difference from recorded command 0.10512239068024287

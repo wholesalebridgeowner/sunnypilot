@@ -1,0 +1,5 @@
+dec 320 RMSE, abs p95, max in CAN-equivalent units [0.782 1.767 4.274]
+full 3200 RMSE, abs p95, max in CAN-equivalent units [0.036 0.    0.768]
+am 1800 RMSE, abs p95, max in CAN-equivalent units [1.141 2.59  7.05 ]
+pm 3000 RMSE, abs p95, max in CAN-equivalent units [0.287 0.625 1.691]
+bend 1320 RMSE, abs p95, max in CAN-equivalent units [ 1.442  3.076 12.734]

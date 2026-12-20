@@ -1,0 +1,24 @@
+manual [('443_32', [64.45, 17.38, 2.56, 2.83, 4.82]), ('459_34', [60.42, 23.42, 5.95, 10.14, 2.94]), ('464_30', [63.66, 80.68, 5.92, 11.21, 5.09]), ('466_49', [58.42, 52.88, 5.4, 7.43, 4.63]), ('466_50', [59.92, 45.21, 8.07, 5.47, 5.2])]
+matched ids [0 1 2 3 4] [48 59 24 67 64] max gap 0.5448841337530723
+manual 5 [60.42 45.21  5.92  7.43  4.82]
+assist [60.03 33.98  6.34  3.79  1.62]
+Dec7 [62.57 17.29  3.68  2.85  2.16]
+ifc [60.03 36.41  5.79  3.11  1.62]
+matched pairs, manual/assist/ifc
+[[64.45 17.38 63.91 33.98 36.41]
+ [60.42 23.42 60.03 29.1  29.1 ]
+ [63.66 80.68 63.6  41.07 42.65]
+ [58.42 52.88 58.61 28.28 30.87]
+ [59.92 45.21 59.92 48.65 48.65]]
+3 0 within envelope 24 extrema 41.0 range cm 63.2 std cm 12.03
+3 1 within envelope 24 extrema 43.0 range cm 65.35 std cm 12.58
+3 2 within envelope 24 extrema 41.0 range cm 63.29 std cm 12.64
+5 0 within envelope 24 extrema 41.0 range cm 63.2 std cm 12.03
+5 1 within envelope 24 extrema 41.0 range cm 64.04 std cm 12.45
+5 2 within envelope 24 extrema 41.0 range cm 61.49 std cm 12.45
+7 0 within envelope 24 extrema 41.0 range cm 63.2 std cm 12.03
+7 1 within envelope 24 extrema 41.0 range cm 62.54 std cm 12.31
+7 2 within envelope 24 extrema 41.0 range cm 59.86 std cm 12.34
+8 0 within envelope 24 extrema 41.0 range cm 63.2 std cm 12.03
+8 1 within envelope 24 extrema 41.0 range cm 61.97 std cm 12.28
+8 2 within envelope 24 extrema 41.0 range cm 59.63 std cm 12.29

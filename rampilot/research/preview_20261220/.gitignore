@@ -1,0 +1,7 @@
+*.npz
+*.npy
+*.zst
+*.bz2
+*.zip
+*.png
+__pycache__/

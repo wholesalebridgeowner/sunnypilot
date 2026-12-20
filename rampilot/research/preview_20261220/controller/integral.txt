@@ -1,0 +1,1 @@
+free integral 100Hz Dec 7 RMSE CAN units 0.717024360856718 max absolute I error 0.01220387644701984

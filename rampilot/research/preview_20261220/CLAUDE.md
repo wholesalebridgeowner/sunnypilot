@@ -1,0 +1,1 @@
+Read TASKS.md and README.md before editing. Claude owns road preview and time alignment. Use the bundled derived replay data. Keep this work offline. Review Codex's sign conversions and report evidence on the draft PR.

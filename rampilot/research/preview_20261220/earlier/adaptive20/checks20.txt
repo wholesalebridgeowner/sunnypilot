@@ -1,0 +1,18 @@
+prefix test passed
+continuous slow RMS change -15.783434638295773
+median turning extrema 41.0
+median turning extrema 41.0
+39 peaks median shift ms 0.0 amplitude percent -10.440116165184008
+adaptive motion [-13.38  -8.07  -1.81] command [-9.67 -6.91 -2.84] all6 36
+worst motion and command [-4.1   0.94 -0.55] [-4.98 -2.17  0.59] windows increasing [0 1 0] [0 0 1]
+faster motion worst window start 1216.008505821228
+fixed 75% motion [-15.93  -8.38  -1.83] command [-10.6   -8.    -3.24] all6 36
+current only motion [-15.04  -7.78  -1.55] command [-9.9  -5.95 -2.56] all6 36
+without prior motion [-14.22  -8.37  -0.92] command [-9.2  -5.42 -1.24] all6 30
+wider sensitivity
+adaptive motion [-15.53  -8.33   0.05] command [-10.01  -7.96  -2.54] all6 24
+worst motion and command [-6.5  -0.8   0.78] [-4.93 -2.69  0.61] windows increasing [ 0  0 17] [0 0 1]
+faster motion worst window start 1482.0084955692291
+fixed 75% motion [-18.39  -8.78   0.05] command [-10.91  -9.29  -2.8 ] all6 24
+current only motion [-1.722e+01 -7.880e+00  1.000e-02] command [-10.16  -6.82  -2.31] all6 24
+without prior motion [-16.16  -8.1    0.11] command [-9.6  -6.32 -0.78] all6 17

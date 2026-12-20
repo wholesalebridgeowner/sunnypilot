@@ -1,0 +1,16 @@
+0 N 130 r 0.939 rmse 0.215
+start 6 first/last forecast issued [ 8.5 20.5] predicted time [ 8.5 20.5] peak 1.22
+start 35 first/last forecast issued [34.5 42.6] predicted time [34.5 42.6] peak 1.17
+start 88 first/last forecast issued [ 90. 115.] predicted time [ 90. 115.] peak 1.16
+2 N 130 r 0.939 rmse 0.216
+start 6 first/last forecast issued [ 6.5 18.5] predicted time [ 8.5 20.5] peak 1.24
+start 35 first/last forecast issued [32.5 41.5] predicted time [34.5 43.5] peak 1.19
+start 88 first/last forecast issued [ 88. 113.] predicted time [ 90. 115.] peak 1.17
+5 N 130 r 0.939 rmse 0.216
+start 6 first/last forecast issued [ 3.5 15.5] predicted time [ 8.5 20.5] peak 1.24
+start 35 first/last forecast issued [29.5 38.5] predicted time [34.5 43.5] peak 1.16
+start 88 first/last forecast issued [ 85. 110.] predicted time [ 90. 115.] peak 1.16
+10 N 130 r 0.938 rmse 0.216
+start 6 first/last forecast issued [-1.6 10.5] predicted time [ 8.4 20.5] peak 1.25
+start 35 first/last forecast issued [24.5 33.5] predicted time [34.5 43.5] peak 1.18
+start 88 first/last forecast issued [ 79.9 105. ] predicted time [ 89.9 115. ] peak 1.1

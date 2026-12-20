@@ -1,0 +1,8 @@
+windows 10 prefix/null passed
+forecast opposes command excursion 11 of 227
+mode 1 fraction trimmed 0.098 median trim when used 0.0038
+mode 2 fraction trimmed 0.862 median trim when used 0.0161
+windows 9 prefix/null passed
+forecast opposes command excursion 16 of 230
+mode 1 fraction trimmed 0.086 median trim when used 0.0061
+mode 2 fraction trimmed 0.894 median trim when used 0.0197
