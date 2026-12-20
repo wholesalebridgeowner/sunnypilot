@@ -1,6 +1,6 @@
-"""RamPilot motion-sensor feedback: from about 45 to 62 mph part of the truck's quick turn from livePose, the slow part
-from the wheel reading, 48cb508's push back at every speed, the wheel reading during lane changes and whenever livePose is
-not good.
+"""RamPilot motion-sensor feedback: from about 45 to 70 mph the truck's quick turn from livePose, the slow part from the
+wheel reading and a softer push back that moves with the sensor's share; both ease back to 48cb508 from 70 to 78 mph, during
+lane changes and whenever livePose is not good.
 The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and the real
 controlsd.state_control on made-up messages (skipped where the compiled messaging library is missing)."""
 import math
@@ -29,11 +29,11 @@ class TestSettings:
     from openpilot.selfdrive.controls.lib import rampilot_soft_pushback as rsp
     assert rpf.BLEND_V == rsp.BLEND_V == (18.0, 20.0)
     assert (rpf.SLOW_TAU, rpf.LC_TAU, rpf.MAX_SHIFT, rpf.STALE_S, rpf.DT) == (3.0, 0.5, 0.5, 0.2, 0.01)
-    assert rpf.FADE_V == (27.7, 29.5) and rpf.MOTION_MAX == 0.6 and rpf.AHEAD_S == 0.02
+    assert rpf.FADE_V == (31.3, 34.9) and rpf.MOTION_MAX == 1.0 and rpf.AHEAD_S == 0.02 and rpf.PUSH_SHARE == 0.78
 
-  @pytest.mark.parametrize("gone", ["OFF_BELOW", "PUSH_SHARE", "PUSH_V", "speed_shares"])
-  def test_no_softer_push_left(self, gone):
-    assert not hasattr(rpf, gone)
+  @pytest.mark.parametrize("gone", ["OFF_BELOW", "PUSH_V", "speed_shares", "push_share"])
+  def test_one_share_for_both(self, gone):
+    assert not hasattr(rpf, gone)                                     # no speed rule of its own for the push back
     assert not hasattr(PoseFeedback(), "share") and not hasattr(PoseFeedback(), "soft")
 
   def test_same_car_as_the_bend_strength(self):
@@ -46,16 +46,17 @@ class TestMotionShare:
   def test_none_below_40_mph(self, v):
     assert motion_share(v) == 0.0
 
-  @pytest.mark.parametrize("v", [20.0, 24.0, 27.7])
-  def test_motion_sensor_from_45_to_62_mph(self, v):
+  @pytest.mark.parametrize("v", [20.0, 24.0, 27.7, 31.3])
+  def test_motion_sensor_from_45_to_70_mph(self, v):
     assert motion_share(v) == rpf.MOTION_MAX
 
   def test_straight_line_on(self):
     assert motion_share(19.0) == pytest.approx(0.5 * rpf.MOTION_MAX)
 
-  def test_fades_out_from_62_to_66_mph_48cb508_above(self):
-    assert motion_share(28.6) == pytest.approx(0.5 * rpf.MOTION_MAX)
-    for v in (29.5, 31.0, 33.5, 36.0, 60.0):
+  def test_fades_out_from_70_to_78_mph_48cb508_above(self):
+    assert motion_share(33.1) == pytest.approx(0.5 * rpf.MOTION_MAX)
+    assert motion_share(32.2) == pytest.approx(0.75 * rpf.MOTION_MAX)
+    for v in (34.9, 36.0, 38.4, 60.0):
       assert motion_share(v) == 0.0
 
   @pytest.mark.parametrize("v", [float("nan"), float("inf"), None, "x"])
@@ -183,14 +184,14 @@ class TestRule:
     _run(pf, rpf.LC_TAU)
     assert pf.weight == rpf.MOTION_MAX
 
-  @pytest.mark.parametrize("v", [20.0, 25.0, 27.7])
-  def test_motion_sensor_at_45_to_62_mph(self, v):
+  @pytest.mark.parametrize("v", [20.0, 25.0, 27.7, 31.3])
+  def test_motion_sensor_at_45_to_70_mph(self, v):
     pf = PoseFeedback()
     _run(pf, 5.0, v=v)
     assert pf.weight == rpf.MOTION_MAX
 
-  @pytest.mark.parametrize("v", [29.5, 31.0, 33.5, 37.0])
-  def test_above_66_mph_it_is_48cb508(self, v):
+  @pytest.mark.parametrize("v", [34.9, 36.0, 37.0, 38.4])
+  def test_above_78_mph_it_is_48cb508(self, v):
     pf = PoseFeedback()
     _run(pf, 5.0, v=v)
     assert pf.weight == 0.0
@@ -198,13 +199,13 @@ class TestRule:
 
   def test_fades_with_speed_without_a_jump(self):
     pf = PoseFeedback()
-    _run(pf, 5.0, v=26.0)
+    _run(pf, 5.0, v=30.0)
     assert pf.weight == rpf.MOTION_MAX
-    _run(pf, 5.0, v=28.6)
+    _run(pf, 5.0, v=33.1)
     assert pf.weight == pytest.approx(0.5 * rpf.MOTION_MAX)
     last = pf.weight
     for k in range(300):
-      pf.update(True, 26.0 + 4.0 * k / 300, 0.0, 0.0, True, False)
+      pf.update(True, 30.0 + 5.0 * k / 300, 0.0, 0.0, True, False)
       assert abs(pf.weight - last) <= TICK / rpf.LC_TAU + 1e-12
       last = pf.weight
     assert pf.weight == 0.0
@@ -250,6 +251,78 @@ class TestRule:
       assert math.isfinite(change)
       assert abs(change) * max(v, 1.0) ** 2 <= rpf.MAX_SHIFT + 1e-9
       assert 0.0 <= pf.weight <= 1.0
+
+
+class TestPushShare:
+  def test_48cb508_to_start_with(self):
+    assert PoseFeedback().push_share == 1.0
+
+  @pytest.mark.parametrize("v", [20.0, HWY, 27.7, 31.3])
+  def test_softer_with_the_sensor_fully_in(self, v):
+    pf = PoseFeedback()
+    _run(pf, 5.0, v=v)
+    assert pf.push_share == pytest.approx(rpf.PUSH_SHARE)
+
+  @pytest.mark.parametrize("v,want", [(5.0, 1.0), (17.9, 1.0), (19.0, 0.89), (33.1, 0.89), (34.9, 1.0), (40.0, 1.0)])
+  def test_by_speed(self, v, want):
+    pf = PoseFeedback()
+    _run(pf, 5.0, v=v)
+    assert pf.push_share == pytest.approx(want)
+
+  def test_always_moves_with_the_sensor_share(self):
+    rng = random.Random(11)
+    pf = PoseFeedback()
+    last = pf.push_share
+    for _ in range(20000):
+      v = rng.choice([rng.uniform(15, 40), HWY, 33.0])
+      active = rng.random() > 0.01
+      pf.update(active, v, rng.uniform(-0.003, 0.003), rng.uniform(-0.2, 0.2), rng.random() > 0.02, rng.random() < 0.05)
+      share = pf.push_share
+      assert share == pytest.approx(1.0 - pf.weight / rpf.MOTION_MAX * (1.0 - rpf.PUSH_SHARE))
+      assert rpf.PUSH_SHARE - 1e-12 <= share <= 1.0
+      if active:                                                      # steering off: 48cb508 at once, nothing to step
+        assert abs(share - last) <= (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU + 1e-12   # never a step
+      else:
+        assert share == 1.0
+      last = share
+
+  def test_lane_change_walks_back_to_48cb508_and_returns(self):
+    pf = PoseFeedback()
+    _run(pf, 5.0)
+    _run(pf, rpf.LC_TAU / 2, lc=True)
+    assert pf.push_share == pytest.approx(1.0 - 0.5 * (1.0 - rpf.PUSH_SHARE))
+    _run(pf, rpf.LC_TAU / 2, lc=True)
+    assert pf.push_share == 1.0
+    _run(pf, rpf.LC_TAU)
+    assert pf.push_share == pytest.approx(rpf.PUSH_SHARE)
+
+  @pytest.mark.parametrize("bad", [dict(ok=False), dict(yaw=float("nan"))])
+  def test_bad_motion_sensor_walks_the_push_back_too(self, bad):
+    pf = PoseFeedback()
+    _run(pf, 5.0)
+    assert _run(pf, TICK, **bad) == 0.0                               # the sensor part at once
+    assert pf.push_share == pytest.approx(rpf.PUSH_SHARE + (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU)
+    _run(pf, rpf.LC_TAU - TICK, **bad)
+    assert pf.push_share == 1.0                                       # 48cb508 within LC_TAU: no softer push without the sensor
+    _run(pf, rpf.LC_TAU)
+    assert pf.push_share == pytest.approx(rpf.PUSH_SHARE)
+
+  @pytest.mark.parametrize("kw", [dict(active=False), dict(v=float("nan")), dict(v=0.5)])
+  def test_off_is_48cb508_at_once(self, kw):
+    pf = PoseFeedback()
+    _run(pf, 5.0)
+    _run(pf, TICK, **kw)
+    assert pf.push_share == 1.0
+
+  def test_easing_out_from_70_to_78_mph_has_no_jump(self):
+    pf = PoseFeedback()
+    _run(pf, 5.0, v=30.0)
+    last = pf.push_share
+    for k in range(400):
+      pf.update(True, 30.0 + 6.0 * k / 400, 0.0, 0.0, True, False)
+      assert abs(pf.push_share - last) <= (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU + 1e-12
+      last = pf.push_share
+    assert pf.push_share == 1.0
 
 
 def _car(name):
@@ -404,12 +477,13 @@ class TestRunsInControlsd:
     _hold(c, 1.0, 0.2)
     assert (c.LaC.rampilot_curvature_shift, c.LaC.rampilot_push_share) == (0.0, 1.0)
 
-  @pytest.mark.parametrize("v", [HWY, 31.0])
-  def test_48cb508_push_back_with_a_good_pose(self, monkeypatch, v):
+  @pytest.mark.parametrize("v,want", [(HWY, 0.78), (31.0, 0.78), (33.1, 0.89), (36.0, 1.0)])
+  def test_push_back_with_a_good_pose(self, monkeypatch, v, want):
     c = _controls(monkeypatch)
     _good_pose(c, 0.0)
     _hold(c, 4.0, 0.2, v=v)
-    assert c.LaC.rampilot_push_share == 1.0
+    assert c.LaC.rampilot_push_share == pytest.approx(want)
+    assert c.LaC.rampilot_push_share == c.pose_feedback.push_share
 
   def test_update_ages_the_pose_from_the_messages_times(self, monkeypatch):
     c = _controls(monkeypatch)
@@ -486,6 +560,7 @@ class TestRunsInControlsd:
     _good_pose(c, 0.2 / HWY)
     _hold(c, 3.0, lc=log.LaneChangeState.laneChangeStarting)
     assert abs(c.LaC.rampilot_curvature_shift) * HWY ** 2 < 0.01
+    assert c.LaC.rampilot_push_share == 1.0
 
   def test_late_pose_drops_to_the_wheel_reading(self, monkeypatch):
     c = _controls(monkeypatch)
@@ -495,6 +570,7 @@ class TestRunsInControlsd:
     c.pose_age = rpf.STALE_S + 0.01
     _hold(c, 0.01)
     assert c.LaC.rampilot_curvature_shift == 0.0
+    assert rpf.PUSH_SHARE < c.LaC.rampilot_push_share < 1.0           # walking back, not a step
 
   def test_off_when_steering_is_off(self, monkeypatch):
     c = _controls(monkeypatch)
@@ -525,7 +601,9 @@ class TestWiring:
     i = body.index("self.LaC.rampilot_curvature_shift = self.pose_feedback.update(")
     assert i < body.index("steer, steeringAngleDeg, lac_log = self.LaC.update(") < i + 600
     assert "pose_on = CC.latActive and not self.LaC.extension._nnlc_enabled" in body
-    assert "rampilot_push_share" not in self.src                     # the controller's push back stays 48cb508's
+    assert self.src.count("rampilot_push_share") == 1
+    j = body.index("self.LaC.rampilot_push_share = self.pose_feedback.push_share if pose_on else 1.0")
+    assert i < j < body.index("steer, steeringAngleDeg, lac_log = self.LaC.update(")
 
   def test_controller_logs_the_wheel_reading_and_works_from_the_measured_turn(self):
     assert "pid_log.actualLateralAccel = float(actual_lateral_accel)" in self.lac
