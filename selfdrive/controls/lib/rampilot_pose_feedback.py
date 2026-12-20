@@ -21,9 +21,10 @@ integral carries on from its value, so the first moments after one are not 48cb5
     the quick turn from the sensor raised the faster-than-1.4 s jiggle more than 10 % in most windows (0.6: a few).
   - during a lane change the sensor's part walks out at 1/LC_TAU per second (0.3 s from 0.6) and back after; whenever
     livePose is late (older than STALE_S against controlsd's other inputs, against this device's own monotonic clock,
-    which locationd stamps it with, or since it last arrived), stamped ahead of either, says its inputs, sensors, vision
-    or yaw are not good, or the camera is not calibrated, it drops out at once (the wheel reading only) and walks back
-    in at the same rate when good again. A replay of an old drive on another clock never uses it. Changes in speed walk the same
+    which locationd stamps it with, or since it last arrived), stamped more than AHEAD_S (20 ms) ahead of either (up to
+    20 ms ahead counts as fresh), says its inputs, sensors, vision or yaw are not good, or the camera is not calibrated,
+    it drops out at once (the wheel reading only) and walks back in at the same rate when good again. A replay on
+    another clock is not used unless that clock happens to sit within STALE_S behind or AHEAD_S ahead of the stamps. Changes in speed walk the same
     straight line, never faster than LC_TAU end to end. The integral carries on from its value, as it does through
     every other change.
   - the two readings may differ by at most MAX_SHIFT (0.5 m/s^2); on the recorded drives they differ by more 0.02-0.11 %
