@@ -28,7 +28,7 @@ class TestSettings:
   def test_values(self):
     from openpilot.selfdrive.controls.lib import rampilot_soft_pushback as rsp
     assert rpf.BLEND_V == rsp.BLEND_V == (18.0, 20.0)
-    assert (rpf.SLOW_TAU, rpf.LC_TAU, rpf.MAX_SHIFT, rpf.STALE_S, rpf.DT) == (3.0, 0.5, 0.5, 0.2, 0.01)
+    assert (rpf.SLOW_TAU, rpf.LC_TAU, rpf.MAX_SHIFT, rpf.STALE_S, rpf.DT, rpf.REENTRY_S) == (3.0, 0.5, 0.5, 0.2, 0.01, 1.0)
     assert rpf.FADE_V == (31.3, 34.9) and rpf.MOTION_MAX == 1.0 and rpf.AHEAD_S == 0.02 and rpf.PUSH_SHARE == 0.78
 
   @pytest.mark.parametrize("gone", ["OFF_BELOW", "PUSH_V", "speed_shares", "push_share"])
@@ -138,6 +138,8 @@ class TestRule:
 
   def test_comes_on_gently_in_a_straight_line_over_lc_tau(self):
     pf = PoseFeedback()
+    _run(pf, rpf.REENTRY_S - TICK)
+    assert pf.weight == 0.0                                           # waits REENTRY_S of good livePose first
     pf.update(True, HWY, 0.0, 0.0, True, False)
     assert pf.weight == pytest.approx(TICK / rpf.LC_TAU)
     _run(pf, rpf.LC_TAU / 2 - TICK)
@@ -158,12 +160,19 @@ class TestRule:
     assert pf.weight == rpf.MOTION_MAX
 
   @pytest.mark.parametrize("bad", [dict(ok=False), dict(yaw=float("nan")), dict(yaw=float("inf"))])
-  def test_bad_motion_sensor_is_the_wheel_reading_at_once(self, bad):
+  def test_bad_motion_sensor_fades_its_last_good_part_out_without_a_step(self, bad):
     pf = PoseFeedback()
     _run(pf, 5.0)
-    _run(pf, 0.2, yaw=0.3 / HWY)
-    assert _run(pf, TICK, **bad) == 0.0
-    assert pf.bias is None and pf.shift == 0.0
+    last = _run(pf, 0.2, yaw=0.3 / HWY)                               # a quick turn: a real part from the sensor
+    held = pf.held
+    assert abs(last) > 0.5 * abs(held) > 0.0
+    for k in range(1, int(round(rpf.LC_TAU / TICK)) + 1):
+      change = _run(pf, TICK, yaw=0.3 / HWY, **bad) if "yaw" not in bad else _run(pf, TICK, **bad)
+      assert pf.bias is None
+      assert change == pytest.approx(pf.weight * held)                # nothing new from the sensor
+      assert abs(change - last) <= abs(held) * TICK / rpf.LC_TAU + 1e-15
+      last = change
+    assert change == 0.0 and pf.shift == 0.0 and pf.weight == 0.0    # the wheel reading within LC_TAU
 
   @pytest.mark.parametrize("bad", [dict(ok=False), dict(yaw=float("nan"))])
   def test_bad_motion_sensor_walks_out_and_back_in(self, bad):
@@ -173,6 +182,8 @@ class TestRule:
     assert pf.weight == pytest.approx(rpf.MOTION_MAX - TICK / rpf.LC_TAU)
     _run(pf, rpf.LC_TAU - TICK, **bad)
     assert pf.weight == 0.0 and pf.bias is None                       # 48cb508 within LC_TAU, not 3.5 s
+    _run(pf, rpf.REENTRY_S - TICK)
+    assert pf.weight == 0.0                                           # back in only after REENTRY_S unbroken
     _run(pf, rpf.LC_TAU)
     assert pf.weight == rpf.MOTION_MAX
 
@@ -304,7 +315,7 @@ class TestPushShare:
     assert pf.push_share == pytest.approx(rpf.PUSH_SHARE + (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU)
     _run(pf, rpf.LC_TAU - TICK, **bad)
     assert pf.push_share == 1.0                                       # 48cb508 within LC_TAU: no softer push without the sensor
-    _run(pf, rpf.LC_TAU)
+    _run(pf, rpf.REENTRY_S + rpf.LC_TAU - TICK)
     assert pf.push_share == pytest.approx(rpf.PUSH_SHARE)
 
   @pytest.mark.parametrize("kw", [dict(active=False), dict(v=float("nan")), dict(v=0.5)])
@@ -323,6 +334,79 @@ class TestPushShare:
       assert abs(pf.push_share - last) <= (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU + 1e-12
       last = pf.push_share
     assert pf.push_share == 1.0
+
+
+def _pattern(pf, seconds, bad_ticks, good_ticks, v=28.0, start=0):
+  """livePose good and bad in a repeating pattern (Codex #89), yaw held per 20 Hz sample, wheel straight; per tick
+  (good, change, weight, push share)."""
+  out = []
+  for k in range(start, start + int(round(seconds / TICK))):
+    good = (k % (bad_ticks + good_ticks)) >= bad_ticks
+    yaw = 0.01 * math.sin((k // 5) * 0.7)                             # a new sample every 5 ticks
+    out.append((good, pf.update(True, v, 0.0, yaw, good, False), pf.weight, pf.push_share))
+  return out
+
+
+PATTERNS = [(5, 5), (1, 1), (2, 8), (9, 1), (1, 30), (1, 99), (20, 60)]
+
+
+class TestFlickeringPose:
+  @pytest.mark.parametrize("bad,good", PATTERNS)
+  def test_warm_flicker_is_48cb508_within_lc_tau_and_stays(self, bad, good):
+    pf = PoseFeedback()
+    _run(pf, 5.0, v=28.0)
+    assert pf.weight == rpf.MOTION_MAX and pf.push_share == pytest.approx(rpf.PUSH_SHARE)
+    rows = _pattern(pf, 10.0, bad, good)
+    settle = int(round(rpf.LC_TAU / TICK))
+    for (_, c0, _, s0), (_, c1, _, s1) in zip(rows, rows[1:settle + 1]):   # walking out: no steps
+      assert abs(c1 - c0) <= rpf.MAX_SHIFT / 28.0 ** 2 * TICK / rpf.LC_TAU + 1e-15
+      assert abs(s1 - s0) <= (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU + 1e-12
+    for g, change, w, share in rows[settle:]:
+      assert w == 0.0 and share == 1.0 and change == 0.0              # wheel reading and 48cb508's push, every tick
+
+  @pytest.mark.parametrize("bad,good", PATTERNS)
+  def test_cold_flicker_never_softens(self, bad, good):
+    pf = PoseFeedback()
+    for g, change, w, share in _pattern(pf, 10.0, bad, good):
+      assert w == 0.0 and share == 1.0 and change == 0.0
+
+  @pytest.mark.parametrize("bad,good", PATTERNS)
+  def test_recovers_after_sustained_good_data(self, bad, good):
+    pf = PoseFeedback()
+    _run(pf, 5.0, v=28.0)
+    _pattern(pf, 3.0, bad, good)
+    _run(pf, TICK, v=28.0, ok=False)                                  # the last fault
+    _run(pf, rpf.REENTRY_S - TICK, v=28.0)
+    assert pf.weight == 0.0 and pf.push_share == 1.0
+    _run(pf, rpf.LC_TAU, v=28.0)
+    assert pf.weight == rpf.MOTION_MAX and pf.push_share == pytest.approx(rpf.PUSH_SHARE)
+
+  def test_random_faults_soft_push_only_with_the_sensor_ready_or_walking_out(self):
+    rng = random.Random(89)
+    pf = PoseFeedback()
+    since_bad, good_run = 10_000, 0
+    last = 0.0
+    for k in range(60_000):
+      good = rng.random() > (0.3 if (k // 3000) % 2 else 0.002)       # stretches of heavy and light flicker
+      lc = rng.random() < 0.002
+      v = 28.0 + 4.0 * math.sin(k / 3000)
+      change = pf.update(True, v, 0.0, 0.01 * math.sin(k / 37), good, lc)
+      if (good_run + 1 if good else 0) < rpf.REENTRY_S / TICK:        # waiting after a fault: only the held part, fading
+        assert abs(change - last) <= rpf.MAX_SHIFT / v ** 2 * TICK / rpf.LC_TAU * 1.01 + 1e-12
+      last = change
+      since_bad = 0 if not good else since_bad + 1
+      good_run = good_run + 1 if good else 0
+      if pf.push_share < 1.0:
+        assert good_run >= rpf.REENTRY_S / TICK or since_bad < rpf.LC_TAU / TICK + 1e-9
+      assert abs(pf.shift) <= pf.weight * rpf.MAX_SHIFT + 1e-9
+
+  def test_steady_pose_after_reentry_follows_the_sensor_again(self):
+    pf = PoseFeedback()
+    _run(pf, 5.0)
+    _pattern(pf, 2.0, 5, 5, v=HWY)
+    _run(pf, 15.0)                                                    # the slow part settles again (SLOW_TAU)
+    step = 0.2 / HWY ** 2
+    assert _run(pf, 0.1, yaw=step * HWY) == pytest.approx(rpf.MOTION_MAX * step, rel=0.05)
 
 
 def _car(name):
@@ -397,6 +481,53 @@ class TestController:
       assert abs(tb - last_t) < 0.01 and abs(lb.i - last_i) < 0.01
       last_t, last_i = tb, lb.i
     assert (b.rampilot_curvature_shift, b.rampilot_push_share) == (0.0, 1.0)
+
+  def test_sensor_drop_is_no_bigger_than_the_same_jump_in_the_wheel_reading(self, pair):
+    a, b, VM, params, CS = pair
+    pf = PoseFeedback()
+    for _ in range(500):                                              # settled on the motion sensor, steady error
+      b.rampilot_curvature_shift = pf.update(True, HWY, 0.1 / HWY ** 2, 0.1 / HWY, True, False)
+      b.rampilot_push_share = pf.push_share
+      _step(b, VM, params, CS, HWY, 0.3, 0.1)
+    for _ in range(30):                                               # a quick turn the wheel has not shown: shift ~0.2
+      b.rampilot_curvature_shift = pf.update(True, HWY, 0.1 / HWY ** 2, 0.3 / HWY, True, False)
+      b.rampilot_push_share = pf.push_share
+      tb0, _ = _step(b, VM, params, CS, HWY, 0.3, 0.1)
+    shift = pf.shift
+    assert shift > 0.15
+    b.rampilot_curvature_shift = pf.update(True, HWY, 0.1 / HWY ** 2, 0.3 / HWY, False, False)   # the sensor goes bad
+    b.rampilot_push_share = pf.push_share
+    tb1, _ = _step(b, VM, params, CS, HWY, 0.3, 0.1)
+    for _ in range(500):                                              # stock: settled, then the wheel reading jumps by the same
+      ta0, _ = _step(a, VM, params, CS, HWY, 0.3, 0.1 + shift)
+    ta1, _ = _step(a, VM, params, CS, HWY, 0.3, 0.1)
+    assert abs(ta1 - ta0) > 0.05                                      # the same jump in the wheel reading: a step
+    assert abs(tb1 - tb0) < 0.005                                     # the sensor's part fades: none
+
+  @pytest.mark.parametrize("cause", ["lane change", "bad pose", "interrupted lane change"])
+  def test_push_walks_back_with_a_carried_integral_and_no_jump(self, pair, cause):
+    a, b, VM, params, CS = pair
+    pf = PoseFeedback()
+    for _ in range(600):                                              # soft push, integral built on a steady error
+      b.rampilot_curvature_shift = pf.update(True, HWY, 0.1 / HWY ** 2, 0.1 / HWY, True, False)
+      b.rampilot_push_share = pf.push_share
+      tb, lb = _step(b, VM, params, CS, HWY, 0.3, 0.1)
+    assert pf.push_share == pytest.approx(rpf.PUSH_SHARE) and abs(lb.i) > 0.01
+    last_t, last_i, shares = tb, lb.i, []
+    for k in range(200):
+      lc = cause == "lane change" or (cause == "interrupted lane change" and k < 20)
+      ok = cause != "bad pose"
+      b.rampilot_curvature_shift = pf.update(True, HWY, 0.1 / HWY ** 2, 0.1 / HWY, ok, lc)
+      b.rampilot_push_share = pf.push_share
+      tb, lb = _step(b, VM, params, CS, HWY, 0.3, 0.1)
+      assert abs(tb - last_t) < 0.005 and abs(lb.i - last_i) < 0.005
+      last_t, last_i = tb, lb.i
+      shares.append(pf.push_share)
+    assert max(abs(x - y) for x, y in zip(shares, shares[1:])) <= (1.0 - rpf.PUSH_SHARE) * TICK / rpf.LC_TAU + 1e-12
+    if cause == "interrupted lane change":
+      assert shares[-1] == pytest.approx(rpf.PUSH_SHARE)              # back to the soft push once it ends, no wait
+    else:
+      assert shares[-1] == 1.0
 
   def test_with_the_soft_push_back(self, pair):
     a, b, VM, params, CS = pair

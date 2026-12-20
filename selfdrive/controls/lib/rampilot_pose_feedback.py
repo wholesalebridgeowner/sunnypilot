@@ -16,19 +16,25 @@ What it does, from BLEND_V[1] (about 45 mph) to FADE_V[0] (about 70 mph); 48cb50
     the wheel reading exactly as before; only the quick turn comes from the sensor, which has no play.
   - the push back (proportional and integral) is PUSH_SHARE (0.78 = 1.46 / 1.86) of 48cb508's, so the stronger truck
     gets the correction it got on Dec 7. Feed-forward, friction, bend extra and limits are 48cb508's.
-  - the two move together: the push back is 1 - (1 - PUSH_SHARE) x the sensor's share at every moment, so the softer
-    push never runs without the sensor (in the replays that alone let the truck wander and run closer to a line at
-    highway speed), and every hand-over below moves both.
+  - the two move together: the push back is 1 - (1 - PUSH_SHARE) x the sensor's share at every moment, and every
+    hand-over below moves both. After any fault the sensor's share walks out within LC_TAU and stays out until livePose
+    has been usable for REENTRY_S (1 s) without a break, so the softer push runs without the sensor's part for at most
+    LC_TAU after a fault, also when livePose flickers between good and bad (in the replays the softer push alone let
+    the truck wander and run closer to a line at highway speed). With STALE_S at 0.2 s, 1 s unbroken means at least
+    five fresh livePose messages. On engaging it also waits REENTRY_S before walking in.
   - why it eases out above 70 mph: on the first drives on 4fd26a0 the 45-62 mph back-and-forth came down to Dec 7's level
     on matched road roughness, but above 75 mph the faster-than-1.4 s jiggle rose over 48cb508's. In the replays that
-    jiggle comes with the sensor part (sensor alone 1.09-1.21 x 48cb508, push alone 0.98), and fading both between 70
-    and 78 mph keeps 62-75 mph where 4fd26a0 has it while 75-86 mph is 48cb508.
+    jiggle comes with the sensor part (sensor alone 1.09-1.21 x 48cb508, push alone 0.98). Fading both between 70
+    and 78 mph keeps 62-70 mph as 4fd26a0; at 75 mph 37.5 % of the sensor part is left, none from 78 mph. 70 and 78
+    are a first choice from 10 replay windows at 62-75 mph, not a tuned optimum.
   - during a lane change both walk to 48cb508 at 1/LC_TAU per second (0.5 s end to end) and back after; whenever
     livePose is late (older than STALE_S against controlsd's other inputs, against this device's own monotonic clock,
     which locationd stamps it with, or since it last arrived), stamped more than AHEAD_S (20 ms) ahead of either (up to
     20 ms ahead counts as fresh), says its inputs, sensors, vision or yaw are not good, or the camera is not calibrated,
-    the sensor drops out at once (the wheel reading only), the push walks back to 48cb508's at the same rate, and both
-    walk back in when it is good again. A replay on another clock is not used unless that clock happens to sit within
+    from then until livePose has been usable for REENTRY_S without a break no new livePose is used: the sensor's part
+    fades out on its last good reading as its share walks to none (at most LC_TAU, so there is no step in the torque
+    request, also when livePose flickers), the push walks back to 48cb508's with it, and both walk back in from none
+    after that. A replay on another clock is not used unless that clock happens to sit within
     STALE_S behind or AHEAD_S ahead of the stamps. Changes in speed walk the same straight line, never faster than LC_TAU
     end to end. The integral carries on from its value, as it does through every other change.
   - the two readings may differ by at most MAX_SHIFT (0.5 m/s^2); on the recorded drives they differ by more 0.02-0.11 %
@@ -37,13 +43,25 @@ The logged actualLateralAccel stays the wheel reading, so the hand-off (rampilot
 what they saw before. Off with the neural-network lateral control, and for every other car. Driver override,
 disengagement, the controller's output limit, torque, rate and Panda limits are unchanged.
 
-Evidence (closed loop on the truck model, calibrated yaw at livePose timing; replay script repo_pf29.py in the private
-tools folder ram-advisor-private/rampilot/drive-2026-12-17-manual/tools). Quick 1.4-4 s / slow wander / faster than
-1.4 s as a ratio to 48cb508, windows with the faster jiggle up more than 10 %, two fits of the truck where they exist:
-  - 45-62 mph (34 windows): as 4fd26a0, 0.62-0.64 / 1.01-1.06 / 0.98-1.01;
-  - 62-75 mph (10 windows): 0.68-0.73 / 0.92-0.94 / 1.03, 1 window (4fd26a0: 0.67-0.72 / 0.77-0.84 / 1.05-1.06, 3-5);
-  - 68-82 mph (37 windows): 0.90 / 0.94 / 1.01, none (4fd26a0: 0.78 / 0.80 / 1.09, 18);
-  - 75-86 mph (19 windows): 0.99 / 0.97-0.98 / 1.00, none (4fd26a0: 0.98-0.99 / 0.75-0.82 / 1.14-1.15, 13).
+Evidence (closed loop on the truck model, calibrated yaw at livePose timing; replay scripts repo_pf29.py and
+repo_pf30.py (this file) in the private tools folder ram-advisor-private/rampilot/drive-2026-12-17-manual/tools). Quick
+1.4-4 s / slow wander / faster than 1.4 s as a ratio to 48cb508; windows with the faster jiggle up more than 10 %;
+windows whose closest approach to a line is more than 3 cm closer / further than 48cb508's, and the worst; two fits of
+the truck where they exist:
+  - 45-62 mph (34 windows): 0.62-0.64 / 0.99-1.05 / 0.98-1.01; 8-13; closer 6-7, further 10-13, worst 16.5-16.6 cm
+    (4fd26a0: 0.62-0.64 / 1.01-1.06 / 0.98-1.01; 9-14; closer 7-8, worst 17.3-17.7 cm);
+  - 62-75 mph (10 windows): 0.68-0.73 / 0.93-0.95 / 1.03-1.04; 1-2; closer 0-1, worst 2.3-3.4 cm (4fd26a0: 0.67-0.72 /
+    0.77-0.84 / 1.05-1.06; 3-5; closer 0, worst 1.8-2.2 cm);
+  - 68-82 mph (37 windows): 0.90 / 0.94 / 1.01; none; closer none, worst 2.8 cm (4fd26a0: 0.78 / 0.80 / 1.09; 18;
+    closer 4, worst 7.2 cm);
+  - 75-86 mph (19 windows): 0.99 / 0.97-0.99 / 1.00; none; closer none (4fd26a0: 0.98-0.99 / 0.75-0.82 / 1.14-1.15; 13;
+    closer 1-2, worst 3.8-4.4 cm);
+  - 16 highway lane changes with the lane-change limit (lcship4.py): push in 0.73-0.74, back 0.41-0.44, jerk 1.59-1.68
+    (48cb508 1.63-1.74, 4fd26a0 1.66-1.67).
+Flickering livePose (tests): good and bad in patterns from 1/1 to 20/60 ticks, warm or cold: the wheel reading and
+48cb508's push within LC_TAU and on every tick after; recovery 1.5 s after the last fault. A sensor drop with a 0.2 m/s^2
+part in use moves the torque request by under 0.005 in a tick, against more than 0.05 for the same jump in the wheel
+reading.
 Replays measure the model of the truck; the road decides.
 """
 import math
@@ -61,6 +79,8 @@ LC_TAU = 0.5             # s: hand over to the wheel reading (lane change, speed
 MAX_SHIFT = 0.5          # m/s^2: the most the reading used may differ from the wheel reading
 STALE_S = 0.2            # s: livePose older than this is not used (it comes 20 times a second)
 AHEAD_S = 0.02           # s: livePose stamped further ahead of controlsd's newest input than this is not used
+REENTRY_S = 1.0          # s: unbroken usable livePose before the sensor (and with it the softer push) walks back in
+_REENTRY_TICKS = int(round(REENTRY_S / DT))
 
 
 def _ramp(v: float, lo: float, hi: float) -> float:
@@ -116,6 +136,8 @@ class PoseFeedback:
     self.weight = 0.0   # motion sensor's part of the quick turn: 0 = the wheel reading and push back, as 48cb508
     self.bias = None    # wheel minus motion sensor, curvature, averaged over SLOW_TAU
     self.shift = 0.0    # last change made to the measured turn, m/s^2 (for logs and tests)
+    self.good_ticks = 0  # controlsd cycles of unbroken usable livePose
+    self.held = 0.0     # the sensor's last good difference from the wheel reading, curvature: faded out after a fault
 
   @property
   def push_share(self) -> float:
@@ -127,6 +149,8 @@ class PoseFeedback:
     self.weight = 0.0
     self.bias = None
     self.shift = 0.0
+    self.good_ticks = 0
+    self.held = 0.0
 
   @staticmethod
   def _walk(w: float, target: float) -> float:
@@ -145,12 +169,31 @@ class PoseFeedback:
       self.reset()
       return 0.0
     good = bool(pose_ok) and math.isfinite(yaw)
-    self.weight = self._walk(self.weight, motion_share(v) if good and not lane_change else 0.0)
+    self.good_ticks = min(self.good_ticks + 1, _REENTRY_TICKS) if good else 0
+    waiting = self.good_ticks < _REENTRY_TICKS   # since a fault or engaging: nothing new from the sensor is used
+    self.weight = self._walk(self.weight, motion_share(v) if not waiting and not lane_change else 0.0)
 
-    if not good:
-      self.bias = None    # a bad or late motion sensor: the wheel reading at once
-      self.shift = 0.0
-      return 0.0
+    limit = MAX_SHIFT / v ** 2
+    diff = 0.0
+    if good:
+      pose = yaw / v
+      gap = wheel - pose
+      if self.bias is None:
+        self.bias = gap   # starts on the wheel reading exactly
+      else:
+        self.bias += DT / (SLOW_TAU + DT) * (gap - self.bias)
+      diff = min(max(pose + self.bias - wheel, -limit), limit)
+    else:
+      self.bias = None    # a bad or late motion sensor: start again from the wheel reading when it is good
+
+    if waiting:           # the last good part fades out with the weight: no step, nothing new
+      self.held = min(max(self.held, -limit), limit) if self.weight > 0.0 else 0.0
+      change = self.weight * self.held
+    else:
+      self.held = diff
+      change = self.weight * diff
+    self.shift = change * v ** 2
+    return change
 
     pose = yaw / v
     gap = wheel - pose
@@ -159,8 +202,8 @@ class PoseFeedback:
     else:
       self.bias += DT / (SLOW_TAU + DT) * (gap - self.bias)
 
-    limit = MAX_SHIFT / v ** 2
     diff = min(max(pose + self.bias - wheel, -limit), limit)
+    self.held = diff
     change = self.weight * diff
     self.shift = change * v ** 2
     return change
