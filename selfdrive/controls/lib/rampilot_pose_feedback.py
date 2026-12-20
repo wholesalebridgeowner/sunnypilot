@@ -39,7 +39,10 @@ What it does, from BLEND_V[1] (about 45 mph) to FADE_V[0] (about 70 mph); 48cb50
     wheel reading for longer than that. The 0.1 s is counted in cycles and on controlsd's monotonic clock from the last
     cycle that used the sensor, whichever ends first, so a late or irregular loop ends it sooner, not later (a cycle
     0.1 s or more after that one has none of it); the walks in and out stay at most DT/LC_TAU per cycle, so a late
-    cycle never steps the push or the share; its share and the push walk back to 48cb508's over LC_TAU, and both walk back
+    cycle never steps the push or the share. The 0.1 s runs from the last cycle that used the sensor, not from
+    livePose's own stamp: that cycle's sample can be up to STALE_S old, so a part is gone at most STALE_S + HELD_TAU
+    (0.3 s) after the livePose it came from. The walk back to 48cb508's push is 50 cycles, about 0.5 s at the measured
+    cadence, longer in wall time only if cycles come late; its share and the push walk back to 48cb508's over LC_TAU, and both walk back
     in from none after the wait. A replay on another clock is not used unless that clock happens to sit within
     STALE_S behind or AHEAD_S ahead of the stamps. Changes in speed walk the same straight line, never faster than LC_TAU
     end to end. The integral carries on from its value, as it does through every other change.
@@ -73,7 +76,10 @@ with the driver's hands on the wheel the request follows the wheel reading's dir
 coming late or irregularly (5 to 160 ms apart, 40,000 cycles with faults), no part is left 0.1 s after the last cycle
 that used the sensor by controlsd's clock; a first fault cycle 160 ms late (Codex #93) has none; a clock going
 backwards or missing is a fault; coming back, the share and the push move at most DT/LC_TAU a cycle however late the
-cycles are. The replays pass no clock and run on cycles alone.
+cycles are. The replays pass no clock and run on cycles alone. Measured cadence above 45 mph (full-rate logs of four
+drives, 104 min, 12/16-12/18): controlsd cycle gaps median 9.9 ms, 99.9th percentile 13.9-14.8 ms, longest 28 ms, none
+over 50 ms; livePose age at controlsd median 25-26 ms, 99.9th percentile 53-55 ms, longest 63 ms; livePose gaps longest
+115 ms; livePose flags bad on no cycle.
 Replays measure the model of the truck; the road decides.
 """
 import math
@@ -189,7 +195,8 @@ class PoseFeedback:
     livePose's logMonoTime; when given, coming back after a fault also needs REENTRY_S between the first and the latest
     livePose since it, and REENTRY_SAMPLES distinct ones, by their own send times. now_s is controlsd's monotonic clock;
     when given, the last good part is gone HELD_TAU after the last cycle that used the sensor by that clock too, also
-    when cycles come late, and a clock missing or going backwards counts as a fault."""
+    when cycles come late, and a clock that is not a finite number, goes backwards, or stops coming after it came
+    counts as a fault. None from the start (replays, unit tests) runs on cycles alone."""
     try:
       v, wheel, yaw = float(v_ego), float(wheel_curvature), float(yaw_rate)
     except (TypeError, ValueError):
@@ -201,6 +208,8 @@ class PoseFeedback:
     good = bool(pose_ok) and math.isfinite(yaw)
     clock_ok = True
     now = math.nan
+    if now_s is None and self.call_s is not None:
+      now_s = math.nan                    # the clock stopped coming after it came: a fault, not cycles-only mode
     if now_s is not None:                 # controlsd's own clock: elapsed time, whatever the cycles do
       try:
         now = float(now_s)

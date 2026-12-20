@@ -552,6 +552,34 @@ class TestElapsedTime:
         if t - used >= rpf.HELD_TAU - 1e-9:
           assert pf.shift == 0.0
 
+  def test_a_clock_that_stops_coming_is_a_fault_not_cycles_only(self):
+    pf = PoseFeedback()
+    t, ns = self._warm(pf, 3.0, yaw=3.0 / HWY)
+    pf.update(True, HWY, 0.0, 3.0 / HWY, True, False, ns + 50_000_000, None)
+    assert pf.good_ticks == 0 and pf.shift == 0.0 and pf.weight < rpf.MOTION_MAX
+
+  def test_no_clock_from_the_start_runs_on_cycles(self):
+    pf = PoseFeedback()
+    _run(pf, 5.0)
+    assert pf.weight == rpf.MOTION_MAX and pf.call_s is None
+
+  def test_the_part_ends_held_tau_after_the_last_use_not_the_stamp(self):
+    """Codex #95: a stamp repeated at 100 Hz stays usable until STALE_S (the age gate is controlsd's); the part then
+    fades from the last cycle that used it, so it is gone by STALE_S + HELD_TAU after the stamp."""
+    pf = PoseFeedback()
+    t, ns = self._warm(pf, 3.0, yaw=3.0 / HWY)
+    last_use = t
+    while t < 3.0 + rpf.STALE_S - 1e-9:                                # the same stamp, still fresh by the age gate
+      t = round(t + TICK, 6)
+      pf.update(True, HWY, 0.0, 3.0 / HWY, True, False, ns, t)
+      last_use = t
+    while t < 3.0 + rpf.STALE_S + rpf.HELD_TAU + 0.05:                 # older than STALE_S: controlsd says bad
+      t = round(t + TICK, 6)
+      pf.update(True, HWY, 0.0, 3.0 / HWY, False, False, ns, t)
+      if t - last_use >= rpf.HELD_TAU - 1e-9:
+        assert pf.shift == 0.0
+    assert last_use - 3.0 == pytest.approx(rpf.STALE_S, abs=TICK)
+
   @pytest.mark.parametrize("bad", [2.9, float("nan"), float("inf"), "x"])
   def test_a_clock_going_backwards_or_bad_is_a_fault(self, bad):
     pf = PoseFeedback()
