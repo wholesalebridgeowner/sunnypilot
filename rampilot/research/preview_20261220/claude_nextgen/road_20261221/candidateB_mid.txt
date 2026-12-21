@@ -1,0 +1,10 @@
+
+## mid / nominal: 11 windows
+Dec 7 (8c0f838)                slow  3.55 | quick 6.47 fast 1.90 | pushes 17.5 | lane 0.28 | cmd jitter  5.94
+4fd26a0 (truck now)            slow  5.80 | quick 3.04 fast 1.79 | pushes  6.3 | lane 0.30 | cmd jitter  6.24
+4fd26a0 without soft push      slow  3.69 | quick 3.99 fast 1.91 | pushes  9.4 | lane 0.31 | cmd jitter  8.58
+v4 (7aefb8a22)                 slow  5.88 | quick 3.04 fast 1.79 | pushes  6.1 | lane 0.30 | cmd jitter  6.26
+A on v4 (withdrawn)            slow  4.01 | quick 3.87 fast 1.89 | pushes  8.5 | lane 0.31 | cmd jitter  8.26
+B fc 0.08 Hz                   slow  5.72 | quick 3.46 fast 1.79 | pushes  9.6 | lane 0.30 | cmd jitter  6.20
+B fc 0.12 Hz                   slow  5.42 | quick 3.64 fast 1.79 | pushes  8.7 | lane 0.29 | cmd jitter  6.29
+B fc 0.12 on v4                slow  5.39 | quick 3.67 fast 1.79 | pushes  9.6 | lane 0.30 | cmd jitter  6.36

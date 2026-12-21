@@ -271,3 +271,11 @@ owner's private logs (`inc_*.npz`, not published). `pf_4fd26a0.py` and `pf_v4.py
 to a checkout. `nextgen6.py` rescales outputs by 2/factor, which is wrong for these builds (fixed 2.0); its results are
 not used. The "StarPilot + lane centring (stand-in)" row in `results/ng5_s_46b.txt` is not closed-loop and is withdrawn.
 `logs/`: same-road and phase tools on qlog extracts (positions stay private; scripts print metres only).
+
+## 16. Road check from the 12/21 full-detail logs (added 12/21)
+
+See `road_20261221/README.md`. In short: on the same straight stretches, slow lane weave is about 1.5× the 99fe323
+level once the soft push-back is present (commute 22/22 windows, drive home 20/27); 4fd26a0 has the smallest quick
+and fast truck motion of any recorded drive; highway reaction time is 0.38–0.45 s on every build (no large change);
+candidate A is withdrawn from install consideration after Codex #120–#123; candidate B (frequency-split soft push)
+recovers too little. §13's "no manual windows matched" was a script bug, now fixed (owner manual: 18 windows on the commute).

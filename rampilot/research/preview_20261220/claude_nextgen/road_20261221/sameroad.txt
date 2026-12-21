@@ -1,0 +1,19 @@
+drive mode     n    mph   lane    std    rms   mean  inert    jit  lfast   cjit     lq   wstd  width | vs reference: lane larger, std larger, inert larger
+46d   auto    25  74.98   7.03   8.61  13.42  -9.62   9.80   0.03   1.84   0.01   0.99   3.21   3.34
+45f   auto    22  75.09   4.45   5.98  12.59 -11.21   7.63   0.03   1.51   0.01   0.99   3.30   3.35 | 0/22  3/22  9/22
+      reference on these 22: mph 74.98 lane 6.89 std 8.60 rms 13.23 mean -9.37 inert 9.72 jit 0.03
+456   auto    20  80.05   2.99   6.44   9.31  -3.43   5.93   0.04   1.69   0.02   1.00   3.82   3.04 | 0/20  5/20  1/20
+      reference on these 20: mph 74.98 lane 6.92 std 8.60 rms 13.58 mean -10.26 inert 9.10 jit 0.03
+459   manual  18  79.76   5.13   7.92  11.53   6.00   9.10   0.04   1.59    nan   1.00   4.04   3.13 | 6/18  9/18  8/18
+      reference on these 18: mph 75.01 lane 7.20 std 8.95 rms 13.23 mean -9.50 inert 9.62 jit 0.03
+
+drive mode     n    mph   lane    std    rms   mean  inert    jit  lfast   cjit     lq   wstd  width | vs reference: lane larger, std larger, inert larger
+462   auto    31  77.01   4.16   6.17   8.79   6.22   6.38   0.03   1.39   0.02   0.99   8.11   3.24
+45d   auto    27  79.95   2.80   4.74  11.60   9.47   4.74   0.04   1.32   0.02   1.00   3.59   3.12 | 7/27  8/27  9/27
+      reference on these 27: mph 77.01 lane 4.27 std 6.17 rms 8.76 mean 6.22 inert 6.38 jit 0.03
+458   auto    15  79.67   2.94   5.33  12.78   7.78   3.80   0.04   1.63   0.02   1.00   3.83   3.17 | 7/15  7/15  5/15
+      reference on these 15: mph 76.05 lane 3.60 std 5.46 rms 8.13 mean 6.15 inert 5.43 jit 0.03
+454   auto    20  76.60   3.02   5.13  21.82   7.37   6.75   0.05   1.57   0.02   1.00   3.46   3.20 | 3/20  6/20  9/20
+      reference on these 20: mph 74.89 lane 4.46 std 6.28 rms 8.59 mean 6.30 inert 6.64 jit 0.03
+444   auto    18  79.05   2.02   3.83  13.43   7.50   5.91   0.04   1.47   0.02   1.00   3.37   3.19 | 3/18  3/18  7/18
+      reference on these 18: mph 75.74 lane 4.30 std 6.22 rms 8.44 mean 5.71 inert 6.64 jit 0.03

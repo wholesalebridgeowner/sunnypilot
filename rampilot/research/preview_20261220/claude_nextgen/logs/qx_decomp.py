@@ -23,4 +23,4 @@ def metrics(d, t0, t1, mode):
 S.metrics = metrics
 if __name__ == "__main__":
   sys.argv = [sys.argv[0]] + sys.argv[1:]
-  exec(compile(open(S.__file__).read().split('if __name__ == "__main__":')[1].replace("\n  ", "\n"), S.__file__, "exec"))
+  exec(compile(open(S.__file__).read().split('if __name__ == "__main__":')[1].replace("\n  ", "\n"), S.__file__, "exec"), vars(S))

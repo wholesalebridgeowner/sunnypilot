@@ -63,7 +63,7 @@ def metrics(d, t0, t1, mode):
   if not (cover(D, 0.85) and cover(CS, 0.35) and cover(PO, 0.45) and cover(CT, 0.35)): return "gap"
   kc = (CS[:, 0] >= t0) & (CS[:, 0] <= t1); kd = (D[:, 0] >= t0) & (D[:, 0] <= t1)
   act = CS[kc, 7] > 0.5
-  if CS[kc, 3].any() or CS[kc, 5].any() or CS[kc, 6].any() or (D[kd, 7] != 0).any(): return "driver"
+  if (mode == "auto" and CS[kc, 3].any()) or CS[kc, 5].any() or CS[kc, 6].any() or (D[kd, 7] != 0).any(): return "driver"
   if mode == "auto" and not act.all(): return "inactive"
   if mode == "manual" and act.any(): return "active"
   if np.nanmin(np.minimum(D[kd, 4], D[kd, 5])) < 0.7: return "conf"

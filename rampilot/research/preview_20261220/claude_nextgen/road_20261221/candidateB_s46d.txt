@@ -1,0 +1,10 @@
+
+## s46d / nominal: 9 windows
+Dec 7 (8c0f838)                slow  5.53 | quick 2.36 fast 1.91 | pushes  3.2 | lane 0.27 | cmd jitter  6.24
+4fd26a0 (truck now)            slow  6.52 | quick 1.59 fast 2.02 | pushes  4.5 | lane 0.26 | cmd jitter  7.92
+4fd26a0 without soft push      slow  5.11 | quick 1.78 fast 2.38 | pushes  4.0 | lane 0.21 | cmd jitter 11.98
+v4 (7aefb8a22)                 slow  7.17 | quick 1.70 fast 1.86 | pushes  4.0 | lane 0.28 | cmd jitter  5.68
+A on v4 (withdrawn)            slow  5.11 | quick 2.04 fast 2.03 | pushes  3.7 | lane 0.23 | cmd jitter  7.45
+B fc 0.08 Hz                   slow  6.27 | quick 1.67 fast 2.04 | pushes  4.3 | lane 0.28 | cmd jitter  7.94
+B fc 0.12 Hz                   slow  6.05 | quick 1.69 fast 2.05 | pushes  4.3 | lane 0.26 | cmd jitter  7.97
+B fc 0.12 on v4                slow  6.13 | quick 1.83 fast 1.87 | pushes  3.7 | lane 0.28 | cmd jitter  5.59
