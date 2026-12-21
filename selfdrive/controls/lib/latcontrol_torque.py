@@ -37,7 +37,7 @@ class LatControlTorque(LatControl):
     self.steering_angle_deadzone_deg = self.torque_params.steeringAngleDeadzoneDeg
     self.rampilot_bend_ff = 0.0  # RamPilot: extra for real bends, set by controlsd (rampilot_bend_strength.py); 0 = stock
     self.rampilot_yielding = False  # RamPilot: torque held back for the driver's hands (rampilot_handoff.py); False = stock
-    self.rampilot_soft = False  # RamPilot: half push back on small errors, set by controlsd (rampilot_soft_pushback.py); False = stock
+    self.rampilot_soft = False  # RamPilot: softer push back on small errors, set by controlsd (rampilot_soft_pushback.py); False = stock
     self.rampilot_curvature_shift = 0.0  # RamPilot: quick part of the turn from the motion sensor (rampilot_pose_feedback.py); 0 = stock
     self.rampilot_push_share = 1.0  # RamPilot: push back matched to the truck (rampilot_pose_feedback.py); 1 = stock
 

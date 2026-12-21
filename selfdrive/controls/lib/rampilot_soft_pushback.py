@@ -1,4 +1,4 @@
-"""RamPilot: the Ram 1500 pushes back on small lane-centring errors at half strength, and on larger ones at full strength.
+"""RamPilot: the Ram 1500 pushes back on small lane-centring errors at 70 % strength, and on larger ones at full strength.
 
 Why. On 12/17/2026 Mark steered by hand from 8:35 to 8:48 with cruise on, and RamPilot steered on the same roads before
 and after. His driving is the comfort target. The camera's request was not the problem: while he drove it asked for no
@@ -10,7 +10,7 @@ Since the winter tires (12/15) the truck turns about a tenth more for the same t
 1.56-1.68 after), which makes the same push back stronger still.
 
 What it does. Only the proportional part of the torque controller is changed, and only for small errors:
-  - below E0 (0.3 m/s^2 between the request and the truck's measured turn) it pushes back with K0 (half) of the stock
+  - below E0 (0.3 m/s^2 between the request and the truck's measured turn) it pushes back with K0 (70 %) of the stock
     strength; from E1 (0.8 m/s^2) on it is the stock strength; in between it grows in a straight line. A real drift,
     a gust, a bump that moves the truck, or a turn-in that the truck lags behind still gets the full push.
   - stock below BLEND_V[0] (about 40 mph), fully on from BLEND_V[1] (about 45 mph), in a straight line between. The
@@ -32,19 +32,30 @@ ram-advisor-private/rampilot/drive-2026-12-17-manual):
   - checked with the truck stickier, looser, slower, 20 % weaker or stronger and a stronger camera: better or equal in
     all but three 45-62 mph cases (looser by 40 %, 20 % stronger, camera 30 % stronger), and 10 % stronger is still better
     than today's controller on that truck. Replays measure the model of the truck; the road decides.
+
+Depth (12/21/2026 offline research, PR #65, not road-tested). The 12/21 full-detail logs showed the cost of K0 = 0.5 on
+the road: on the same straight 1 km stretches, same direction, slow drift in the lane (0.06-0.24 Hz) was about 1.5x the
+level of 99fe323, the last build without it: commute 7.03 (4fd26a0) vs 4.45 cm, larger on 22/22 stretches; drive home
+4.16 (48cb508) vs 2.80 cm, 20/27. Quick swings on 12/21 were the smallest of any recorded drive. K0 = 0.7 sits between
+those two road-tested settings (1.0 and 0.5). Replay on drives other than the two reserved for the final check
+(46d, 462): slow drift -16 % at 62-86 mph (47/51 windows better) and -17 % at 45-62 mph (7/8); quick swings +8 and
++11 %; request jitter 0.75-1.5 Hz +17 and +15 % (higher in every tuning window); bend exits about 2 cm wider on the
+tuning bends. Reserved drives, scored once after the value was frozen: slow drift better on 9/9, 8/10 and 3/3
+windows, request jitter +15 to +21 %, bend exits no wider (0/5). Seven changed truck models (slower, much slower, double play, stickier,
+looser, 20 % stronger or weaker): slow drift better on 44-49 of 51 windows each, request jitter +13 to +24 %.
 """
 import math
 
 from openpilot.selfdrive.controls.lib.rampilot_bend_strength import applies  # noqa: F401  (same car and controller)
 
-K0 = 0.5                # share of the stock push back for small errors
+K0 = 0.7                # share of the stock push back for small errors (0.5 on the truck 12/18-12/21, see "Depth" above)
 E0 = 0.3                # m/s^2 of error up to which K0 holds
 E1 = 0.8                # m/s^2 of error from which the stock push back holds
 BLEND_V = (18.0, 20.0)  # m/s, about 40 and 45 mph
-# Largest change of the controller's output, m/s^2 (a tenth of full torque at the fixed factor 2.0): the most that is
+# Largest change of the controller's output, m/s^2 (6 % of full torque at the fixed factor 2.0): the most that is
 # taken off the push back is (1 - share) * error * (1 + low-speed factor / v^2), largest at an error of 0.4 m/s^2 and
-# 20 m/s: 0.4 * 0.4 * 1.25 = 0.2.
-MAX_CHANGE = 0.2
+# 20 m/s: 0.6 * 0.4 * 0.4 * 1.25 = 0.12 (it was 0.4 * 0.4 * 1.25 = 0.2 at K0 = 0.5).
+MAX_CHANGE = 0.12
 
 
 def p_scale(error_lat_accel: float, v_ego: float) -> float:

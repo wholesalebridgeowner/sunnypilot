@@ -223,7 +223,7 @@ class TestController:
     b.rampilot_push_share = 0.78
     _, la = _step(a, VM, params, CS, HWY, 0.2, 0.0)
     _, lb = _step(b, VM, params, CS, HWY, 0.2, 0.0)
-    assert lb.p == pytest.approx(0.78 * la.p, rel=1e-5)             # 0.78 on top of the soft half
+    assert lb.p == pytest.approx(0.78 * la.p, rel=1e-5)             # 0.78 on top of the soft push back
 
   def test_ignored_with_nnlc(self):
     body = (ROOT / "selfdrive/controls/lib/latcontrol_torque.py").read_text(encoding="utf-8")

@@ -1,4 +1,4 @@
-"""RamPilot soft push-back: half the proportional push back for small lane-centring errors, full from 0.8 m/s^2, stock
+"""RamPilot soft push-back: 70 % of the proportional push back for small lane-centring errors, full from 0.8 m/s^2, stock
 below about 40 mph. The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and
 the real controlsd.state_control on made-up messages (skipped where the compiled messaging library is missing)."""
 import math
@@ -16,12 +16,12 @@ HWY = 30.0
 
 
 class TestRule:
-  @pytest.mark.parametrize("err, share", [(0.0, 0.5), (0.1, 0.5), (0.3, 0.5), (0.55, 0.75), (0.8, 1.0), (2.0, 1.0)])
+  @pytest.mark.parametrize("err, share", [(0.0, 0.7), (0.1, 0.7), (0.3, 0.7), (0.55, 0.85), (0.8, 1.0), (2.0, 1.0)])
   def test_share_by_error_size(self, err, share):
     assert p_scale(err, HWY) == pytest.approx(share)
     assert p_scale(-err, HWY) == pytest.approx(share)   # both sides alike
 
-  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (10.0, 1.0), (18.0, 1.0), (19.0, 0.75), (20.0, 0.5), (38.0, 0.5)])
+  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (10.0, 1.0), (18.0, 1.0), (19.0, 0.85), (20.0, 0.7), (38.0, 0.7)])
   def test_stock_at_low_speed_full_from_45_mph(self, v, share):
     assert p_scale(0.1, v) == pytest.approx(share)
 
@@ -30,7 +30,7 @@ class TestRule:
   def test_bad_numbers_are_stock(self, err, v):
     assert p_scale(err, v) == 1.0
 
-  def test_never_above_stock_never_below_half(self):
+  def test_never_above_stock_never_below_k0(self):
     rng = random.Random(7)
     for _ in range(5000):
       s = p_scale(rng.uniform(-3, 3), rng.uniform(0, 45))
@@ -42,7 +42,7 @@ class TestRule:
     assert max(abs(b - a) for a, b in zip(shares, shares[1:], strict=False)) <= 0.011   # no step
 
   def test_settings(self):
-    assert (rsp.K0, rsp.E0, rsp.E1, rsp.BLEND_V) == (0.5, 0.3, 0.8, (18.0, 20.0))
+    assert (rsp.K0, rsp.E0, rsp.E1, rsp.BLEND_V) == (0.7, 0.3, 0.8, (18.0, 20.0))
     from openpilot.selfdrive.controls.lib import rampilot_bend_strength
     assert rsp.applies is rampilot_bend_strength.applies
 
@@ -82,14 +82,14 @@ class TestController:
     assert pair[0].rampilot_soft is False
 
   @pytest.mark.parametrize("want, have", [(0.2, 0.0), (-0.2, 0.0), (0.5, 0.25), (0.0, 0.25)])
-  def test_small_error_half_the_push_back_rest_unchanged(self, pair, want, have):
+  def test_small_error_softer_push_back_rest_unchanged(self, pair, want, have):
     stock, soft, VM, params, CS = pair
     ang = _angle_for(VM, have, HWY)
     t0, l0 = _step(stock, VM, params, CS, HWY, want, ang)
     t1, l1 = _step(soft, VM, params, CS, HWY, want, ang)
-    assert l1.p == pytest.approx(0.5 * l0.p, rel=1e-6)
+    assert l1.p == pytest.approx(0.7 * l0.p, rel=1e-6)
     assert (l1.i, l1.f, l1.error) == (l0.i, l0.f, l0.error)          # integrator, feed-forward and logged error as stock
-    assert t1 - t0 == pytest.approx(-0.5 * l0.p / 2.0, abs=1e-6)     # 2.0 = the fixed factor
+    assert t1 - t0 == pytest.approx(-0.3 * l0.p / 2.0, abs=1e-6)     # 2.0 = the fixed factor
 
   @pytest.mark.parametrize("want", [1.0, -1.0, 2.5])
   def test_large_error_is_stock_to_the_last_bit(self, pair, want):
@@ -125,7 +125,7 @@ class TestController:
       d = abs(_step(soft, VM, params, CS, v, want, ang, extra)[0] - _step(stock, VM, params, CS, v, want, ang, extra)[0])
       worst = max(worst, d)
     assert worst <= rsp.MAX_CHANGE / 2.0 + 1e-6          # torque units: lateral acceleration / fixed factor 2.0
-    assert worst > 0.08                                   # and the bound is not loose by much
+    assert worst > 0.8 * rsp.MAX_CHANGE / 2.0             # and the bound is not loose by much
 
   @pytest.mark.parametrize("want", [6.0, -6.0])
   def test_full_torque_limit_and_warning_unchanged(self, pair, want):
@@ -157,7 +157,7 @@ class TestRunsInControlsd:
     c = _controls(monkeypatch, name)
     assert getattr(c.LaC, "rampilot_soft", False) is False
 
-  def test_small_wobble_gets_half_the_push_back_in_the_real_loop(self, monkeypatch):
+  def test_small_wobble_gets_the_softer_push_back_in_the_real_loop(self, monkeypatch):
     c = _controls(monkeypatch); stock = _controls(monkeypatch)
     stock.LaC.rampilot_soft = False
     out = []
@@ -168,7 +168,7 @@ class TestRunsInControlsd:
       for _ in range(50):
         cc, lac_log = ctl.state_control()
       out.append((cc.actuators.torque, lac_log.p))
-    assert out[0][1] == pytest.approx(0.5 * out[1][1], rel=1e-6)
+    assert out[0][1] == pytest.approx(0.7 * out[1][1], rel=1e-6)
     assert abs(out[0][0]) < abs(out[1][0])
 
 

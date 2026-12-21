@@ -76,7 +76,7 @@ class Controls(ControlsExt, ModelStateBase):
                          if rampilot_bend_strength.applies(self.CP) else None
     # RamPilot: steering gives way to the driver's hands and comes back gently (selfdrive/controls/lib/rampilot_handoff.py)
     self.handoff = rampilot_handoff.Handoff() if rampilot_handoff.applies(self.CP) else None
-    # RamPilot: half push back on small lane-centring errors (selfdrive/controls/lib/rampilot_soft_pushback.py)
+    # RamPilot: softer push back on small lane-centring errors (selfdrive/controls/lib/rampilot_soft_pushback.py)
     self.LaC.rampilot_soft = rampilot_soft_pushback.applies(self.CP)
     # RamPilot: lane changes push toward the new lane by at most 0.5 m/s^2 past the road (rampilot_lc_ceiling.py)
     self.lc_ceiling = rampilot_lc_ceiling.LaneChangeCeiling() if rampilot_lc_ceiling.applies(self.CP) else None
