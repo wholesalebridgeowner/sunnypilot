@@ -40,6 +40,7 @@ from openpilot.system.loggerd.xattr_cache import getxattr, setxattr
 from openpilot.common.swaglog import cloudlog
 from openpilot.system.version import get_build_metadata
 from openpilot.system.hardware.hw import Paths
+from openpilot.system.loggerd import rlog_archive
 
 
 ATHENA_HOST = os.getenv('ATHENA_HOST', 'wss://athena.comma.ai')
@@ -243,13 +244,22 @@ def retry_upload(tid: int, end_event: threading.Event, increase_count: bool = Tr
         break
 
 
+def parked_only_blocked(sm, item) -> bool:
+  # Apply to Wi-Fi-only full logs, including queued jobs that survive ignition changes.
+  if item.allow_cellular or not (item.path.endswith('/rlog.zst') or
+                                 os.path.dirname(item.path) == str(rlog_archive.archive(Paths.log_root()))):
+    return False
+  return (not sm.valid['deviceState'] or time.monotonic() - sm.recv_time['deviceState'] > 3.0
+          or sm['deviceState'].started or sm['deviceState'].networkMetered)
+
+
 def cb(sm, item, tid, end_event: threading.Event, sz: int, cur: int) -> None:
   # Abort transfer if connection changed to metered after starting upload
   # or if athenad is shutting down to re-connect the websocket
   if not item.allow_cellular:
     if (time.monotonic() - sm.recv_time['deviceState']) > DEVICE_STATE_UPDATE_INTERVAL:
       sm.update(0)
-      if sm['deviceState'].networkMetered:
+      if sm['deviceState'].networkMetered or parked_only_blocked(sm, item):
         raise AbortTransferException
 
   if end_event.is_set():
@@ -282,7 +292,7 @@ def upload_handler(end_event: threading.Event) -> None:
       sm.update(0)
       metered = sm['deviceState'].networkMetered
       network_type = sm['deviceState'].networkType.raw
-      if metered and (not item.allow_cellular):
+      if (metered and not item.allow_cellular) or parked_only_blocked(sm, item):
         retry_upload(tid, end_event, False)
         continue
 
@@ -409,7 +419,12 @@ def listDataDirectory(prefix='') -> list[str]:
     external_files = scan_dir(Paths.log_root_external(), prefix, Paths.log_root_external())
   except FileNotFoundError:
     external_files = []
-  return sorted(set(internal_files + external_files))
+  retained = []
+  for path in rlog_archive.archive(Paths.log_root()).glob('*.zst'):
+    fn = path.stem + '/rlog.zst'
+    if fn.startswith(prefix) and rlog_archive.archived(Paths.log_root(), fn):
+      retained.append(fn)
+  return sorted(set(internal_files + external_files + retained))
 
 
 @dispatcher.add_method
@@ -440,6 +455,8 @@ def uploadFilesToUrls(files_data: list[UploadFileDict]) -> UploadFilesToUrlRespo
       path = path_internal
     elif os.path.exists(path_external) or os.path.exists(strip_zst_extension(path_external)):
       path = path_external
+    elif retained := rlog_archive.archived(Paths.log_root(), file.fn):
+      path = retained
     else:
       failed.append(file.fn)
       continue

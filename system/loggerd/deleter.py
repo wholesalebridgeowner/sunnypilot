@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 from openpilot.system.hardware.hw import Paths
 from openpilot.common.swaglog import cloudlog
+from openpilot.system.loggerd import rlog_archive
 from openpilot.system.loggerd.config import get_available_bytes, get_available_percent
 from openpilot.system.loggerd.uploader import listdir_by_creation
 from openpilot.system.loggerd.xattr_cache import getxattr
@@ -48,7 +49,15 @@ def get_preserved_segments(dirs_by_creation: list[str]) -> set[str]:
 
 
 def deleter_thread(exit_event: threading.Event):
+  next_prune = 0.0
   while not exit_event.is_set():
+    if time.monotonic() >= next_prune:
+      next_prune = time.monotonic() + 600
+      try:
+        rlog_archive.prune(Paths.log_root())
+      except OSError:
+        cloudlog.exception("rlog archive cleanup failed")
+
     out_of_bytes = get_available_bytes(default=MIN_BYTES + 1) < MIN_BYTES
     out_of_percent = get_available_percent(default=MIN_PERCENT + 1) < MIN_PERCENT
 
@@ -62,6 +71,12 @@ def deleter_thread(exit_event: threading.Event):
 
         if any(name.endswith(".lock") for name in os.listdir(delete_path)):
           continue
+
+        # Only unlocked segments. A failed hard link must never block reclaiming video space.
+        try:
+          rlog_archive.retain(Paths.log_root(), delete_dir)
+        except OSError:
+          cloudlog.exception("rlog archive link failed")
 
         if Path(Paths.log_root_external()).is_mount():
           out_of_bytes_external = get_available_bytes(default=MIN_BYTES + 1, path_type="external") < MIN_BYTES
