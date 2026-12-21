@@ -19,7 +19,7 @@ include 462, so 462 is reserved for scoring but not for the plant fit.
 | h462 (10) | 4.05 → 3.50 | 8/10 | 3.17 → 3.38 | 10.15 → 12.25 | — |
 | h462_45 (3) | 5.80 → 4.04 | 3/3 | 3.43 → 3.92 | 6.24 → 7.20 | — |
 | hb (5 bends) | — | — | — | — | 31.0 → 30.9 cm (0/5 larger) |
-| 7 stressed plants, t62 | −12 to −20 % | 44–49/51 | +4 to +12 % | +13 to +24 % | — |
+| 7 stressed plants, t62 | −12 to −19 % | 44–49/51 | +4 to +12 % | +13 to +24 % | — |
 
 For scale, the same windows: K0 1.0 (no soft push-back) gives t62 slow 3.63, quick 3.15, jitter 13.67; the road ratio
 between the two road-tested settings was ≈ 1.5× slow drift, the simulator's 1.34× (0.5 vs 1.0 on t62).
