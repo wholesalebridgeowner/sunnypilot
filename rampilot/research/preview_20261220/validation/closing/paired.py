@@ -106,17 +106,51 @@ def pose_rows(route):
     return rows[rows[:, 0].argsort()]
 
 
+def set_floor(ctrl, floor):
+    import ast, types, math
+
+    env = {"math": math}
+    import subprocess
+
+    raw = subprocess.check_output(
+        [
+            "git",
+            "show",
+            "59f3892f8c123ff8802d6dcf8021c9d079642085:selfdrive/controls/lib/rampilot_soft_pushback.py",
+        ],
+        cwd=Path(__file__).parent,
+    )
+    tree = ast.parse(raw)
+    tree.body = [v for v in tree.body if isinstance(v, (ast.Assign, ast.FunctionDef))]
+    exec(compile(tree, "soft", "exec"), env)
+    assert env["K0"] == 0.7
+    env["K0"] = floor
+    fn = ctrl.torque.update.__func__
+    ctrl.torque.update = types.MethodType(
+        types.FunctionType(
+            fn.__code__,
+            dict(fn.__globals__, rampilot_p_scale=env["p_scale"]),
+            fn.__name__,
+            fn.__defaults__,
+            fn.__closure__,
+        ),
+        ctrl.torque,
+    )
+
+
 def trial(job):
     case, mode, stress = job[:3]
     mask = job[3] if len(job) > 3 else 0
     planner = mask - 32 if mask >= 32 else None
     if planner is not None:
         mask = 0
-    with open(str(case) + ".pkl", "rb") as cache:
+    held = len(job) > 5 and job[5] == "held"
+    directory = Path("floor120") if held else Path(".")
+    with (directory / (str(case) + ".pkl")).open("rb") as cache:
         route, _a, length, s, frames, data = pickle.load(cache)
-    if route not in ("46b", "46d", "45f"):
-        raise ValueError("requires 46b, 46d or 45f")
-    nominal = "prior" if route == "45f" else "current"
+    if route not in ("46b", "46d", "45f", "462"):
+        raise ValueError("requires 46b, 46d, 462 or 45f")
+    nominal = "dec18" if route == "462" else ("prior" if route == "45f" else "current")
     weights = (
         np.loadtxt(
             Path(c.__file__).resolve().parents[1] / "earlier/ifc/weights.csv",
@@ -138,7 +172,10 @@ def trial(job):
     )
     if variant:
         mode = "current"
+    floor = float(job[4]) if len(job) > 4 else None
     ctrl = arm(mode)
+    if floor is not None:
+        set_floor(ctrl, floor)
     lpf = avg = 0.0
     turn = 0.0
     lateral = 0.0
@@ -179,6 +216,7 @@ def trial(job):
     last = None
     B = q = 0.0
     z = []
+    aux = []
     error = ""
     dt = []
     prev_t = None
@@ -306,10 +344,10 @@ def trial(job):
                 )
             q = pq
         ref.weight = 0
-        ref_ex = (R * (d - w), ex[1]) if route == "45f" else ex
+        ref_ex = (R * (d - w), ex[1]) if route in ("45f", "462") else ex
         orig = ref.step(r, frames[stamp], ref_ex, freeze)[0]
         shift = d - ex[0] / R - w
-        if route == "45f":
+        if route in ("45f", "462"):
             poses = pose_rows(route)
             idx = np.searchsorted(poses[:, 0], time, "right") - 1
             if idx < 0 or time - poses[idx, 0] > 0.15 or not poses[idx, 4]:
@@ -420,6 +458,17 @@ def trial(job):
         diff[j] = (alt - base) / 350
         lane = sum(p.y[0] for p in source.laneLines[1:3]) / 2
         if sec >= 0:
+            if floor is not None:
+                aux.append(
+                    (
+                        alt,
+                        d - q,
+                        yaw,
+                        cs.vEgo,
+                        source.laneLines[2].y[0] - source.laneLines[1].y[0],
+                        d,
+                    )
+                )
             z.append(
                 [
                     sec,
@@ -438,6 +487,7 @@ def trial(job):
         "route": route,
         "case": case,
         "mode": trial_mode,
+        **({"floor": floor} if floor is not None else {}),
         "stress": stress,
         "failed": error,
         "elapsed": round(sec, 2),
@@ -468,6 +518,32 @@ def trial(job):
         else "",
     )
     result.update(startF=startF)
+    if floor is not None:
+        label = "held" if held else "trace"
+        transmitted, target, ya_delta, speed, width, rawtarget = np.array(aux).T
+        result.update(
+            startF=startF,
+            limited_jit=c.band(transmitted, 100, 0.75, 1.5),
+            mph=speed.mean() * 2.23694,
+            minline_cm=min(width * 0.5 - abs(y)) * 100,
+        )
+        np.save(
+            f"floor120/{label}_{case}_{job[3]}_{floor}_{lag}.npy",
+            np.array(
+                [
+                    time,
+                    y,
+                    cmd,
+                    transmitted,
+                    target,
+                    ya_delta,
+                    speed,
+                    width,
+                    rawtarget,
+                    raw,
+                ]
+            ).T,
+        )
     if route in ("45f", "46d"):
         grid = np.arange(_a, _a + length, 0.5) - _a
         samples = sorted(
