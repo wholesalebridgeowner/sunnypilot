@@ -6,6 +6,7 @@ from opendbc.car.lateral import FRICTION_THRESHOLD, get_friction
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.rampilot_soft_pushback import p_scale as rampilot_p_scale
+from openpilot.selfdrive.controls.lib.rampilot_closing_pushback import ClosingGate as RampilotClosingGate, p_share as rampilot_closing_share
 from openpilot.common.pid import PIDController
 
 from openpilot.sunnypilot.selfdrive.controls.lib.latcontrol_torque_ext import LatControlTorqueExt
@@ -40,6 +41,7 @@ class LatControlTorque(LatControl):
     self.rampilot_soft = False  # RamPilot: half push back on small errors, set by controlsd (rampilot_soft_pushback.py); False = stock
     self.rampilot_curvature_shift = 0.0  # RamPilot: quick part of the turn from the motion sensor (rampilot_pose_feedback.py); 0 = stock
     self.rampilot_push_share = 1.0  # RamPilot: push back matched to the truck (rampilot_pose_feedback.py); 1 = stock
+    self.rampilot_closing = RampilotClosingGate()  # RamPilot: soft push back only on what the truck is already closing (rampilot_closing_pushback.py)
 
     self.extension = LatControlTorqueExt(self, CP, CP_SP, CI)
 
@@ -58,6 +60,7 @@ class LatControlTorque(LatControl):
     if not active:
       output_torque = 0.0
       pid_log.active = False
+      self.rampilot_closing.reset()
     else:
       actual_curvature = -VM.calc_curvature(math.radians(CS.steeringAngleDeg - params.angleOffsetDeg), CS.vEgo, params.roll)
       # RamPilot: the turn the controller works from; the wheel reading, with its quick part from the motion sensor when set
@@ -92,7 +95,10 @@ class LatControlTorque(LatControl):
                                       freeze_integrator=freeze_integrator)
       if self.rampilot_soft and not self.extension._nnlc_enabled:
         # RamPilot: only the proportional part, and only for small errors; integrator, feed-forward and limits as stock
-        p_share = rampilot_p_scale(desired_lateral_accel - measured_lateral_accel, CS.vEgo)
+        soft_error = desired_lateral_accel - measured_lateral_accel
+        closing = self.rampilot_closing.update(True, measured_lateral_accel, soft_error)
+        # RamPilot: the soft share applies to the part of the error the truck is already closing, stock on the rest
+        p_share = rampilot_closing_share(rampilot_p_scale(soft_error, CS.vEgo), closing)
         if p_share < 1.0:
           self.pid.p *= p_share
           self.pid.control = float(np.clip(self.pid.p + self.pid.i + self.pid.d + self.pid.f, self.pid.neg_limit, self.pid.pos_limit))

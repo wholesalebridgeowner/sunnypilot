@@ -62,6 +62,9 @@ def pair():
   stock = LatControlTorque(CP.as_reader(), CP_SP.as_reader(), CI)
   soft = LatControlTorque(CP.as_reader(), CP_SP.as_reader(), CI)
   soft.rampilot_soft = True
+  # The soft share itself, as if the truck were already closing the whole error (rampilot_closing_pushback.py decides how
+  # much of it applies; its own tests cover that)
+  soft.rampilot_closing.update = lambda *a, **k: 1.0
   return stock, soft, VehicleModel(CP), log.LiveParametersData.new_message(), car.CarState.new_message()
 
 
@@ -161,6 +164,7 @@ class TestRunsInControlsd:
     c = _controls(monkeypatch); stock = _controls(monkeypatch)
     stock.LaC.rampilot_soft = False
     out = []
+    c.LaC.rampilot_closing.update = lambda *a, **k: 1.0   # the truck counted as already closing the whole error
     for ctl in (c, stock):
       ctl.sm["carState"].vEgo = HWY
       ctl.sm["carState"].steeringAngleDeg = 0.0
