@@ -74,8 +74,8 @@ from bisect import bisect_right
 
 
 @lru_cache(None)
-def predata():
-    files = list(Path(".").glob("full_46b_*.npz"))
+def predata(route):
+    files = list(Path(".").glob(f"full_{route}_*.npz"))
 
     def get(k):
         a = np.concatenate([np.load(f)[k] for f in files])
@@ -84,11 +84,39 @@ def predata():
     return get("sendcan"), get("liveParameters"), get("controlsState")
 
 
+def arm(mode):
+    ctrl = controller("current" if mode == "prior" else mode)
+    if mode == "prior":
+        step_prior = ctrl.torque.update
+
+        def prior_update(*args):
+            ctrl.torque.rampilot_push_share = 1.0
+            ctrl.torque.rampilot_soft = False
+            return step_prior(*args)
+
+        ctrl.torque.update = prior_update
+    return ctrl
+
+
+@lru_cache(None)
+def pose_rows(route):
+    rows = np.concatenate(
+        [np.load(p)["livePose"] for p in Path(".").glob(f"full_{route}_*.npz")]
+    )
+    return rows[rows[:, 0].argsort()]
+
+
 def trial(job):
-    case, mode, stress = job
+    case, mode, stress = job[:3]
+    mask = job[3] if len(job) > 3 else 0
+    planner = mask - 32 if mask >= 32 else None
+    if planner is not None:
+        mask = 0
     with open(str(case) + ".pkl", "rb") as cache:
         route, _a, length, s, frames, data = pickle.load(cache)
-    nominal = {"433": "dec7", "46b": "current", "462": "dec18"}[route]
+    if route not in ("46b", "46d", "45f"):
+        raise ValueError("requires 46b, 46d or 45f")
+    nominal = "prior" if route == "45f" else "current"
     weights = (
         np.loadtxt(
             Path(c.__file__).resolve().parents[1] / "earlier/ifc/weights.csv",
@@ -97,12 +125,31 @@ def trial(job):
         )[:, 0]
         * 0.25
     )
-    ctrl = controller(mode)
-    ref = controller(nominal)
+    trial_mode = mode
+    variant = mode in (
+        "slow",
+        "fraction",
+        "drift",
+        "smooth",
+        "ease",
+        "lead",
+        "decay",
+        "rate",
+    )
+    if variant:
+        mode = "current"
+    ctrl = arm(mode)
+    lpf = avg = 0.0
+    turn = 0.0
+    lateral = 0.0
+
+    trim_extra = 0.0
+    ref = arm(nominal)
+    gyro_bias = None
     lag, gain, stiff, tau, feedback = conditions["dahl"]
     cfg, lag = stress.split("_")
     lag = int(lag)
-    send, lp, control = predata()
+    send, lp, control = predata(route)
     T = data[0][0][1] * 1e-9
     start = T - (0 if cfg == "cold" else 20)
     window = control[(control[:, 0] >= start) & (control[:, 0] < T)]
@@ -129,9 +176,8 @@ def trial(job):
     state = np.zeros(7)
     diff = np.zeros(len(data) + 120)
     hist = np.zeros_like(diff)
-    ts, ya = recorded(route)
     last = None
-    bias = B = q = 0.0
+    B = q = 0.0
     z = []
     error = ""
     dt = []
@@ -154,7 +200,18 @@ def trial(job):
     stamps = []
     hg = 0.0
     dxlane = 0.0
+    velhist = np.zeros_like(hist)
+    gyhist = np.zeros_like(hist)
+    if mask & 2:
+        if route != "46b":
+            raise ValueError("play swap only validated on 46b")
+        ts, ya = recorded(route)
+        at = np.searchsorted(ts, T)
+        if at < 5:
+            raise ValueError("short")
+        tracks = [ya[at - 1]] * 2
     queue = []
+    oldstamp = None
     val = orig_prev = 0.0
     for j, (r, ex, freeze, _) in enumerate(data, 120):
         sec, t, stamp, on, w, u, i, cs, roll, delay, sent, d = r
@@ -206,7 +263,16 @@ def trial(job):
         )
         if play:
             wheel = sensor[0] - sensor[1]
-        B += (wheel - yaw - B) * 0.01 / 3.01
+        velhist[j] = hg * v
+        gyhist[j] = yaw
+        sense = gyhist[j - 5] if mask & 4 else yaw
+        if mask & 2:
+            assert route != "46d"
+            bg = ya[np.searchsorted(ts, time, "right") - 1]
+            for idx, a in enumerate([bg + yaw, bg]):
+                tracks[idx] = max(a - 0.10, min(tracks[idx], a + 0.10))
+            wheel = tracks[0] - tracks[1]
+        B += (wheel - sense - B) * 0.01 / 3.01
         if stamp != last:
             last = stamp
             source = frames[stamp]
@@ -222,32 +288,53 @@ def trial(job):
                 e = copy.copy(edge)
                 e.y = edge.y + x + state[5] * edge.x
                 m.roadEdges.append(e)
+        if mask & 1:
+            q = -1.1 * velhist[j - 6] - 0.5 * hist[j - 6]
+        if planner is not None:
+            if planner & 8 or stamp != oldstamp:
+                oldstamp = stamp
+                ix = (
+                    j - 6
+                    if planner & 8
+                    else j - max(0, min(20, round((t - stamp) * 1e-7) + 6))
+                )
+                rate = velhist[ix] if planner & 2 else (hist[ix] - hist[ix - 50]) / 0.5
+                pq = (
+                    -(0.5 if planner & 1 else 0.20852) * hist[ix]
+                    - (1.1 if planner & 16 else 0.92306) * rate
+                    + (0 if planner & 4 else 0.27772 * yaw)
+                )
+            q = pq
         ref.weight = 0
-        ref_ex = (R * (d - w), ex[1]) if route == "462" else ex
+        ref_ex = (R * (d - w), ex[1]) if route == "45f" else ex
         orig = ref.step(r, frames[stamp], ref_ex, freeze)[0]
-        if route == "46b":
-            shift = d - ex[0] / R - w
-        else:
-            idx = np.searchsorted(ts, t / 1e9, "right") - 1
-            if idx < 0:
-                raise ValueError("no pose")
-            delta = -ya[idx] - w
-            if j == 120:
-                bias = delta
-            bias += (delta - bias) * 0.01 / 3.01
-            shift = np.clip(delta - bias, -0.5, 0.5)
+        shift = d - ex[0] / R - w
+        if route == "45f":
+            poses = pose_rows(route)
+            idx = np.searchsorted(poses[:, 0], time, "right") - 1
+            if idx < 0 or time - poses[idx, 0] > 0.15 or not poses[idx, 4]:
+                gyro_bias = None
+                shift = 0.0
+            else:
+                gap = w / v**2 + poses[idx, 1] / v
+                if gyro_bias is None:
+                    gyro_bias = gap
+                gyro_bias += (gap - gyro_bias) * 0.01 / 3.01
+                shift = np.clip((gyro_bias - gap) * v**2, -0.5, 0.5)
         if mode in ("v4", "next"):
             weight += np.clip(np.clip((34.9 - v) / 3.6, 0, 1) - weight, -0.02, 0.02)
         else:
-            weight = float(mode not in ("dec7", "dec18", "star"))
+            weight = float(mode not in ("dec7", "dec18", "star", "prior"))
         ctrl.weight = weight
         err = R * (
-            d - q - w + wheel - weight * (shift + np.clip(wheel - yaw - B, -0.5, 0.5))
+            d - q - w + wheel - weight * (shift + np.clip(wheel - sense - B, -0.5, 0.5))
         )
         if mode == "ifc" and j >= 181:
             err += R * (np.diff(queue[-61::10])[::-1] @ weights) / 350
         if j == 120 or (alt == base and abs(val - orig_prev) < 0.000001):
             frozen = freeze
+        if mask & 8 and j > 120:
+            frozen = abs(val - alt) > 3.5
         row = (sec, t, stamp, on, w - wheel, u, i, cs, roll, delay, sent, d - q)
         try:
             if mode == "star":
@@ -279,6 +366,36 @@ def trial(job):
             else:
                 val = ctrl.step(row, m, (err, ex[1]), frozen)[0]
                 I = ctrl.torque.pid.i
+                if variant:
+                    # Offline ablation: keep original pose/feedback, separate slow drift from rapid errors.
+                    lane_est = (
+                        source.laneLines[1].y[0] + source.laneLines[2].y[0]
+                    ) * 0.5 + x
+                    lateral += (lane_est - lateral) * 0.01 / 0.66
+                    turn = max(abs(d - q), abs(w - wheel), turn * 0.995)
+                    allowed = max(0.0, min(1.0, (0.32 - turn) / 0.17))
+                    e_norm = err / R
+                    extra = -175 * 0.78 * err * max(0.0, min(0.5, 0.8 - abs(e_norm)))
+                    lpf += (extra - lpf) * 0.01 / 0.40
+                    avg += (lpf - avg) * 0.01 / 0.40
+                    if trial_mode == "ease":
+                        cmd = -0.5 * avg
+                    if trial_mode == "lead":
+                        cmd = -20 * (lane_est - lateral)
+                    if trial_mode == "rate":
+                        cmd = -45 * (lane_est - lateral)
+                    if trial_mode == "decay":
+                        cmd = 0.5 * (avg - lpf)
+                    if trial_mode == "slow":
+                        cmd = 0.5 * avg
+                    if trial_mode == "fraction":
+                        cmd = 0.25 * extra
+                    if trial_mode == "drift":
+                        cmd = -12 * lateral
+                    if trial_mode == "smooth":
+                        cmd = 0.6 * lpf
+                    trim_extra += max(-0.08, min(0.08, allowed * cmd - trim_extra))
+                    val += max(-5.0, min(5.0, trim_extra))
                 if mode == "trim":
                     # Diagnostic causal trim: recent commands still queued vs older input.
                     pending = (
@@ -317,9 +434,10 @@ def trial(job):
                 ]
             )
     result = {
+        **({"mask": job[3]} if len(job) > 3 else {}),
         "route": route,
         "case": case,
-        "mode": mode,
+        "mode": trial_mode,
         "stress": stress,
         "failed": error,
         "elapsed": round(sec, 2),
@@ -350,6 +468,18 @@ def trial(job):
         else "",
     )
     result.update(startF=startF)
+    if route in ("45f", "46d"):
+        grid = np.arange(_a, _a + length, 0.5) - _a
+        samples = sorted(
+            (t * 1e-9 - _a, 50 * (m.laneLines[1].y[0] + m.laneLines[2].y[0]))
+            for t, m in frames.items()
+        )
+        tt, ll = np.array(samples).T
+        if grid[0] < tt[0] or grid[-1] > tt[-1] + 0.10 or np.max(np.diff(tt)) > 0.10:
+            raise ValueError("coverage")
+        result["slow2"] = c.band(
+            np.interp(grid, tt, ll) + 100 * np.interp(grid, time, delta), 2, 0.06, 0.24
+        )
     return result
 
 
@@ -370,6 +500,13 @@ conditions.update(
     dahl_late=(45, 1.86, 1, 0.05, 1),
     dahl_slow=(65, 1.86, 1, 0.05, 1),
 )
+
+
+def batch(name, jobs):
+    with ProcessPoolExecutor(3) as pool:
+        rows = list(pool.map(trial, jobs))
+    emit(name, [{**{k: "" for k in max(rows, key=len)}, **r} for r in rows])
+
 
 if __name__ == "__main__":
     cases = [89734, 89764, 91114, 91300, 91360, 91087, 56256]
