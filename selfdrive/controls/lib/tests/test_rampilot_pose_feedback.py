@@ -361,5 +361,6 @@ class TestWiring:
     assert "pid_log.actualLateralAccel = float(actual_lateral_accel)" in self.lac
     assert "measurement = measured_lateral_accel + low_speed_factor * measured_curvature" in self.lac
     assert "get_friction(desired_lateral_accel - measured_lateral_accel," in self.lac
-    assert "p_share = rampilot_p_scale(desired_lateral_accel - measured_lateral_accel, CS.vEgo)" in self.lac
+    assert "soft_error = desired_lateral_accel - measured_lateral_accel" in self.lac        # soft push back sized on the measured turn,
+    assert "p_share = rampilot_closing_share(rampilot_p_scale(soft_error, CS.vEgo), closing)" in self.lac  # gated by what it is closing
     assert "output_lataccel = self.pid.update(pid_error," in self.lac
