@@ -1,0 +1,84 @@
+
+## stickier 40%, winter truck, 12/17-12/18 roads, 62-86 mph
+Dec 7 (8c0f838)                                slow  3.38 | quick 3.60 drift 1.75 fast 3.05 | pushes  9.7 | lane 0.22 | held 0.94 miss 0.090
+4fd26a0 (truck now)                            slow  4.49 | quick 2.81 drift 2.11 fast 3.12 | pushes  7.5 | lane 0.27 | held 0.97 miss 0.087
+v4 (7aefb8a22)                                 slow  4.52 | quick 2.83 drift 2.21 fast 2.86 | pushes  7.5 | lane 0.27 | held 0.95 miss 0.087
+closing: rate 0.5 s (A)                        slow  3.45 | quick 3.12 drift 1.72 fast 3.34 | pushes  9.6 | lane 0.21 | held 0.97 miss 0.087
+A, gate smoothed 0.3 s                         slow  3.48 | quick 3.08 drift 1.76 fast 3.34 | pushes  8.7 | lane 0.22 | held 0.97 miss 0.087
+
+## stickier 40%, winter truck, 45-62 mph
+Dec 7 (8c0f838)                                slow  4.24 | quick 7.11 drift 2.70 fast 1.90 | pushes 19.9 | lane 0.29 | held 0.99 miss 0.135
+4fd26a0 (truck now)                            slow  6.50 | quick 4.17 drift 4.26 fast 1.83 | pushes  9.2 | lane 0.33 | held nan miss 0.118
+v4 (7aefb8a22)                                 slow  6.22 | quick 4.17 drift 4.12 fast 1.83 | pushes  9.4 | lane 0.32 | held nan miss 0.117
+closing: rate 0.5 s (A)                        slow  3.95 | quick 5.06 drift 2.62 fast 1.91 | pushes 11.3 | lane 0.31 | held nan miss 0.111
+A, gate smoothed 0.3 s                         slow  4.45 | quick 4.83 drift 3.09 fast 1.91 | pushes 11.8 | lane 0.31 | held nan miss 0.113
+
+## looser 40%, winter truck, 12/17-12/18 roads, 62-86 mph
+Dec 7 (8c0f838)                                slow  3.30 | quick 3.52 drift 1.69 fast 3.38 | pushes 11.3 | lane 0.23 | held 0.96 miss 0.090
+4fd26a0 (truck now)                            slow  4.53 | quick 2.74 drift 2.21 fast 3.39 | pushes 10.9 | lane 0.27 | held 0.98 miss 0.094
+v4 (7aefb8a22)                                 slow  4.46 | quick 3.00 drift 2.24 fast 2.80 | pushes  8.6 | lane 0.26 | held 0.95 miss 0.094
+closing: rate 0.5 s (A)                        slow  4.05 | quick 2.96 drift 1.88 fast 4.14 | pushes 13.1 | lane 0.25 | held 1.00 miss 0.096
+A, gate smoothed 0.3 s                         slow  4.23 | quick 3.09 drift 1.91 fast 4.15 | pushes 13.1 | lane 0.25 | held 0.99 miss 0.097
+
+## looser 40%, winter truck, 45-62 mph
+Dec 7 (8c0f838)                                slow  3.55 | quick 5.69 drift 2.18 fast 1.83 | pushes 12.9 | lane 0.28 | held 0.96 miss 0.107
+4fd26a0 (truck now)                            slow  7.49 | quick 3.92 drift 3.12 fast 1.86 | pushes 11.6 | lane 0.36 | held nan miss 0.116
+v4 (7aefb8a22)                                 slow  7.40 | quick 3.92 drift 3.12 fast 1.86 | pushes 11.6 | lane 0.36 | held nan miss 0.116
+closing: rate 0.5 s (A)                        slow  5.31 | quick 3.93 drift 2.37 fast 2.00 | pushes  9.6 | lane 0.29 | held nan miss 0.099
+A, gate smoothed 0.3 s                         slow  5.76 | quick 3.95 drift 2.50 fast 1.96 | pushes  9.4 | lane 0.31 | held nan miss 0.102
+
+## 0.1 s slower, winter truck, 12/17-12/18 roads, 62-86 mph
+Dec 7 (8c0f838)                                slow  2.99 | quick 4.00 drift 1.67 fast 3.04 | pushes 10.8 | lane 0.21 | held 0.94 miss 0.093
+4fd26a0 (truck now)                            slow  4.67 | quick 2.89 drift 2.17 fast 3.22 | pushes  8.3 | lane 0.27 | held 0.96 miss 0.091
+v4 (7aefb8a22)                                 slow  5.17 | quick 2.77 drift 2.53 fast 2.95 | pushes  8.5 | lane 0.28 | held 0.95 miss 0.093
+closing: rate 0.5 s (A)                        slow  3.72 | quick 3.36 drift 1.69 fast 3.38 | pushes  9.0 | lane 0.23 | held 0.96 miss 0.089
+A, gate smoothed 0.3 s                         slow  3.78 | quick 3.37 drift 1.73 fast 3.37 | pushes  9.5 | lane 0.23 | held 0.96 miss 0.090
+
+## 0.1 s slower, winter truck, 45-62 mph
+Dec 7 (8c0f838)                                slow  4.59 | quick 7.86 drift 2.47 fast 1.93 | pushes 22.7 | lane 0.33 | held 0.97 miss 0.137
+4fd26a0 (truck now)                            slow  7.30 | quick 3.52 drift 3.88 fast 1.78 | pushes  7.6 | lane 0.33 | held nan miss 0.113
+v4 (7aefb8a22)                                 slow  7.12 | quick 3.53 drift 3.83 fast 1.78 | pushes  7.6 | lane 0.35 | held nan miss 0.113
+closing: rate 0.5 s (A)                        slow  4.31 | quick 4.57 drift 2.44 fast 1.75 | pushes  9.6 | lane 0.30 | held nan miss 0.101
+A, gate smoothed 0.3 s                         slow  4.50 | quick 4.35 drift 2.59 fast 1.76 | pushes 11.1 | lane 0.32 | held nan miss 0.103
+
+## 20% stronger, winter truck, 12/17-12/18 roads, 62-86 mph
+Dec 7 (8c0f838)                                slow  3.14 | quick 3.70 drift 1.66 fast 3.46 | pushes 11.5 | lane 0.22 | held 0.96 miss 0.091
+4fd26a0 (truck now)                            slow  4.50 | quick 2.84 drift 2.15 fast 3.32 | pushes 10.0 | lane 0.26 | held 0.98 miss 0.094
+v4 (7aefb8a22)                                 slow  4.44 | quick 2.89 drift 2.29 fast 2.81 | pushes  8.9 | lane 0.27 | held 0.95 miss 0.093
+closing: rate 0.5 s (A)                        slow  3.79 | quick 3.20 drift 1.79 fast 3.96 | pushes 11.9 | lane 0.24 | held 0.99 miss 0.095
+A, gate smoothed 0.3 s                         slow  3.93 | quick 3.34 drift 1.82 fast 3.97 | pushes 11.9 | lane 0.23 | held 0.99 miss 0.096
+
+## 20% stronger, winter truck, 45-62 mph
+Dec 7 (8c0f838)                                slow  3.49 | quick 6.18 drift 2.17 fast 1.94 | pushes 15.9 | lane 0.27 | held 0.96 miss 0.113
+4fd26a0 (truck now)                            slow  7.18 | quick 3.75 drift 3.26 fast 1.88 | pushes 11.3 | lane 0.37 | held nan miss 0.119
+v4 (7aefb8a22)                                 slow  7.23 | quick 3.76 drift 3.25 fast 1.88 | pushes 10.5 | lane 0.36 | held nan miss 0.119
+closing: rate 0.5 s (A)                        slow  4.81 | quick 4.08 drift 2.34 fast 1.99 | pushes  9.4 | lane 0.28 | held nan miss 0.099
+A, gate smoothed 0.3 s                         slow  5.37 | quick 3.96 drift 2.54 fast 1.98 | pushes 10.9 | lane 0.31 | held nan miss 0.103
+
+## 20% weaker, winter truck, 12/17-12/18 roads, 62-86 mph
+Dec 7 (8c0f838)                                slow  3.41 | quick 3.61 drift 1.80 fast 3.04 | pushes  9.5 | lane 0.23 | held 0.93 miss 0.091
+4fd26a0 (truck now)                            slow  4.54 | quick 2.85 drift 2.06 fast 3.09 | pushes  7.3 | lane 0.26 | held 0.96 miss 0.086
+v4 (7aefb8a22)                                 slow  4.85 | quick 2.85 drift 2.20 fast 2.87 | pushes  6.9 | lane 0.27 | held 0.95 miss 0.087
+closing: rate 0.5 s (A)                        slow  3.55 | quick 3.13 drift 1.72 fast 3.28 | pushes  8.9 | lane 0.21 | held 0.96 miss 0.087
+A, gate smoothed 0.3 s                         slow  3.64 | quick 3.11 drift 1.77 fast 3.28 | pushes  8.7 | lane 0.22 | held 0.96 miss 0.087
+
+## 20% weaker, winter truck, 45-62 mph
+Dec 7 (8c0f838)                                slow  4.06 | quick 6.67 drift 2.81 fast 1.88 | pushes 19.0 | lane 0.29 | held 0.98 miss 0.131
+4fd26a0 (truck now)                            slow  6.57 | quick 4.22 drift 3.96 fast 1.80 | pushes  8.9 | lane 0.35 | held nan miss 0.116
+v4 (7aefb8a22)                                 slow  6.22 | quick 4.21 drift 3.83 fast 1.80 | pushes  8.5 | lane 0.34 | held nan miss 0.114
+closing: rate 0.5 s (A)                        slow  3.92 | quick 4.98 drift 2.55 fast 1.87 | pushes 11.8 | lane 0.30 | held nan miss 0.109
+A, gate smoothed 0.3 s                         slow  5.60 | quick 4.80 drift 3.00 fast 1.86 | pushes 11.8 | lane 0.29 | held nan miss 0.110
+
+## wheel play x2, winter truck, 12/17-12/18 roads, 62-86 mph
+Dec 7 (8c0f838)                                slow  3.88 | quick 4.56 drift 1.88 fast 3.17 | pushes 13.0 | lane 0.24 | held 0.93 miss 0.103
+4fd26a0 (truck now)                            slow  4.49 | quick 2.73 drift 2.07 fast 3.18 | pushes  8.2 | lane 0.26 | held 0.97 miss 0.089
+v4 (7aefb8a22)                                 slow  5.51 | quick 2.78 drift 2.77 fast 2.83 | pushes  9.4 | lane 0.29 | held 0.95 miss 0.098
+closing: rate 0.5 s (A)                        slow  3.45 | quick 3.04 drift 1.70 fast 3.50 | pushes  9.8 | lane 0.23 | held 0.98 miss 0.088
+A, gate smoothed 0.3 s                         slow  3.57 | quick 3.04 drift 1.74 fast 3.52 | pushes  9.2 | lane 0.24 | held 0.97 miss 0.088
+
+## wheel play x2, winter truck, 45-62 mph
+Dec 7 (8c0f838)                                slow  5.18 | quick 9.18 drift 2.63 fast 1.92 | pushes 24.0 | lane 0.33 | held 0.97 miss 0.162
+4fd26a0 (truck now)                            slow  6.22 | quick 3.10 drift 3.42 fast 1.79 | pushes  5.9 | lane 0.29 | held nan miss 0.106
+v4 (7aefb8a22)                                 slow  5.75 | quick 3.10 drift 3.37 fast 1.79 | pushes  6.1 | lane 0.30 | held nan miss 0.104
+closing: rate 0.5 s (A)                        slow  3.88 | quick 3.93 drift 2.31 fast 1.90 | pushes  8.9 | lane 0.28 | held nan miss 0.096
+A, gate smoothed 0.3 s                         slow  4.03 | quick 3.68 drift 2.52 fast 1.88 | pushes  7.2 | lane 0.29 | held nan miss 0.098

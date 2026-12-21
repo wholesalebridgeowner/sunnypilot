@@ -1,0 +1,16 @@
+
+## winter truck, 45-62 mph: 11 windows of 30 s, IFC delay 0.36 s
+recorded                                       slow  3.91 | quick 5.53 drift 2.32 fast 1.80 | pushes 13.3 | lane 0.26 | held nan miss 0.110
+Dec 7 (8c0f838)                                slow  3.55 | quick 6.47 drift 2.41 fast 1.90 | pushes 17.5 | lane 0.28 | held 0.98 miss 0.116
+48cb508                                        slow  6.79 | quick 4.15 drift 3.26 fast 1.71 | pushes 10.9 | lane 0.36 | held 1.02 miss 0.117
+4fd26a0 (truck now)                            slow  5.80 | quick 3.04 drift 3.24 fast 1.79 | pushes  6.3 | lane 0.29 | held nan miss 0.101
+v4 (7aefb8a22)                                 slow  5.88 | quick 3.04 drift 3.21 fast 1.79 | pushes  6.1 | lane 0.30 | held nan miss 0.101
+StarPilot Ram shaping (re-expressed)           slow 11.63 | quick 3.34 drift 5.21 fast 1.62 | pushes  6.8 | lane 0.45 | held 0.96 miss 0.135
+4fd26a0 + full integral                        slow  5.92 | quick 3.14 drift 3.25 fast 1.79 | pushes  7.6 | lane 0.31 | held nan miss 0.103
+4fd26a0 + IFC 0.5                              slow  6.87 | quick 2.84 drift 3.84 fast 1.78 | pushes  5.9 | lane 0.32 | held nan miss 0.107
+4fd26a0 + IFC 1.0                              slow  8.09 | quick 2.72 drift 4.61 fast 1.77 | pushes  5.9 | lane 0.35 | held nan miss 0.117
+4fd26a0 + IFC 0.5 + full integral              slow  6.83 | quick 2.88 drift 3.91 fast 1.78 | pushes  7.4 | lane 0.34 | held nan miss 0.109
+4fd26a0 + IFC 1.0 + full integral              slow  8.20 | quick 2.75 drift 4.75 fast 1.78 | pushes  6.3 | lane 0.36 | held nan miss 0.119
+4fd26a0 + aligned setpoint                     slow  6.20 | quick 3.08 drift 3.31 fast 1.74 | pushes  5.7 | lane 0.30 | held nan miss 0.102
+Dec 7 + IFC 0.5                                slow  5.44 | quick 5.54 drift 3.12 fast 1.77 | pushes 16.1 | lane 0.31 | held 0.95 miss 0.128
+Dec 7 + IFC 1.0                                slow  8.29 | quick 4.43 drift 3.85 fast 1.72 | pushes 15.5 | lane 0.39 | held 0.92 miss 0.141

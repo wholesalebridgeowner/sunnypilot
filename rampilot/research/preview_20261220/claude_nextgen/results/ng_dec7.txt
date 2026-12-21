@@ -1,0 +1,16 @@
+
+## Dec 7 truck, Dec 7 roads, 62-86 mph: 16 windows of 30 s, IFC delay 0.27 s
+recorded                                       slow  3.96 | quick 2.65 drift 4.21 fast 3.26 | pushes  6.1 | lane 0.23 | held 0.91 miss 0.082
+Dec 7 (8c0f838)                                slow  3.95 | quick 2.67 drift 4.17 fast 3.29 | pushes  6.3 | lane 0.23 | held 0.92 miss 0.081
+48cb508                                        slow  5.20 | quick 2.45 drift 4.65 fast 3.11 | pushes  6.6 | lane 0.28 | held 0.92 miss 0.087
+4fd26a0 (truck now)                            slow  5.64 | quick 2.51 drift 4.88 fast 3.59 | pushes  8.5 | lane 0.34 | held 0.89 miss 0.096
+v4 (7aefb8a22)                                 slow  5.18 | quick 2.51 drift 4.68 fast 3.26 | pushes  6.4 | lane 0.29 | held 0.92 miss 0.089
+StarPilot Ram shaping (re-expressed)           slow  7.68 | quick 2.22 drift 4.90 fast 2.96 | pushes  5.7 | lane 0.39 | held 0.88 miss 0.098
+4fd26a0 + full integral                        slow  5.73 | quick 2.54 drift 4.91 fast 3.59 | pushes  8.5 | lane 0.34 | held 0.90 miss 0.096
+4fd26a0 + IFC 0.5                              slow  6.21 | quick 2.44 drift 5.09 fast 3.47 | pushes  8.1 | lane 0.35 | held 0.89 miss 0.099
+4fd26a0 + IFC 1.0                              slow  6.72 | quick 2.39 drift 5.31 fast 3.38 | pushes  7.8 | lane 0.37 | held 0.88 miss 0.102
+4fd26a0 + IFC 0.5 + full integral              slow  6.32 | quick 2.47 drift 5.14 fast 3.47 | pushes  8.2 | lane 0.35 | held 0.90 miss 0.099
+4fd26a0 + IFC 1.0 + full integral              slow  6.80 | quick 2.41 drift 5.37 fast 3.38 | pushes  7.9 | lane 0.37 | held 0.89 miss 0.103
+4fd26a0 + aligned setpoint                     slow  5.71 | quick 2.53 drift 4.88 fast 3.54 | pushes  8.1 | lane 0.34 | held 0.90 miss 0.096
+Dec 7 + IFC 0.5                                slow  4.45 | quick 2.67 drift 4.41 fast 3.07 | pushes  6.3 | lane 0.25 | held 0.91 miss 0.084
+Dec 7 + IFC 1.0                                slow  4.79 | quick 2.61 drift 4.73 fast 2.94 | pushes  6.8 | lane 0.27 | held 0.90 miss 0.089

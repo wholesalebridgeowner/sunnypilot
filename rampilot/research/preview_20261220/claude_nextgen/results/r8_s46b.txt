@@ -1,0 +1,48 @@
+
+## stickier 40%, s46b
+Dec 7 (8c0f838)                                slow  4.18 | quick 3.16 drift 2.96 fast 3.62 | pushes  9.7 | lane 0.28 | held 1.02 miss 0.092
+4fd26a0 (truck now)                            slow  5.31 | quick 2.56 drift 3.39 fast 3.72 | pushes  9.3 | lane 0.32 | held 0.98 miss 0.094
+v4 (7aefb8a22)                                 slow  5.77 | quick 2.52 drift 3.44 fast 3.41 | pushes  8.6 | lane 0.32 | held 0.99 miss 0.091
+A on v4                                        slow  3.79 | quick 2.97 drift 3.07 fast 3.59 | pushes  9.8 | lane 0.27 | held 1.00 miss 0.090
+
+## looser 40%, s46b
+Dec 7 (8c0f838)                                slow  3.76 | quick 3.68 drift 2.80 fast 4.00 | pushes 12.8 | lane 0.26 | held 1.04 miss 0.096
+4fd26a0 (truck now)                            slow  5.15 | quick 2.77 drift 3.28 fast 3.97 | pushes 10.5 | lane 0.30 | held 0.99 miss 0.096
+v4 (7aefb8a22)                                 slow  4.46 | quick 2.90 drift 3.24 fast 3.26 | pushes  8.1 | lane 0.29 | held 1.00 miss 0.088
+A on v4                                        slow  3.95 | quick 3.31 drift 2.88 fast 3.83 | pushes 12.1 | lane 0.27 | held 1.01 miss 0.091
+
+## 0.1 s slower, s46b
+Dec 7 (8c0f838)                                slow  4.04 | quick 4.44 drift 2.83 fast 3.68 | pushes 11.7 | lane 0.27 | held 1.03 miss 0.101
+4fd26a0 (truck now)                            slow  5.21 | quick 2.77 drift 3.30 fast 3.55 | pushes  8.7 | lane 0.31 | held 0.98 miss 0.093
+v4 (7aefb8a22)                                 slow  5.52 | quick 2.89 drift 3.35 fast 3.53 | pushes  9.2 | lane 0.32 | held 0.98 miss 0.096
+A on v4                                        slow  4.00 | quick 3.75 drift 2.93 fast 3.71 | pushes  9.9 | lane 0.26 | held 1.01 miss 0.095
+
+## 20% stronger, s46b
+Dec 7 (8c0f838)                                slow  3.92 | quick 3.71 drift 2.81 fast 3.90 | pushes 11.7 | lane 0.26 | held 1.03 miss 0.095
+4fd26a0 (truck now)                            slow  5.07 | quick 2.89 drift 3.28 fast 3.91 | pushes 10.3 | lane 0.31 | held 0.99 miss 0.096
+v4 (7aefb8a22)                                 slow  5.01 | quick 2.86 drift 3.21 fast 3.29 | pushes  8.1 | lane 0.31 | held 1.00 miss 0.089
+A on v4                                        slow  4.00 | quick 3.36 drift 2.87 fast 3.80 | pushes 11.6 | lane 0.25 | held 1.01 miss 0.091
+
+## 20% weaker, s46b
+Dec 7 (8c0f838)                                slow  4.35 | quick 3.10 drift 3.05 fast 3.61 | pushes  9.6 | lane 0.29 | held 1.01 miss 0.093
+4fd26a0 (truck now)                            slow  5.33 | quick 2.51 drift 3.42 fast 3.68 | pushes  9.1 | lane 0.33 | held 0.99 miss 0.093
+v4 (7aefb8a22)                                 slow  6.12 | quick 2.48 drift 3.56 fast 3.43 | pushes  8.6 | lane 0.33 | held 0.99 miss 0.093
+A on v4                                        slow  3.85 | quick 2.91 drift 3.17 fast 3.58 | pushes  9.8 | lane 0.27 | held 1.00 miss 0.091
+
+## wheel play x2, s46b
+Dec 7 (8c0f838)                                slow  4.68 | quick 4.95 drift 2.89 fast 3.77 | pushes 15.2 | lane 0.30 | held 0.98 miss 0.113
+4fd26a0 (truck now)                            slow  5.36 | quick 2.68 drift 3.32 fast 3.76 | pushes  9.2 | lane 0.32 | held 0.98 miss 0.094
+v4 (7aefb8a22)                                 slow  5.90 | quick 2.85 drift 3.48 fast 3.38 | pushes  9.9 | lane 0.32 | held 0.93 miss 0.099
+A on v4                                        slow  4.46 | quick 3.98 drift 2.95 fast 3.70 | pushes 13.1 | lane 0.27 | held 0.99 miss 0.103
+
+## camera 30% stronger, s46b
+Dec 7 (8c0f838)                                slow  4.24 | quick 3.64 drift 2.84 fast 3.71 | pushes  9.1 | lane 0.27 | held 1.04 miss 0.095
+4fd26a0 (truck now)                            slow  5.16 | quick 2.71 drift 3.31 fast 3.76 | pushes  9.0 | lane 0.31 | held 0.99 miss 0.094
+v4 (7aefb8a22)                                 slow  5.28 | quick 2.70 drift 3.24 fast 3.38 | pushes  8.3 | lane 0.31 | held 0.99 miss 0.091
+A on v4                                        slow  4.19 | quick 3.17 drift 2.92 fast 3.65 | pushes  9.3 | lane 0.26 | held 1.01 miss 0.090
+
+## camera 0.1 s later, s46b
+Dec 7 (8c0f838)                                slow  3.98 | quick 3.82 drift 2.83 fast 3.72 | pushes 10.0 | lane 0.28 | held 1.03 miss 0.094
+4fd26a0 (truck now)                            slow  5.25 | quick 2.71 drift 3.30 fast 3.75 | pushes  8.9 | lane 0.31 | held 0.99 miss 0.093
+v4 (7aefb8a22)                                 slow  5.40 | quick 2.74 drift 3.33 fast 3.39 | pushes  8.8 | lane 0.31 | held 0.99 miss 0.092
+A on v4                                        slow  3.86 | quick 3.39 drift 2.93 fast 3.64 | pushes  9.3 | lane 0.26 | held 1.01 miss 0.090

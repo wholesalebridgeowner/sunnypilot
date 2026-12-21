@@ -1,0 +1,10 @@
+
+## s_46b: 28 windows of 30 s
+Dec 7 (8c0f838)                                slow  4.00 | quick 3.51 drift 2.86 fast 3.71 | pushes  9.7 | lane 0.27 | held 1.03 miss 0.093
+48cb508 (Dec 18)                               slow  5.61 | quick 2.76 drift 3.29 fast 3.35 | pushes  9.1 | lane 0.31 | held 1.03 miss 0.094
+4fd26a0 (truck now)                            slow  5.23 | quick 2.70 drift 3.34 fast 3.76 | pushes  9.3 | lane 0.32 | held 1.01 miss 0.094
+v4 (7aefb8a22)                                 slow  5.61 | quick 2.70 drift 3.32 fast 3.39 | pushes  8.7 | lane 0.31 | held 1.01 miss 0.091
+StarPilot Ram shaping                          slow  9.69 | quick 2.18 drift 4.31 fast 3.06 | pushes  6.9 | lane 0.46 | held 1.01 miss 0.110
+candidate A: closing, rate x 0.5 s             slow  3.88 | quick 3.06 drift 2.96 fast 4.14 | pushes 10.7 | lane 0.25 | held 1.02 miss 0.094
+candidate B: closing, rate 0.3 s + in-flight   slow  4.08 | quick 2.90 drift 3.08 fast 3.97 | pushes 10.5 | lane 0.26 | held 1.02 miss 0.093
+StarPilot + lane centring 0.5 (stand-in)       slow 10.15 | quick 2.21 drift 4.65 fast 3.06 | pushes  7.8 | lane 0.44 | held 0.90 miss 0.115

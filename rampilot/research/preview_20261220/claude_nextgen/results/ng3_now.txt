@@ -1,0 +1,18 @@
+
+## winter truck, 12/17-12/18 roads, 62-86 mph: 33 windows of 30 s
+Dec 7 (8c0f838)                                slow  3.12 | quick 3.67 drift 1.65 fast 3.09 | pushes 10.3 | lane 0.21 | held 0.95 miss 0.089
+4fd26a0 (truck now)                            slow  4.46 | quick 2.73 drift 2.05 fast 3.18 | pushes  8.1 | lane 0.26 | held 0.97 miss 0.088
+4fd26a0 re-expressed (check)                   slow  4.46 | quick 2.73 drift 2.05 fast 3.18 | pushes  8.1 | lane 0.26 | held 0.97 miss 0.088
+soft only while closing: rate x 0.5 s          slow  3.57 | quick 3.03 drift 1.67 fast 3.50 | pushes 10.0 | lane 0.22 | held 0.98 miss 0.088
+soft only while closing: rate x 1.0 s          slow  3.64 | quick 2.97 drift 1.69 fast 3.46 | pushes  9.6 | lane 0.22 | held 0.98 miss 0.087
+soft only while closing: in-flight             slow  3.71 | quick 2.91 drift 1.82 fast 3.27 | pushes  8.7 | lane 0.25 | held 0.97 miss 0.087
+soft only while closing: both, 0.5 s           slow  3.65 | quick 2.89 drift 1.75 fast 3.33 | pushes  8.9 | lane 0.23 | held 0.97 miss 0.086
+4fd26a0 + rate damping 0.05 s                  slow  4.02 | quick 2.72 drift 1.89 fast 3.19 | pushes  8.2 | lane 0.25 | held 0.97 miss 0.087
+4fd26a0 + rate damping 0.10 s                  slow  3.93 | quick 2.71 drift 1.84 fast 3.21 | pushes  9.1 | lane 0.24 | held 0.96 miss 0.087
+4fd26a0 + friction 0.08                        slow  3.85 | quick 2.96 drift 1.77 fast 3.41 | pushes  9.6 | lane 0.24 | held 0.97 miss 0.087
+4fd26a0 + friction 0.05 over 0.15              slow  3.77 | quick 2.82 drift 1.78 fast 3.33 | pushes  8.4 | lane 0.24 | held 0.97 miss 0.086
+closing 0.5 s + damping 0.05                   slow  3.67 | quick 2.99 drift 1.68 fast 3.49 | pushes 10.3 | lane 0.22 | held 0.98 miss 0.088
+closing 0.5 s, share off                       slow  3.30 | quick 3.29 drift 1.63 fast 3.74 | pushes 11.0 | lane 0.22 | held 0.99 miss 0.091
+closing 0.5 s + full integral                  slow  3.69 | quick 3.04 drift 1.68 fast 3.51 | pushes 10.0 | lane 0.22 | held 0.98 miss 0.088
+Dec 7, wheel reading +8% (stiffness reset)     slow  3.02 | quick 3.67 drift 1.61 fast 3.13 | pushes 10.3 | lane 0.22 | held 0.90 miss 0.089
+4fd26a0, wheel reading +8% (stiffness reset)   slow  4.49 | quick 2.74 drift 2.03 fast 3.18 | pushes  8.0 | lane 0.26 | held 0.94 miss 0.089

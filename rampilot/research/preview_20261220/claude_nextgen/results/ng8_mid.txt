@@ -1,0 +1,9 @@
+
+## mid: 11 windows, learned factor 1.61, bend extra gain 0.239
+Dec 7 (8c0f838)                                slow  3.55 | quick 6.47 drift 2.41 fast 1.90 | pushes 17.5 | lane 0.28 | held 0.98 miss 0.116
+4fd26a0 (truck now)                            slow  5.80 | quick 3.04 drift 3.23 fast 1.79 | pushes  6.3 | lane 0.30 | held nan miss 0.101
+v4 (7aefb8a22)                                 slow  5.88 | quick 3.04 drift 3.21 fast 1.79 | pushes  6.1 | lane 0.30 | held nan miss 0.101
+A (re-expressed, check)                        slow  3.82 | quick 3.86 drift 2.24 fast 1.89 | pushes  8.3 | lane 0.31 | held nan miss 0.093
+A on v4                                        slow  4.01 | quick 3.87 drift 2.26 fast 1.89 | pushes  8.5 | lane 0.31 | held nan miss 0.094
+A, sensor part fades in bends 0.3-0.7          slow  3.82 | quick 3.86 drift 2.24 fast 1.89 | pushes  8.3 | lane 0.31 | held nan miss 0.093
+A on v4, fades in bends                        slow  4.01 | quick 3.86 drift 2.27 fast 1.89 | pushes  8.5 | lane 0.31 | held nan miss 0.093

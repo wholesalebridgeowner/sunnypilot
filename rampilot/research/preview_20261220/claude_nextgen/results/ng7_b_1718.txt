@@ -1,0 +1,10 @@
+
+## b_1718: 9 bend windows of 30 s, learned factor median 1.56, bend extra gain 0.278
+Dec 7 (8c0f838)                              entry  +17.8 sustain  +17.0 exit   +8.7 cm in | peak out at exit  25.6 | lane rms  22.5 | quick 4.81 fast 2.10 pushes 13.6 held 0.98
+48cb508 (Dec 18)                             entry  +20.7 sustain  +20.8 exit  +11.3 cm in | peak out at exit  27.3 | lane rms  24.9 | quick 5.22 fast 2.09 pushes 13.1 held 1.00
+4fd26a0 (truck now)                          entry  +22.1 sustain  +22.3 exit  +13.8 cm in | peak out at exit  25.6 | lane rms  26.0 | quick 4.56 fast 2.40 pushes 11.5 held 1.02
+v4 (7aefb8a22)                               entry  +21.6 sustain  +21.8 exit  +14.0 cm in | peak out at exit  25.6 | lane rms  25.8 | quick 4.63 fast 2.32 pushes 11.2 held 1.02
+StarPilot Ram shaping                        entry  +17.9 sustain  +17.5 exit   +9.3 cm in | peak out at exit  25.6 | lane rms  23.8 | quick 4.66 fast 1.95 pushes 11.5 held 0.99
+4fd26a0 with push share 1.0                  entry  +21.5 sustain  +21.7 exit  +12.8 cm in | peak out at exit  25.6 | lane rms  25.5 | quick 4.56 fast 2.54 pushes 12.5 held 1.02
+candidate A: closing, rate x 0.5 s           entry  +20.7 sustain  +20.7 exit  +13.8 cm in | peak out at exit  25.6 | lane rms  24.6 | quick 4.49 fast 2.74 pushes 12.5 held 1.02
+candidate B: closing, rate 0.3 s + in-flight entry  +21.2 sustain  +21.0 exit  +14.0 cm in | peak out at exit  25.6 | lane rms  25.0 | quick 4.54 fast 2.53 pushes 12.3 held 1.02

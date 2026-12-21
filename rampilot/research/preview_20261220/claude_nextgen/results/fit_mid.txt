@@ -1,0 +1,1 @@
+mid     54 windows | gain 1.73 m/s2 per full torque | delay 0.21 s | spring 2.69 | slip at 0.17 m/s2 | time constant 0.05 s | explains 60% | wheel play +-0.10

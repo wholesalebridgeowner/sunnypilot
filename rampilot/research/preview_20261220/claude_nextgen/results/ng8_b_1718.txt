@@ -1,0 +1,9 @@
+
+## b_1718: 9 windows, learned factor 1.56, bend extra gain 0.278
+Dec 7 (8c0f838)                          entry  +17.8 sustain  +17.0 exit   +8.7 cm in | peak out at exit  25.6 | lane rms  22.5 | quick 4.81 fast 2.10 pushes 13.6 held 0.98
+4fd26a0 (truck now)                      entry  +22.1 sustain  +22.3 exit  +13.8 cm in | peak out at exit  25.6 | lane rms  26.0 | quick 4.56 fast 2.40 pushes 11.5 held 1.02
+v4 (7aefb8a22)                           entry  +21.6 sustain  +21.8 exit  +14.0 cm in | peak out at exit  25.6 | lane rms  25.8 | quick 4.63 fast 2.32 pushes 11.2 held 1.02
+A (re-expressed, check)                  entry  +20.7 sustain  +20.7 exit  +13.8 cm in | peak out at exit  25.6 | lane rms  24.6 | quick 4.49 fast 2.74 pushes 12.5 held 1.02
+A on v4                                  entry  +20.3 sustain  +20.1 exit  +13.8 cm in | peak out at exit  25.6 | lane rms  24.6 | quick 4.65 fast 2.60 pushes 14.1 held 1.02
+A, sensor part fades in bends 0.3-0.7    entry  +19.9 sustain  +20.1 exit  +12.2 cm in | peak out at exit  25.6 | lane rms  24.1 | quick 4.64 fast 2.41 pushes 12.5 held 1.00
+A on v4, fades in bends                  entry  +19.5 sustain  +19.4 exit  +12.2 cm in | peak out at exit  25.6 | lane rms  24.1 | quick 4.81 fast 2.24 pushes 14.1 held 1.00

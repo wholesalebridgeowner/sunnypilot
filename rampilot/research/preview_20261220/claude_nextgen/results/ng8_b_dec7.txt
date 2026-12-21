@@ -1,0 +1,9 @@
+
+## b_dec7: 4 windows, learned factor 1.52, bend extra gain 0.314
+Dec 7 (8c0f838)                          entry   +9.2 sustain  +20.0 exit   -2.0 cm in | peak out at exit   9.5 | lane rms  21.8 | quick 2.55 fast 1.69 pushes  4.2 held 0.95
+4fd26a0 (truck now)                      entry  +13.0 sustain  +24.9 exit   -1.0 cm in | peak out at exit  10.5 | lane rms  24.3 | quick 2.43 fast 1.99 pushes  5.4 held 0.95
+v4 (7aefb8a22)                           entry  +11.5 sustain  +21.7 exit   -1.7 cm in | peak out at exit  12.0 | lane rms  22.5 | quick 2.40 fast 1.63 pushes  5.4 held 0.95
+A (re-expressed, check)                  entry  +11.2 sustain  +24.6 exit   -0.2 cm in | peak out at exit   8.9 | lane rms  24.5 | quick 2.51 fast 2.28 pushes  5.4 held 0.95
+A on v4                                  entry   +9.2 sustain  +21.3 exit   -0.5 cm in | peak out at exit  10.0 | lane rms  22.3 | quick 2.59 fast 1.67 pushes  3.6 held 0.96
+A, sensor part fades in bends 0.3-0.7    entry  +10.4 sustain  +21.6 exit   -1.1 cm in | peak out at exit  10.8 | lane rms  23.0 | quick 2.43 fast 2.20 pushes  5.4 held 0.95
+A on v4, fades in bends                  entry   +9.2 sustain  +21.3 exit   -0.5 cm in | peak out at exit  10.0 | lane rms  22.3 | quick 2.59 fast 1.67 pushes  3.6 held 0.96

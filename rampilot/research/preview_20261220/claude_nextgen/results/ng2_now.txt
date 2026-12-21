@@ -1,0 +1,16 @@
+
+## winter truck, 12/17-12/18 roads, 62-86 mph: 33 windows of 30 s
+Dec 7 (8c0f838)                                slow  3.12 | quick 3.67 drift 1.65 fast 3.09 | pushes 10.3 | lane 0.21 | held 0.95 miss 0.089
+4fd26a0 (truck now)                            slow  4.46 | quick 2.73 drift 2.05 fast 3.18 | pushes  8.1 | lane 0.26 | held 0.97 miss 0.088
+4fd26a0, soft P off                            slow  3.41 | quick 3.18 drift 1.66 fast 3.64 | pushes 10.2 | lane 0.23 | held 0.98 miss 0.089
+4fd26a0, share 1.0 (P and I)                   slow  4.06 | quick 2.90 drift 1.88 fast 3.32 | pushes  8.4 | lane 0.25 | held 0.97 miss 0.088
+4fd26a0, soft off + share 1.0 (gyro only)      slow  3.23 | quick 3.68 drift 1.60 fast 3.96 | pushes 11.6 | lane 0.22 | held 0.99 miss 0.094
+split 0.10 Hz                                  slow  3.97 | quick 3.07 drift 1.97 fast 3.24 | pushes  9.2 | lane 0.25 | held 0.97 miss 0.090
+split 0.15 Hz                                  slow  3.84 | quick 3.16 drift 1.88 fast 3.27 | pushes  9.2 | lane 0.25 | held 0.97 miss 0.089
+split 0.20 Hz                                  slow  3.72 | quick 3.23 drift 1.81 fast 3.30 | pushes  8.9 | lane 0.24 | held 0.98 miss 0.089
+split 0.25 Hz                                  slow  3.58 | quick 3.28 drift 1.77 fast 3.34 | pushes  9.1 | lane 0.23 | held 0.98 miss 0.089
+split 0.15 Hz 2nd order                        slow  4.49 | quick 2.92 drift 2.22 fast 3.18 | pushes  9.4 | lane 0.26 | held 0.97 miss 0.092
+split 0.15 Hz, ki 0.5                          slow  3.81 | quick 3.29 drift 1.89 fast 3.28 | pushes  9.9 | lane 0.25 | held 0.98 miss 0.091
+split 0.15 Hz, slow x1.3                       slow  3.49 | quick 3.37 drift 1.80 fast 3.32 | pushes  9.5 | lane 0.23 | held 0.98 miss 0.090
+4fd26a0, ki 0.6                                slow  4.44 | quick 2.94 drift 2.15 fast 3.20 | pushes  9.0 | lane 0.25 | held 0.97 miss 0.092
+4fd26a0, ki 0.9                                slow  4.31 | quick 3.18 drift 2.16 fast 3.22 | pushes 10.2 | lane 0.26 | held 0.97 miss 0.095
