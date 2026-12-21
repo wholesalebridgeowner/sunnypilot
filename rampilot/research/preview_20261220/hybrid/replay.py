@@ -97,7 +97,9 @@ class Hybrid:
                 delay,
             )
             result = self.center.update(inp)
-            if result.reason != "qualified":
+            if result.reason == "unqualified_model" and getattr(self, "accept_fade", False):
+                self.fade_ticks += 1  # Use upstream release behavior for missing geometry.
+            elif result.reason != "qualified":
                 raise ValueError((time, result.reason))
             nominal = sp.clip_curvature(v, self.prev, raw, roll)[0]
             candidate = sp.clip_curvature(
