@@ -1,0 +1,5 @@
+
+## h462_45 / nominal: 3 windows (462)
+K0 0.50 (4fd26a0) slow  5.80 (better  0/3) | quick 3.43 fast 1.46 | pushes 11.2 | jitter  6.24 (higher  0/3)
+K0 0.70           slow  4.04 (better  3/3) | quick 3.92 fast 1.50 | pushes 10.4 | jitter  7.20 (higher  2/3)
+K0 1.00           slow  3.66 (better  3/3) | quick 4.25 fast 1.60 | pushes 14.4 | jitter  8.58 (higher  3/3)

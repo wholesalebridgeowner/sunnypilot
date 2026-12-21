@@ -1,0 +1,5 @@
+
+## h46d / nominal: 9 windows (46d)
+K0 0.50 (4fd26a0) slow  6.52 (better  0/9) | quick 1.59 fast 2.02 | pushes  4.5 | jitter  7.92 (higher  0/9)
+K0 0.70           slow  5.35 (better  9/9) | quick 1.65 fast 2.14 | pushes  4.5 | jitter  9.42 (higher  9/9)
+K0 1.00           slow  5.11 (better  9/9) | quick 1.78 fast 2.38 | pushes  4.0 | jitter 11.98 (higher  9/9)

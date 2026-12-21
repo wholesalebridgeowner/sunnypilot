@@ -1,0 +1,8 @@
+
+## tb: 16 windows (45d, 45f, 46b)
+K0 0.50 (4fd26a0) slow  8.48 (better  0/16) | quick 4.97 fast 5.53 | pushes 17.6 | jitter 12.83 (higher  0/16) | entry +20.2 sustain +28.8 exit +14.2 | exit peak   6.9 (larger 0/16, worst +0.0 cm)
+K0 0.60           slow  8.44 (better 10/16) | quick 4.98 fast 5.56 | pushes 18.3 | jitter 13.94 (higher 16/16) | entry +20.4 sustain +28.7 exit +13.8 | exit peak   7.8 (larger 9/16, worst +1.7 cm)
+K0 0.70           slow  8.40 (better 10/16) | quick 5.04 fast 5.60 | pushes 19.1 | jitter 15.12 (higher 16/16) | entry +20.5 sustain +28.6 exit +13.6 | exit peak   8.8 (larger 10/16, worst +3.5 cm)
+K0 0.80           slow  8.25 (better 11/16) | quick 5.09 fast 5.64 | pushes 20.4 | jitter 16.11 (higher 16/16) | entry +20.5 sustain +28.4 exit +13.3 | exit peak   9.5 (larger 10/16, worst +5.1 cm)
+K0 0.90           slow  8.41 (better  9/16) | quick 5.17 fast 5.69 | pushes 21.3 | jitter 17.14 (higher 16/16) | entry +20.6 sustain +28.1 exit +13.1 | exit peak  10.1 (larger 11/16, worst +6.0 cm)
+K0 1.00           slow  8.62 (better  9/16) | quick 5.36 fast 5.72 | pushes 21.6 | jitter 18.09 (higher 16/16) | entry +20.9 sustain +28.0 exit +12.9 | exit peak  10.6 (larger 10/16, worst +7.1 cm)

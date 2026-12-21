@@ -1,0 +1,8 @@
+
+## t45: 8 windows (458, 45d, 45f)
+K0 0.50 (4fd26a0) slow  6.16 (better  0/8) | quick 2.88 fast 1.90 | pushes  4.5 | jitter  6.20 (higher  0/8)
+K0 0.60           slow  5.57 (better  6/8) | quick 3.05 fast 1.92 | pushes  5.4 | jitter  6.65 (higher  8/8)
+K0 0.70           slow  5.12 (better  7/8) | quick 3.20 fast 1.94 | pushes  5.4 | jitter  7.14 (higher  8/8)
+K0 0.80           slow  4.86 (better  7/8) | quick 3.40 fast 1.96 | pushes  6.9 | jitter  7.64 (higher  8/8)
+K0 0.90           slow  4.59 (better  7/8) | quick 3.63 fast 1.99 | pushes  6.3 | jitter  8.17 (higher  8/8)
+K0 1.00           slow  4.37 (better  7/8) | quick 3.89 fast 2.01 | pushes  7.5 | jitter  8.70 (higher  8/8)

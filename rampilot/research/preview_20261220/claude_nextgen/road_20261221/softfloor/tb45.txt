@@ -1,0 +1,8 @@
+
+## tb45: 3 windows (458, 45d, 45f)
+K0 0.50 (4fd26a0) slow  8.22 (better  0/3) | quick 2.53 fast 1.39 | pushes  8.0 | jitter  5.73 (higher  0/3) | entry +15.9 sustain +20.3 exit +27.1 | exit peak -13.5 (larger 0/3, worst +0.0 cm)
+K0 0.60           slow  8.31 (better  2/3) | quick 2.58 fast 1.38 | pushes  8.0 | jitter  6.18 (higher  3/3) | entry +15.6 sustain +19.5 exit +26.2 | exit peak -12.7 (larger 3/3, worst +3.1 cm)
+K0 0.70           slow  8.36 (better  2/3) | quick 2.56 fast 1.39 | pushes  8.0 | jitter  6.65 (higher  3/3) | entry +15.5 sustain +18.8 exit +25.6 | exit peak -12.5 (larger 3/3, worst +5.3 cm)
+K0 0.80           slow  8.55 (better  2/3) | quick 2.56 fast 1.39 | pushes  8.0 | jitter  7.12 (higher  3/3) | entry +15.7 sustain +18.5 exit +25.2 | exit peak -12.5 (larger 3/3, worst +7.8 cm)
+K0 0.90           slow  8.73 (better  2/3) | quick 2.59 fast 1.39 | pushes  6.4 | jitter  7.60 (higher  3/3) | entry +15.9 sustain +18.4 exit +24.8 | exit peak -12.3 (larger 3/3, worst +8.9 cm)
+K0 1.00           slow  8.86 (better  2/3) | quick 2.59 fast 1.40 | pushes  8.8 | jitter  8.06 (higher  3/3) | entry +16.2 sustain +18.4 exit +24.6 | exit peak -11.9 (larger 3/3, worst +9.9 cm)

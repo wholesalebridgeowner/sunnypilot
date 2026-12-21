@@ -1,0 +1,4 @@
+
+## t62 / weaker: 51 windows (45d, 45f, 46b)
+K0 0.50 (4fd26a0) slow  4.85 (better  0/51) | quick 2.60 fast 3.34 | pushes  8.2 | jitter  9.03 (higher  0/51)
+K0 0.70           slow  4.26 (better 44/51) | quick 2.73 fast 3.44 | pushes  8.7 | jitter 10.55 (higher 51/51)

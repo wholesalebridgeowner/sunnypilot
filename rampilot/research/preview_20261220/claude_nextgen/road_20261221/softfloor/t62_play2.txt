@@ -1,0 +1,4 @@
+
+## t62 / play2: 51 windows (45d, 45f, 46b)
+K0 0.50 (4fd26a0) slow  5.10 (better  0/51) | quick 2.61 fast 3.41 | pushes  8.5 | jitter  9.17 (higher  0/51)
+K0 0.70           slow  4.13 (better 49/51) | quick 2.82 fast 3.57 | pushes  8.8 | jitter 10.76 (higher 51/51)

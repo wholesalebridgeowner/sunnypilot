@@ -1,0 +1,8 @@
+
+## t62: 51 windows (45d, 45f, 46b)
+K0 0.50 (4fd26a0) slow  4.86 (better  0/51) | quick 2.60 fast 3.41 | pushes  8.4 | jitter  9.18 (higher  0/51)
+K0 0.60           slow  4.43 (better 49/51) | quick 2.70 fast 3.49 | pushes  8.7 | jitter  9.95 (higher 51/51)
+K0 0.70           slow  4.09 (better 47/51) | quick 2.81 fast 3.57 | pushes  9.0 | jitter 10.77 (higher 51/51)
+K0 0.80           slow  3.89 (better 49/51) | quick 2.91 fast 3.65 | pushes  9.5 | jitter 11.81 (higher 51/51)
+K0 0.90           slow  3.78 (better 48/51) | quick 3.02 fast 3.72 | pushes  9.5 | jitter 12.73 (higher 51/51)
+K0 1.00           slow  3.63 (better 49/51) | quick 3.15 fast 3.78 | pushes  9.9 | jitter 13.67 (higher 51/51)
