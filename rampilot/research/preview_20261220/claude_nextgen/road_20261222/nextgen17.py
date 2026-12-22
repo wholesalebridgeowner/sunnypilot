@@ -14,7 +14,7 @@ def mk(r_lo, r_hi, s_lo, s_hi):
   S_ = lambda v: 1 - (s_lo*ramp(v, L1, L2) + (s_hi - s_lo)*ramp(v, M1, M2))
   return R, S_
 ARMS = {"A_59f3892": mk(.3, .3, .22, .22), "B_K0only": mk(0, .3, .22, .22), "C_shareonly": mk(.3, .3, 0, .22),
-        "D_0846846": mk(0, .3, 0, .22), "E_K0half": mk(.15, .3, .22, .22), "F_K0half_sharehalf": mk(.15, .3, .11, .22)}
+        "D_0846846": mk(0, .3, 0, .22), "E_K0half": mk(.15, .3, .22, .22), "F_K0half_sharehalf": mk(.15, .3, .11, .22), "K75_mid": mk(.25, .3, .22, .22), "K80_2346cfd": mk(.2, .3, .22, .22)}
 def run(W, arm, extra):
   R, Sh = ARMS[arm]; S = N11.S
   def pscale(e, v, k0):
@@ -36,9 +36,9 @@ if __name__ == "__main__":
   if key == "x462":
     real = base.windows
     def forced(d, *a, **k):
-      i = int(np.argmin(np.abs(d.t - 15626))); return [i - loop.PRE]
+      i = int(np.argmin(np.abs(d.t - float(os.environ.get("T0", "15626"))))); return [i - loop.PRE]
     base.windows = forced; loop.windows = forced
-    try: W = N6.prep_laf(("00000462",), 45, 62, plant)
+    try: W = N6.prep_laf((os.environ.get("RT", "00000462"),), 45, 62, plant)
     finally: base.windows = real; loop.windows = real
   else:
     W = N6.prep_laf({"t45": ("00000458", "0000045d", "0000045f"), "h462_45": ("00000462",)}[key], 45, 62, plant)

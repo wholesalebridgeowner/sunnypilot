@@ -1,0 +1,32 @@
+# 462 t=15967 (57.9 mph), gaps <=20 samples linearly filled (a 70 ms gap at +12.84 s)
+x462 A_59f3892            delay 404 ms | slow  6.91 quick 3.65 jitter  5.41 | invalid 0/1 first - | max dev 0.14 | peak jerk 2.1
+x462 A_59f3892            delay 454 ms | slow  6.73 quick 3.99 jitter  5.09 | invalid 0/1 first - | max dev 0.13 | peak jerk 2.2
+x462 A_59f3892            delay 504 ms | slow  7.05 quick 4.46 jitter  4.88 | invalid 0/1 first - | max dev 0.14 | peak jerk 2.1
+x462 A_59f3892            delay 554 ms | slow  7.66 quick 5.16 jitter  4.88 | invalid 0/1 first - | max dev 0.17 | peak jerk 2.9
+x462 A_59f3892            delay 604 ms | slow  8.31 quick 5.72 jitter  5.26 | invalid 0/1 first - | max dev 0.20 | peak jerk 2.9
+x462 A_59f3892            delay 654 ms | slow 10.78 quick 6.81 jitter  5.59 | invalid 0/1 first - | max dev 0.31 | peak jerk 2.5
+x462 K75_mid              delay 404 ms | slow  6.75 quick 3.66 jitter  5.57 | invalid 0/1 first - | max dev 0.14 | peak jerk 2.1
+x462 K75_mid              delay 454 ms | slow  6.68 quick 4.03 jitter  5.19 | invalid 0/1 first - | max dev 0.14 | peak jerk 2.2
+x462 K75_mid              delay 504 ms | slow  7.15 quick 4.56 jitter  5.01 | invalid 0/1 first - | max dev 0.15 | peak jerk 2.2
+x462 K75_mid              delay 554 ms | slow  7.52 quick 5.11 jitter  5.05 | invalid 0/1 first - | max dev 0.18 | peak jerk 2.8
+x462 K75_mid              delay 604 ms | slow  8.16 quick 5.62 jitter  5.37 | invalid 0/1 first - | max dev 0.21 | peak jerk 2.9
+x462 K75_mid              delay 654 ms | slow 10.86 quick 7.48 jitter  5.57 | invalid 0/1 first - | max dev 0.31 | peak jerk 2.5
+x462 K80_2346cfd          delay 404 ms | slow  6.80 quick 3.69 jitter  5.70 | invalid 0/1 first - | max dev 0.15 | peak jerk 2.1
+x462 K80_2346cfd          delay 454 ms | slow  6.76 quick 4.09 jitter  5.32 | invalid 0/1 first - | max dev 0.14 | peak jerk 2.2
+x462 K80_2346cfd          delay 504 ms | slow  7.03 quick 4.59 jitter  5.11 | invalid 0/1 first - | max dev 0.17 | peak jerk 2.2
+x462 K80_2346cfd          delay 554 ms | slow  7.55 quick 5.01 jitter  5.18 | invalid 0/1 first - | max dev 0.17 | peak jerk 2.8
+x462 K80_2346cfd          delay 604 ms | slow  8.47 quick 5.44 jitter  5.47 | invalid 0/1 first - | max dev 0.21 | peak jerk 2.9
+x462 K80_2346cfd          delay 654 ms | slow 11.03 quick 7.85 jitter  5.49 | invalid 0/1 first - | max dev 0.32 | peak jerk 2.5
+x462 D_0846846            delay 404 ms | slow  7.56 quick 4.07 jitter  6.95 | invalid 0/1 first - | max dev 0.20 | peak jerk 2.1
+x462 D_0846846            delay 454 ms | slow  8.23 quick 4.90 jitter  6.29 | invalid 0/1 first - | max dev 0.20 | peak jerk 2.3
+x462 D_0846846            delay 504 ms | slow  9.01 quick 5.76 jitter  5.87 | invalid 0/1 first - | max dev 0.24 | peak jerk 2.3
+x462 D_0846846            delay 554 ms | slow  9.59 quick 6.69 jitter  5.55 | invalid 0/1 first - | max dev 0.30 | peak jerk 2.9
+x462 D_0846846            delay 604 ms | slow  9.78 quick 7.71 jitter  5.26 | invalid 0/1 first - | max dev 0.36 | peak jerk 2.7
+x462 D_0846846            delay 654 ms | slow  9.76 quick 9.25 jitter  5.19 | invalid 0/1 first - | max dev 0.45 | peak jerk 2.6
+# 462 t=15626 (53.8 mph), 2346cfd
+x462 K80_2346cfd          delay 404 ms | slow 10.94 quick 3.93 jitter 10.38 | invalid 0/1 first - | max dev 0.20 | peak jerk 2.4
+x462 K80_2346cfd          delay 454 ms | slow 11.09 quick 4.26 jitter 10.07 | invalid 0/1 first - | max dev 0.21 | peak jerk 2.6
+x462 K80_2346cfd          delay 504 ms | slow 11.45 quick 4.81 jitter  9.95 | invalid 0/1 first - | max dev 0.22 | peak jerk 3.1
+x462 K80_2346cfd          delay 554 ms | slow 11.81 quick 5.65 jitter 10.07 | invalid 0/1 first - | max dev 0.23 | peak jerk 2.9
+x462 K80_2346cfd          delay 604 ms | slow 12.63 quick 7.33 jitter  9.67 | invalid 0/1 first - | max dev 0.28 | peak jerk 2.9
+x462 K80_2346cfd          delay 654 ms | slow 12.04 quick 9.05 jitter 12.21 | invalid 0/1 first - | max dev 0.44 | peak jerk 10.7
