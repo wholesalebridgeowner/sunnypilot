@@ -1,0 +1,9 @@
+
+## t45: 8 windows
+D: sensor 40-45, push 55-65 slow  3.77 (better than now  7/8) | quick 4.52 fast 2.08 | jitter 10.17 (higher  8/8) | lane 0.27
+
+## h462_45: 3 windows
+D: sensor 40-45, push 55-65 slow  3.78 (better than now  3/3) | quick 4.60 fast 1.65 | jitter  9.87 (higher  3/3) | lane 0.31
+
+## tb45: 3 windows
+D: sensor 40-45, push 55-65 slow  9.03 (better than now  2/3) | quick 2.59 fast 1.41 | jitter  7.93 (higher  3/3) | lane 0.54 | bends entry 16.6 sustain 18.6 exit 24.2 peak_out -9.3 lane_rms 25.7 quick 2.6 fast 1.4 push 8.8 

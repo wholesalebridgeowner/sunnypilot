@@ -83,3 +83,56 @@ Wheel pushes at 55 mph+ while assisted (`wheel_pushes.txt`): 472 6 (4.1 per 10 m
 - No persistence candidate built: the evidence does not support a different startup initialization. A shadow log of
   "what a carried-over value would have been" adds nothing the existing liveParameters log does not already show.
 - What the driver felt is the open question; none of these measures has yet matched it.
+
+## 6. Where the weaving was (driver: "weaving in the lane")
+
+The scored straights above excluded low lane-line confidence. `qx_where.py` keeps those stretches (confidence recorded,
+not required) and adds a camera-independent measure, the gyro-only lateral path (`inert`).
+
+Morning, same road and direction (`where_morning_472.txt`), 1 km straights at 48–55 mph with lane-line confidence
+0.19–0.31 near the end of the drive (km 39.5–48):
+
+| | 472 (59f3892) | 456 (ca30163, 55 mph) | 45f (99fe323, 64–65 mph) | 46d (4fd26a0) |
+|---|---|---|---|---|
+| Lane weave cm | 9.9–17.6 | 4.4–7.1 | 4.1–5.8 | 14.1–16.4 |
+| Gyro-only path weave cm | 8.5–17.5 | 4.9–7.7 | 4.0–11.7 | 13.9–16.6 |
+| Camera's request, slow ×100 | 8.6–14.0 | 5.4–8.2 | 3.5–6.4 | 15.8–17.7 |
+
+Evening (`where_evening_46f.txt`), km 2–8 at 41–60 mph, confidence 0.07–0.77: 46f lane 9.4–20.2 cm, gyro path
+8.2–20.1 vs 45d (99fe323) 6.5–17.4 and 7.2–10.9.
+
+By speed, commute drives only (`speed_bins_by_build.txt`, 30 s hands-off pieces, all confidence, median lane weave cm):
+
+| mph | 99fe323/ca30163 | 48cb508 | 4fd26a0 | 59f3892 |
+|---|---|---|---|---|
+| 45–50 | 6.85 (32) | 13.62 (4) | 18.22 (13) | 16.86 (33) |
+| 50–55 | 7.40 (23) | 13.46 (9) | 13.10 (15) | 14.40 (6) |
+| 55–60 | 7.26 (17) | 6.87 (9) | 12.07 (25) | 10.62 (5) |
+| 70–75 | 4.56 (16) | 5.43 (7) | 7.74 (63) | 5.61 (7) |
+| 75–81 | 3.48 (110) | 3.59 (17) | 5.69 (244) | 4.02 (35) |
+
+Quick motion (gyro 0.25–0.7 Hz ×100) at 45–50 mph: 5.94 vs 2.83 (59f3892): the softer push back halved the ping-pong
+there and doubled the slow weave. (4fd26a0 rows include two long trips on other roads.)
+
+## 7. Candidate 0846846 (`research/claude-midspeed-65`), offline, not road-tested
+
+The soft push-back (K0 0.7) and the 0.78 push-back share fade in from about 55 to 65 mph instead of 40 to 45 mph
+(`BLEND_V` in `rampilot_soft_pushback.py`, new `PUSH_BLEND_V` in `rampilot_pose_feedback.py`). The motion-sensor reading
+stays on from about 45 mph. From 65 mph the steering is 59f3892.
+
+Closed-loop replay of the actual code (`sim_candidate_code_0846846.txt`), slow drift / quick / request jitter:
+
+| Set | 59f3892 | 0846846 |
+|---|---|---|
+| 45–62 mph tuning (8 windows) | 5.12 / 3.20 / 7.14 | 3.77 (better 7/8) / 4.52 / 10.17 |
+| 45–62 mph reserved 462 (3) | 4.04 / 3.92 / 7.20 | 3.78 (better 3/3) / 4.60 / 9.87 |
+| 62–86 mph (51 + 9) | 4.09, 5.35 | identical |
+| Bends 40–62 (3) | exit peak −12.5 | −9.3 |
+| Bends 55–86 (16 + 5) | exit peak 8.8, 30.9 | 8.8, 30.6 |
+
+Alternatives scored (`sim_speed_range_arms.txt`): 99fe323-like below 55 mph (no motion-sensor reading either): slow 3.76
+tuning but 5.62 on the reserved set (worse 0/3), quick 5.83–6.44. The replay understates the road's 45–55 mph slow-drift
+difference (+45 % vs +100–150 %); its quick-motion ratio matches the road (about half).
+
+Tests: the steering, lane-change, hand-off, bend, Chrysler and alert test files all pass on the PC; the two failures are
+the same PC-only ones as 59f3892 (a missing compiled vision library, and the known carState schema check).

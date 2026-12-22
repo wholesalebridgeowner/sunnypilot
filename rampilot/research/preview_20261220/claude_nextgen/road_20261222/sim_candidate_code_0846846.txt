@@ -1,0 +1,28 @@
+
+## t45: 8 windows
+59f3892 (now)    slow  5.12 (better  0/8) | quick 3.20 fast 1.94 | jitter  7.14 (higher  0/8) | lane 0.28
+candidate code   slow  3.77 (better  7/8) | quick 4.52 fast 2.08 | jitter 10.17 (higher  8/8) | lane 0.27
+
+## h462_45: 3 windows
+59f3892 (now)    slow  4.04 (better  0/3) | quick 3.92 fast 1.50 | jitter  7.20 (higher  0/3) | lane 0.29
+candidate code   slow  3.78 (better  3/3) | quick 4.60 fast 1.65 | jitter  9.87 (higher  3/3) | lane 0.31
+
+## tb45: 3 windows
+59f3892 (now)    slow  8.36 (better  0/3) | quick 2.56 fast 1.39 | jitter  6.65 (higher  0/3) | lane 0.53 | entry 15.5 sustain 18.8 exit 25.6 | exit peak -12.5 (larger 0/3)
+candidate code   slow  9.03 (better  2/3) | quick 2.59 fast 1.41 | jitter  7.93 (higher  3/3) | lane 0.54 | entry 16.6 sustain 18.6 exit 24.2 | exit peak -9.3 (larger 3/3)
+
+## t62: 51 windows
+59f3892 (now)    slow  4.09 (better  0/51) | quick 2.81 fast 3.57 | jitter 10.77 (higher  0/51) | lane 0.25
+candidate code   slow  4.09 (better  0/51) | quick 2.81 fast 3.57 | jitter 10.77 (higher  1/51) | lane 0.25
+
+## h46d: 9 windows
+59f3892 (now)    slow  5.35 (better  0/9) | quick 1.65 fast 2.14 | jitter  9.42 (higher  0/9) | lane 0.22
+candidate code   slow  5.35 (better  0/9) | quick 1.65 fast 2.14 | jitter  9.42 (higher  0/9) | lane 0.22
+
+## tb: 16 windows
+59f3892 (now)    slow  8.40 (better  0/16) | quick 5.04 fast 5.60 | jitter 15.12 (higher  0/16) | lane 0.57 | entry 20.5 sustain 28.6 exit 13.6 | exit peak 8.8 (larger 0/16)
+candidate code   slow  8.56 (better  1/16) | quick 4.99 fast 5.61 | jitter 15.12 (higher  3/16) | lane 0.55 | entry 20.7 sustain 28.7 exit 13.4 | exit peak 8.8 (larger 3/16)
+
+## hb: 5 windows
+59f3892 (now)    slow  8.68 (better  0/5) | quick 5.00 fast 2.48 | jitter  9.17 (higher  0/5) | lane 0.52 | entry 24.9 sustain 21.8 exit 8.0 | exit peak 30.9 (larger 0/5)
+candidate code   slow  9.10 (better  2/5) | quick 5.33 fast 3.08 | jitter 12.59 (higher  3/5) | lane 0.53 | entry 22.9 sustain 20.9 exit 7.2 | exit peak 30.6 (larger 0/5)

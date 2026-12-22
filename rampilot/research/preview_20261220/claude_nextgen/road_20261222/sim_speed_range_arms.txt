@@ -1,0 +1,25 @@
+
+## t45: 8 windows
+59f3892 (now, 40-45 mph)   slow  5.12 (better than now  0/8) | quick 3.20 fast 1.94 | jitter  7.14 (higher  0/8) | lane 0.28
+99fe323-like (neither)     slow  3.54 (better than now  7/8) | quick 6.46 fast 2.00 | jitter  6.05 (higher  0/8) | lane 0.27
+candidate (55-65 mph)      slow  3.76 (better than now  7/8) | quick 5.83 fast 1.95 | jitter  6.05 (higher  0/8) | lane 0.26
+
+## h462_45: 3 windows
+59f3892 (now, 40-45 mph)   slow  4.04 (better than now  0/3) | quick 3.92 fast 1.50 | jitter  7.20 (higher  0/3) | lane 0.29
+99fe323-like (neither)     slow  5.62 (better than now  0/3) | quick 6.59 fast 1.59 | jitter  5.94 (higher  1/3) | lane 0.36
+candidate (55-65 mph)      slow  5.62 (better than now  0/3) | quick 6.44 fast 1.62 | jitter  5.94 (higher  1/3) | lane 0.36
+
+## tb45: 3 windows
+59f3892 (now, 40-45 mph)   slow  8.36 (better than now  0/3) | quick 2.56 fast 1.39 | jitter  6.65 (higher  0/3) | lane 0.53 | bends entry 15.5 sustain 18.8 exit 25.6 peak_out -12.5 lane_rms 26.3 quick 2.6 fast 1.4 push 8.0 | exit peak -12.5 (larger 0/3)
+99fe323-like (neither)     slow  8.32 (better than now  2/3) | quick 4.02 fast 1.51 | jitter  5.87 (higher  0/3) | lane 0.54 | bends entry 15.6 sustain 17.6 exit 22.3 peak_out -10.3 lane_rms 25.1 quick 4.0 fast 1.5 push 8.8 | exit peak -10.3 (larger 3/3)
+candidate (55-65 mph)      slow  8.22 (better than now  2/3) | quick 3.59 fast 1.39 | jitter  5.86 (higher  0/3) | lane 0.53 | bends entry 16.1 sustain 17.2 exit 23.1 peak_out -11.8 lane_rms 25.2 quick 3.6 fast 1.4 push 8.8 | exit peak -11.8 (larger 3/3)
+
+## t62: 51 windows
+59f3892 (now, 40-45 mph)   slow  4.09 (better than now  0/51) | quick 2.81 fast 3.57 | jitter 10.77 (higher  0/51) | lane 0.25
+99fe323-like (neither)     slow  3.68 (better than now 42/51) | quick 3.43 fast 3.35 | jitter  8.02 (higher  1/51) | lane 0.23
+candidate (55-65 mph)      slow  4.09 (better than now  0/51) | quick 2.81 fast 3.57 | jitter 10.77 (higher  1/51) | lane 0.25
+
+## h46d: 9 windows
+59f3892 (now, 40-45 mph)   slow  5.35 (better than now  0/9) | quick 1.65 fast 2.14 | jitter  9.42 (higher  0/9) | lane 0.22
+99fe323-like (neither)     slow  5.53 (better than now  6/9) | quick 2.36 fast 1.91 | jitter  6.24 (higher  0/9) | lane 0.27
+candidate (55-65 mph)      slow  5.35 (better than now  0/9) | quick 1.65 fast 2.14 | jitter  9.42 (higher  0/9) | lane 0.22
