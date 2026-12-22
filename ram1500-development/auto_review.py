@@ -28,6 +28,7 @@ KNOWN_BUILDS = {
     "48cb508a02174a7126f74e0874f848ccfd8853c7": "rampilot-48cb508",  # softer push back on small errors, lane-change push limit
     "4fd26a0d210e934acc6f29d5cec4543aa30a8b2c": "rampilot-4fd26a0",  # quick part of the turn from the motion sensor, push back matched to the truck
     "59f3892f8c123ff8802d6dcf8021c9d079642085": "rampilot-59f3892",  # soft push back at 70 % instead of half on small errors
+    "2346cfd65f828caf287fd917251b4058ddff7dfe": "rampilot-2346cfd",  # soft push back at 80 % from 45 to 55 mph, 70 % from 65 mph
 }
 
 def source_problem(commit, drive_commit):
