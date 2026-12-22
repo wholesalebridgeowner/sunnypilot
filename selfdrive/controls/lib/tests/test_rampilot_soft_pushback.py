@@ -1,5 +1,5 @@
-"""RamPilot soft push-back: 70 % of the proportional push back for small lane-centring errors, full from 0.8 m/s^2, stock
-below about 40 mph. The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and
+"""RamPilot soft push-back: 70 % of the proportional push back for small lane-centring errors from about 65 mph, 80 % from
+about 45 to 55 mph, full from 0.8 m/s^2, stock below about 40 mph. The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and
 the real controlsd.state_control on made-up messages (skipped where the compiled messaging library is missing)."""
 import math
 import random
@@ -21,9 +21,25 @@ class TestRule:
     assert p_scale(err, HWY) == pytest.approx(share)
     assert p_scale(-err, HWY) == pytest.approx(share)   # both sides alike
 
-  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (10.0, 1.0), (18.0, 1.0), (19.0, 0.85), (20.0, 0.7), (38.0, 0.7)])
-  def test_stock_at_low_speed_full_from_45_mph(self, v, share):
+  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (10.0, 1.0), (18.0, 1.0), (19.0, 0.9), (20.0, 0.8), (22.4, 0.8),
+                                        (24.6, 0.8), (26.8, 0.75), (29.0, 0.7), (38.0, 0.7)])
+  def test_stock_below_40_mph_80_percent_45_to_55_mph_70_percent_from_65_mph(self, v, share):
     assert p_scale(0.1, v) == pytest.approx(share)
+
+  @pytest.mark.parametrize("v", [29.0, 31.0, 35.0, 40.0])
+  def test_from_65_mph_the_same_as_the_truck_build(self, v):
+    for e in [x / 50 for x in range(0, 60)]:
+      sz = min(max((e - 0.3) / 0.5, 0.0), 1.0)
+      assert p_scale(e, v) == pytest.approx(0.7 + 0.3 * sz, abs=1e-12)
+
+  @pytest.mark.parametrize("v", [20.0, 22.0, 24.6])
+  def test_45_to_55_mph_large_errors_still_stock(self, v):
+    assert p_scale(0.8, v) == pytest.approx(1.0)
+    assert p_scale(0.55, v) == pytest.approx(0.9)
+
+  def test_steady_over_speed(self):
+    shares = [p_scale(0.1, v / 10) for v in range(0, 400)]
+    assert max(abs(b - a) for a, b in zip(shares, shares[1:], strict=False)) <= 0.0101  # no step (59f3892: 0.015)
 
   @pytest.mark.parametrize("err, v", [(math.nan, HWY), (math.inf, HWY), (0.1, math.nan), (0.1, math.inf), (None, HWY),
                                       ("x", HWY), (0.1, None)])
@@ -42,7 +58,7 @@ class TestRule:
     assert max(abs(b - a) for a, b in zip(shares, shares[1:], strict=False)) <= 0.011   # no step
 
   def test_settings(self):
-    assert (rsp.K0, rsp.E0, rsp.E1, rsp.BLEND_V) == (0.7, 0.3, 0.8, (18.0, 20.0))
+    assert (rsp.K0, rsp.K0_MID, rsp.E0, rsp.E1, rsp.BLEND_V, rsp.HIGH_V) == (0.7, 0.8, 0.3, 0.8, (18.0, 20.0), (24.6, 29.0))
     from openpilot.selfdrive.controls.lib import rampilot_bend_strength
     assert rsp.applies is rampilot_bend_strength.applies
 
@@ -112,6 +128,22 @@ class TestController:
       _, l0 = _step(stock, VM, params, CS, HWY, want, ang)
       _, l1 = _step(soft, VM, params, CS, HWY, want, ang)
       assert l1.i == l0.i
+
+  def test_repeated_speed_crossings_are_smooth(self, pair):
+    # 38 to 70 mph and back three times at 1 m/s^2 with a steady small error: the difference to stock moves in tiny steps
+    stock, soft, VM, params, CS = pair
+    speeds = []
+    for _ in range(3):
+      speeds += [17.0 + 0.01 * k for k in range(1500)] + [32.0 - 0.01 * k for k in range(1500)]
+    prev = None
+    worst = 0.0
+    for v in speeds:
+      ang = _angle_for(VM, 0.0, v)
+      d = _step(soft, VM, params, CS, v, 0.2, ang)[0] - _step(stock, VM, params, CS, v, 0.2, ang)[0]
+      if prev is not None:
+        worst = max(worst, abs(d - prev))
+      prev = d
+    assert worst < 2e-4                                  # torque units per 10 ms step (full torque = 1)
 
   def test_change_never_larger_than_stated(self, pair):
     stock, soft, VM, params, CS = pair
