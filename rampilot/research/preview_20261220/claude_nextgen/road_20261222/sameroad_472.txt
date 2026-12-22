@@ -1,0 +1,8 @@
+keys: ['mph', 'dur', 'lane', 'span', 'mean', 'yaw', 'width', 'jit', 'inert', 'rollvar', 'req', 'resid', 'out', 'P', 'I', 'F', 'Imean', 'roll', 'sr', 'ofs']
+drive mode     n     mph    lane   inert     yaw    mean     jit   width | ref drive larger on: lane, inert
+472   auto    13   78.46    4.41   10.40    0.04  -10.27    0.04    3.34
+46d   auto    12   74.93    6.47   14.40    0.04   -8.21    0.03    3.33 | 1/12  2/12   ref on these: lane 4.34 inert 11.00 mph 78.8
+45f   auto    12   74.89    4.79   11.57    0.05  -12.12    0.03    3.35 | 5/12  6/12   ref on these: lane 4.45 inert 9.45 mph 78.8
+456   auto     8   79.98    3.56   14.18    0.03   -2.37    0.04    3.03 | 6/8  5/8   ref on these: lane 4.34 inert 11.00 mph 79.0
+459   auto     1   51.49    7.91    8.60    0.08  -18.76    0.02    3.16 | 1/1  0/1   ref on these: lane 9.93 inert 8.50 mph 55.1
+459   manual   3   78.47    7.78   11.64    0.04   10.54    0.04    3.14 | 0/3  0/3   ref on these: lane 3.54 inert 7.89 mph 78.5

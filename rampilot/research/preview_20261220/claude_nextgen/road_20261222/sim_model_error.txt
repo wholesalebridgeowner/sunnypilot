@@ -1,0 +1,24 @@
+
+## t62: 51 windows
+model/true 1.00  slow  4.09 (worse  0/51) | quick 2.81 fast 3.57 | jitter 10.77 (higher  0/51)
+model/true 0.97  slow  4.12 (worse 34/51) | quick 2.81 fast 3.57 | jitter 10.76 (higher 23/51)
+model/true 0.95  slow  4.14 (worse 37/51) | quick 2.81 fast 3.57 | jitter 10.77 (higher 26/51)
+model/true 0.93  slow  4.17 (worse 42/51) | quick 2.80 fast 3.57 | jitter 10.76 (higher 20/51)
+model/true 0.90  slow  4.19 (worse 41/51) | quick 2.80 fast 3.57 | jitter 10.78 (higher 25/51)
+model/true 1.05  slow  4.05 (worse 15/51) | quick 2.82 fast 3.57 | jitter 10.80 (higher 30/51)
+
+## t45: 8 windows
+model/true 1.00  slow  5.12 (worse  0/8) | quick 3.20 fast 1.94 | jitter  7.14 (higher  0/8)
+model/true 0.97  slow  5.11 (worse  3/8) | quick 3.21 fast 1.94 | jitter  7.14 (higher  2/8)
+model/true 0.95  slow  5.13 (worse  4/8) | quick 3.21 fast 1.94 | jitter  7.13 (higher  2/8)
+model/true 0.93  slow  5.11 (worse  4/8) | quick 3.20 fast 1.94 | jitter  7.13 (higher  2/8)
+model/true 0.90  slow  5.15 (worse  2/8) | quick 3.20 fast 1.94 | jitter  7.13 (higher  5/8)
+model/true 1.05  slow  5.17 (worse  2/8) | quick 3.22 fast 1.94 | jitter  7.13 (higher  2/8)
+
+## tb: 16 windows
+model/true 1.00  slow  8.40 (worse  0/16) | quick 5.04 fast 5.60 | jitter 15.12 (higher  0/16) | entry +20.5 exit +13.6 | exit peak   8.8
+model/true 0.97  slow  8.18 (worse  3/16) | quick 5.05 fast 5.60 | jitter 15.09 (higher  9/16) | entry +21.4 exit +16.5 | exit peak   7.3
+model/true 0.95  slow  8.09 (worse  3/16) | quick 5.06 fast 5.60 | jitter 15.07 (higher  7/16) | entry +21.9 exit +18.5 | exit peak   6.5
+model/true 0.93  slow  7.93 (worse  3/16) | quick 5.11 fast 5.59 | jitter 15.08 (higher  7/16) | entry +22.4 exit +20.6 | exit peak   6.2
+model/true 0.90  slow  7.75 (worse  3/16) | quick 5.25 fast 5.57 | jitter 15.08 (higher  5/16) | entry +23.2 exit +23.5 | exit peak   5.9
+model/true 1.05  slow  8.70 (worse 13/16) | quick 5.01 fast 5.59 | jitter 15.12 (higher  7/16) | entry +19.2 exit  +8.7 | exit peak  11.1

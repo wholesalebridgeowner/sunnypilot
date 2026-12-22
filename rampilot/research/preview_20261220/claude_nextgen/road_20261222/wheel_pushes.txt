@@ -1,0 +1,8 @@
+45f  12/18 08:17 | assisted >55 mph  17.5 min, speed p10/50/90  64/ 75/ 79 | wheel pushes   2 ( 1.1 per 10 min, median 0.2 s, 0 over 2 s) | assist off at speed 4 | peak hand torque 50
+46d  12/21 09:09 | assisted >55 mph  16.3 min, speed p10/50/90  60/ 75/ 76 | wheel pushes  17 (10.4 per 10 min, median 0.2 s, 0 over 2 s) | assist off at speed 1 | peak hand torque 79
+456  12/16 07:53 | assisted >55 mph  17.1 min, speed p10/50/90  55/ 80/ 84 | wheel pushes   9 ( 5.3 per 10 min, median 1.5 s, 3 over 2 s) | assist off at speed 3 | peak hand torque 175
+472  12/22 07:59 | assisted >55 mph  14.5 min, speed p10/50/90  59/ 78/ 80 | wheel pushes   6 ( 4.1 per 10 min, median 0.1 s, 0 over 2 s) | assist off at speed 4 | peak hand torque 58
+462  12/18 14:40 | assisted >55 mph  22.1 min, speed p10/50/90  58/ 71/ 81 | wheel pushes  13 ( 5.9 per 10 min, median 0.6 s, 2 over 2 s) | assist off at speed 7 | peak hand torque 128
+45d  12/17 18:14 | assisted >55 mph  16.7 min, speed p10/50/90  58/ 80/ 81 | wheel pushes   1 ( 0.6 per 10 min, median 1.5 s, 0 over 2 s) | assist off at speed 2 | peak hand torque 48
+458  12/16 17:34 | assisted >55 mph  15.5 min, speed p10/50/90  62/ 80/ 80 | wheel pushes  10 ( 6.5 per 10 min, median 0.2 s, 0 over 2 s) | assist off at speed 2 | peak hand torque 80
+46f  12/21 16:54 | assisted >55 mph  14.7 min, speed p10/50/90  72/ 79/ 80 | wheel pushes   3 ( 2.0 per 10 min, median 0.2 s, 0 over 2 s) | assist off at speed 2 | peak hand torque 51
