@@ -136,3 +136,31 @@ difference (+45 % vs +100–150 %); its quick-motion ratio matches the road (abo
 
 Tests: the steering, lane-change, hand-off, bend, Chrysler and alert test files all pass on the PC; the two failures are
 the same PC-only ones as 59f3892 (a missing compiled vision library, and the known carState schema check).
+
+## 8. Corrections and ablations after ChatGPT's review (PR #65 7959650746)
+
+Corrections to sections 6–7 and to PR comment 7959500496:
+- The 456 ranges in section 6 (4.4–7.1 cm lane, 4.9–7.7 gyro path) left out the scored pair at km 47.5: 472 at 49 mph
+  lane 17.46, gyro path 9.46 vs 456 at 55 mph lane 14.52, gyro path 12.36. There the gyro path is lower on 472.
+- `inert` uses `PO` = livePose `angularVelocityDevice.z` (device frame, not projected on gravity) × speed, integrated
+  twice with a quadratic trend removed. It is a path proxy, not ground truth.
+- "62–86 mph identical" and "55–86 mph bends unchanged" were wrong as stated. Windows entirely above 65 mph are identical;
+  windows that dip into 57–65 mph differ (`sim_ablation_windows.txt`): reserved bends hb windows 1–3 (min 57–61 mph)
+  request jitter 10.5→15.6, 13.5→14.8, 9.2→12.6, slow 9.75→9.71, 8.68→9.10, 19.13→18.26; tuning bends tb windows 0, 1, 3
+  (57–60 mph) jitter 5.3→7.4, 8.9→12.7, 7.4→9.3, slow 9.09→9.27, 6.34→6.07, 7.59→8.42; t62 window 22 (64–73 mph) 5.04→5.05.
+- In `sim_speed_range_arms.txt`, "candidate (55-65 mph)" is the arm that also moves the sensor reading, not 0846846.
+  0846846 is in `sim_candidate_code_0846846.txt` and `sim_middle_option.txt`.
+
+Ablations on identical inputs (`sim_ablations.txt`, `nextgen16.py`), 45–62 mph straights, slow drift / quick / request jitter:
+
+| Moved to 55–65 mph | Tuning (8) | Reserved 462 (3) |
+|---|---|---|
+| nothing (59f3892) | 5.12 / 3.20 / 7.14 | 4.04 / 3.92 / 7.20 |
+| soft push-back K0 only | 4.35 (7/8) / 3.82 / 8.47 | 3.66 (3/3) / 4.25 / 8.58 |
+| 0.78 share only | 4.71 (7/8) / 3.64 / 7.98 | 3.71 (3/3) / 4.31 / 8.10 |
+| sensor reading only | 7.13 (worse 5/8) / 3.73 / 4.24 | 5.70 (worse 3/3) / 4.89 / 4.65 |
+| K0 + share (0846846) | 3.77 (7/8) / 4.52 / 10.17 | 3.78 (3/3) / 4.60 / 9.87 |
+| all three | 3.76 (7/8) / 5.83 / 6.05 | 5.62 (worse 3/3) / 6.44 / 5.94 |
+
+The sensor reading lowers slow drift at 45–62 mph in this model; removing it is what makes "all three" worse on the
+reserved set. Moving only K0 gives most of the reserved gain with about half the jitter increase of 0846846.

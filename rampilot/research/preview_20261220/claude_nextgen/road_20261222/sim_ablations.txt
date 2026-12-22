@@ -1,0 +1,40 @@
+
+## t45: 8 windows
+59f3892                slow  5.12 (better  0/8, worse  0) | quick 3.20 fast 1.94 | jitter  7.14 (higher  0/8)
+only K0 to 55-65       slow  4.35 (better  7/8, worse  1) | quick 3.82 fast 2.01 | jitter  8.47 (higher  8/8)
+only share to 55-65    slow  4.71 (better  7/8, worse  1) | quick 3.64 fast 1.99 | jitter  7.98 (higher  8/8)
+only sensor to 55-65   slow  7.13 (better  3/8, worse  5) | quick 3.73 fast 1.77 | jitter  4.24 (higher  1/8)
+K0+share = 0846846     slow  3.77 (better  7/8, worse  1) | quick 4.52 fast 2.08 | jitter 10.17 (higher  8/8)
+all three              slow  3.76 (better  7/8, worse  1) | quick 5.83 fast 1.95 | jitter  6.05 (higher  0/8)
+
+## h462_45: 3 windows
+59f3892                slow  4.04 (better  0/3, worse  0) | quick 3.92 fast 1.50 | jitter  7.20 (higher  0/3)
+only K0 to 55-65       slow  3.66 (better  3/3, worse  0) | quick 4.25 fast 1.59 | jitter  8.58 (higher  3/3)
+only share to 55-65    slow  3.71 (better  3/3, worse  0) | quick 4.31 fast 1.56 | jitter  8.10 (higher  3/3)
+only sensor to 55-65   slow  5.70 (better  0/3, worse  3) | quick 4.89 fast 1.56 | jitter  4.65 (higher  0/3)
+K0+share = 0846846     slow  3.78 (better  3/3, worse  0) | quick 4.60 fast 1.65 | jitter  9.87 (higher  3/3)
+all three              slow  5.62 (better  0/3, worse  3) | quick 6.44 fast 1.62 | jitter  5.94 (higher  1/3)
+
+## tb45: 3 windows
+59f3892                slow  8.36 (better  0/3, worse  0) | quick 2.56 fast 1.39 | jitter  6.65 (higher  0/3) | entry 15.5 exit 25.6 | exit peak -12.5 (larger 0/3)
+only K0 to 55-65       slow  8.63 (better  2/3, worse  1) | quick 2.58 fast 1.39 | jitter  7.37 (higher  3/3) | entry 15.9 exit 24.8 | exit peak -11.9 (larger 3/3)
+only share to 55-65    slow  8.72 (better  2/3, worse  1) | quick 2.62 fast 1.39 | jitter  7.14 (higher  3/3) | entry 16.2 exit 24.8 | exit peak -10.0 (larger 3/3)
+only sensor to 55-65   slow  8.23 (better  1/3, worse  2) | quick 3.59 fast 1.29 | jitter  4.45 (higher  0/3) | entry 17.0 exit 24.5 | exit peak -14.2 (larger 1/3)
+K0+share = 0846846     slow  9.03 (better  2/3, worse  1) | quick 2.59 fast 1.41 | jitter  7.93 (higher  3/3) | entry 16.6 exit 24.2 | exit peak -9.3 (larger 3/3)
+all three              slow  8.22 (better  2/3, worse  1) | quick 3.59 fast 1.39 | jitter  5.86 (higher  0/3) | entry 16.1 exit 23.1 | exit peak -11.8 (larger 3/3)
+
+## hb: 5 windows
+59f3892                slow  8.68 (better  0/5, worse  0) | quick 5.00 fast 2.48 | jitter  9.17 (higher  0/5) | entry 24.9 exit 8.0 | exit peak 30.9 (larger 0/5)
+only K0 to 55-65       slow  8.89 (better  2/5, worse  1) | quick 5.01 fast 2.75 | jitter 10.72 (higher  3/5) | entry 23.8 exit 7.7 | exit peak 30.7 (larger 0/5)
+only share to 55-65    slow  8.91 (better  2/5, worse  1) | quick 5.03 fast 2.69 | jitter 10.31 (higher  3/5) | entry 24.0 exit 7.3 | exit peak 30.8 (larger 0/5)
+only sensor to 55-65   slow  8.44 (better  2/5, worse  1) | quick 4.99 fast 2.16 | jitter  8.65 (higher  0/5) | entry 25.5 exit 7.3 | exit peak 31.4 (larger 2/5)
+K0+share = 0846846     slow  9.10 (better  2/5, worse  1) | quick 5.33 fast 3.08 | jitter 12.59 (higher  3/5) | entry 22.9 exit 7.2 | exit peak 30.6 (larger 0/5)
+all three              slow  8.87 (better  1/5, worse  2) | quick 4.78 fast 2.31 | jitter  9.17 (higher  0/5) | entry 23.1 exit 6.9 | exit peak 30.7 (larger 0/5)
+
+## tb: 16 windows
+59f3892                slow  8.40 (better  0/16, worse  0) | quick 5.04 fast 5.60 | jitter 15.12 (higher  0/16) | entry 20.5 exit 13.6 | exit peak 8.8 (larger 0/16)
+only K0 to 55-65       slow  8.40 (better  1/16, worse  2) | quick 5.01 fast 5.60 | jitter 15.12 (higher  3/16) | entry 20.6 exit 13.5 | exit peak 8.8 (larger 3/16)
+only share to 55-65    slow  8.40 (better  1/16, worse  2) | quick 5.02 fast 5.61 | jitter 15.12 (higher  3/16) | entry 20.6 exit 13.5 | exit peak 8.8 (larger 2/16)
+only sensor to 55-65   slow  8.40 (better  1/16, worse  2) | quick 5.12 fast 5.58 | jitter 15.12 (higher  0/16) | entry 20.5 exit 13.4 | exit peak 8.8 (larger 0/16)
+K0+share = 0846846     slow  8.56 (better  1/16, worse  2) | quick 4.99 fast 5.61 | jitter 15.12 (higher  3/16) | entry 20.7 exit 13.4 | exit peak 8.8 (larger 3/16)
+all three              slow  8.44 (better  1/16, worse  2) | quick 5.07 fast 5.58 | jitter 15.12 (higher  0/16) | entry 20.5 exit 13.4 | exit peak 8.8 (larger 2/16)
