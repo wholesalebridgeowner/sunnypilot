@@ -8,7 +8,8 @@ The controller's strength is fixed, so each correction lands harder, and the ste
 and corrects back, every 1.4-4 s. On the same roads the simulated quick back-and-forth is 3.81 with the Dec 7 steering on
 the new truck against 2.90 on the Dec 7 truck; 48cb508 (soft push-back) brings it to 3.27.
 
-What it does, from BLEND_V[1] (about 45 mph) on, stock below BLEND_V[0] (about 40 mph), in a straight line between:
+What it does, from BLEND_V[1] (about 45 mph) on, stock below BLEND_V[0] (about 40 mph), in a straight line between (the
+push back share below from PUSH_BLEND_V instead, about 55 to 65 mph since 12/22, see "Speed range" in rampilot_soft_pushback.py):
   - the controller measures the truck's turn as the motion sensor's (livePose) yaw rate / speed for everything quicker
     than SLOW_TAU (3 s), and the wheel reading for everything slower. Steady bends, banking and the angle offset are set
     by the wheel reading exactly as before; only the quick part comes from the motion sensor, which has no play.
@@ -38,10 +39,11 @@ import math
 from openpilot.selfdrive.controls.lib.rampilot_bend_strength import applies  # noqa: F401  (same car and controller)
 
 DT = 0.01                # s, controlsd's cycle
-BLEND_V = (18.0, 20.0)   # m/s, about 40 and 45 mph (same as the soft push-back)
+BLEND_V = (18.0, 20.0)   # m/s, about 40 and 45 mph: the motion-sensor reading
+PUSH_BLEND_V = (24.6, 29.0)  # m/s, about 55 and 65 mph: the 0.78 push back (same as the soft push-back; 40-45 mph on the truck 12/19-12/22)
 SLOW_TAU = 3.0           # s: the wheel reading sets everything slower than this
 LC_TAU = 0.5             # s: hand over to the wheel reading for a lane change, and back after it
-PUSH_SHARE = 0.78        # share of the stock push back (proportional and integral) from BLEND_V[1] on
+PUSH_SHARE = 0.78        # share of the stock push back (proportional and integral) from PUSH_BLEND_V[1] on
 MAX_SHIFT = 0.5          # m/s^2: the most the reading used may differ from the wheel reading
 STALE_S = 0.2            # s: livePose older than this is not used (it comes 20 times a second)
 
@@ -51,14 +53,15 @@ def _speed_share(v_ego: float) -> float:
 
 
 def push_share(v_ego: float) -> float:
-  """Share of the stock push back (proportional and integral) at this speed; 1 = stock."""
+  """Share of the stock push back (proportional and integral) at this speed; 1 = stock. Stock below PUSH_BLEND_V[0]."""
   try:
     v = float(v_ego)
   except (TypeError, ValueError):
     return 1.0
   if not math.isfinite(v):
     return 1.0
-  return 1.0 - _speed_share(v) * (1.0 - PUSH_SHARE)
+  push = min(max((v - PUSH_BLEND_V[0]) / (PUSH_BLEND_V[1] - PUSH_BLEND_V[0]), 0.0), 1.0)
+  return 1.0 - push * (1.0 - PUSH_SHARE)
 
 
 def pose_usable(fresh_s: float, checks_ok: bool, inputs_ok: bool, sensors_ok: bool, posenet_ok: bool, yaw_valid: bool,

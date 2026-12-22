@@ -1,5 +1,5 @@
 """RamPilot soft push-back: 70 % of the proportional push back for small lane-centring errors, full from 0.8 m/s^2, stock
-below about 40 mph. The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and
+below about 55 mph, full from about 65 mph (40 and 45 mph until 12/22). The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and
 the real controlsd.state_control on made-up messages (skipped where the compiled messaging library is missing)."""
 import math
 import random
@@ -21,8 +21,8 @@ class TestRule:
     assert p_scale(err, HWY) == pytest.approx(share)
     assert p_scale(-err, HWY) == pytest.approx(share)   # both sides alike
 
-  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (10.0, 1.0), (18.0, 1.0), (19.0, 0.85), (20.0, 0.7), (38.0, 0.7)])
-  def test_stock_at_low_speed_full_from_45_mph(self, v, share):
+  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (18.0, 1.0), (24.6, 1.0), (26.8, 0.85), (29.0, 0.7), (38.0, 0.7)])
+  def test_stock_below_55_mph_full_from_65_mph(self, v, share):
     assert p_scale(0.1, v) == pytest.approx(share)
 
   @pytest.mark.parametrize("err, v", [(math.nan, HWY), (math.inf, HWY), (0.1, math.nan), (0.1, math.inf), (None, HWY),
@@ -42,7 +42,7 @@ class TestRule:
     assert max(abs(b - a) for a, b in zip(shares, shares[1:], strict=False)) <= 0.011   # no step
 
   def test_settings(self):
-    assert (rsp.K0, rsp.E0, rsp.E1, rsp.BLEND_V) == (0.7, 0.3, 0.8, (18.0, 20.0))
+    assert (rsp.K0, rsp.E0, rsp.E1, rsp.BLEND_V) == (0.7, 0.3, 0.8, (24.6, 29.0))
     from openpilot.selfdrive.controls.lib import rampilot_bend_strength
     assert rsp.applies is rampilot_bend_strength.applies
 
@@ -97,7 +97,7 @@ class TestController:
     ang = _angle_for(VM, 0.0, HWY)
     assert _step(stock, VM, params, CS, HWY, want, ang)[0] == _step(soft, VM, params, CS, HWY, want, ang)[0]
 
-  @pytest.mark.parametrize("v", [5.0, 12.0, 17.9])
+  @pytest.mark.parametrize("v", [5.0, 12.0, 17.9, 20.0, 24.5])
   def test_low_speed_is_stock_to_the_last_bit(self, pair, v):
     stock, soft, VM, params, CS = pair
     ang = _angle_for(VM, 0.0, v)

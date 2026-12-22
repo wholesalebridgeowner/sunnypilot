@@ -1,5 +1,5 @@
 """RamPilot motion-sensor feedback: the quick part of the truck's turn from livePose, the slow part from the wheel reading,
-push back at 0.78 of stock from about 45 mph, the wheel reading during lane changes and whenever livePose is not good.
+push back at 0.78 of stock from about 65 mph (stock below about 55 mph; from 45 mph until 12/22), the reading from about 45 mph, the wheel reading during lane changes and whenever livePose is not good.
 The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and the real
 controlsd.state_control on made-up messages (skipped where the compiled messaging library is missing)."""
 import math
@@ -26,7 +26,8 @@ def _run(pf, seconds, v=HWY, wheel=0.0, yaw=0.0, ok=True, lc=False, active=True)
 class TestSettings:
   def test_values(self):
     from openpilot.selfdrive.controls.lib import rampilot_soft_pushback as rsp
-    assert rpf.BLEND_V == rsp.BLEND_V == (18.0, 20.0)
+    assert rpf.BLEND_V == (18.0, 20.0)
+    assert rpf.PUSH_BLEND_V == rsp.BLEND_V == (24.6, 29.0)
     assert rpf.PUSH_SHARE == pytest.approx(1.46 / 1.86, abs=0.005)
     assert (rpf.SLOW_TAU, rpf.LC_TAU, rpf.MAX_SHIFT, rpf.STALE_S, rpf.DT) == (3.0, 0.5, 0.5, 0.2, 0.01)
 
@@ -36,16 +37,24 @@ class TestSettings:
 
 
 class TestPushShare:
-  @pytest.mark.parametrize("v", [0.0, 5.0, 12.0, 17.9, 18.0])
-  def test_stock_below_40_mph(self, v):
+  @pytest.mark.parametrize("v", [0.0, 5.0, 12.0, 17.9, 20.0, 24.5, 24.6])
+  def test_stock_below_55_mph(self, v):
     assert push_share(v) == 1.0
 
-  @pytest.mark.parametrize("v", [20.0, 27.0, 35.0])
-  def test_full_from_45_mph(self, v):
+  @pytest.mark.parametrize("v", [29.0, 31.0, 35.0])
+  def test_full_from_65_mph(self, v):
     assert push_share(v) == pytest.approx(rpf.PUSH_SHARE)
 
   def test_straight_line_between(self):
-    assert push_share(19.0) == pytest.approx(1.0 - 0.5 * (1.0 - rpf.PUSH_SHARE))
+    assert push_share(26.8) == pytest.approx(1.0 - 0.5 * (1.0 - rpf.PUSH_SHARE))
+
+  @pytest.mark.parametrize("v", [21.0, 22.4, 24.0])
+  def test_reading_on_push_back_stock_at_47_to_54_mph(self, v):
+    # 12/22: between about 45 and 55 mph the motion-sensor reading is used, the push back is stock
+    pf = PoseFeedback()
+    shifts = [abs(pf.update(True, v, 1e-4 * math.sin(k / 30), 0.003 * math.cos(k / 7), True, False)) for k in range(600)]
+    assert max(shifts) > 0.0
+    assert push_share(v) == 1.0
 
   @pytest.mark.parametrize("v", [float("nan"), float("inf"), None, "x"])
   def test_bad_numbers_are_stock(self, v):
