@@ -164,3 +164,18 @@ Ablations on identical inputs (`sim_ablations.txt`, `nextgen16.py`), 45–62 mph
 
 The sensor reading lowers slow drift at 45–62 mph in this model; removing it is what makes "all three" worse on the
 reserved set. Moving only K0 gives most of the reserved gain with about half the jitter increase of 0846846.
+
+## 9. Delay envelope and intermediate settings (after both reviews held 0846846)
+
+`sim_delay_envelope.txt` (`nextgen17.py`): extra pure command delay on top of the fitted truck model (404 ms fitted at
+45–62 mph), up to 654 ms, on Codex's 462 case (30 s from monotonic 15626 s, 53.8 mph), the reserved 462 windows and the
+45–62 tuning windows. Validity as in Codex's model (simulated yaw×speed more than 0.75 m/s² from recorded). In this model
+no arm left validity on the 462 case at any delay; 0846846 left it on 1 of 8 tuning windows at 654 ms. Quick motion grows
+fastest with delay for 0846846 (tuning 4.52 → 14.29 from 404 to 654 ms vs 3.20 → 4.98 for 59f3892). The two models
+disagree on where validity is lost (Codex: 400 ms imposed on a 50 ms plant; here: beyond 654 ms on the fitted plant);
+both show 0846846 with the least delay margin.
+
+`sim_mid_k0.txt` (`nextgen18.py`), ChatGPT's list (7959835567): small-error P share at 45–55 mph .70 (59f3892) / .75 /
+.80 / .85 at push share .78, .85/.89, 1/.78, 1/1 (0846846); every arm ramps to 59f3892 from 55 to 65 mph. 25 s clips:
+45–55 mph tuning (458/45d/45f, 11), held out (462/46d/472/46f, 7), 52–68 mph across the ramp (13), bends 40–62 (4) and
+55–86 (8). Fitted delay and +150 ms. Candidate 2346cfd65 (`research/claude-midk0-65`) uses .80/.78.
