@@ -1,0 +1,10 @@
+433 bins  84 | sent 0.7-3 Hz median   8.7 P95  17.0 max  21.0 | bins >25:  0 | yaw x speed median   5.0 max  14.9 cm/s2 | top: 21 u, 80 mph, 252 s after LC; 19 u, 80 mph, 322 s after LC; 18 u, 79 mph, 192 s after LC
+45d bins  55 | sent 0.7-3 Hz median   9.1 P95  16.9 max  28.4 | bins >25:  1 | yaw x speed median   4.1 max  15.1 cm/s2 | top: 28 u, 80 mph, 45 s after LC; 18 u, 81 mph, 35 s after LC; 17 u, 81 mph, 304 s after LC
+45f bins  60 | sent 0.7-3 Hz median   7.9 P95  14.2 max  20.6 | bins >25:  0 | yaw x speed median   4.1 max  12.1 cm/s2 | top: 21 u, 80 mph, 55 s after LC; 19 u, 77 mph, 75 s after LC; 15 u, 75 mph, 182 s after LC
+462 bins  39 | sent 0.7-3 Hz median   7.4 P95  14.3 max  17.7 | bins >25:  0 | yaw x speed median   4.2 max  12.1 cm/s2 | top: 18 u, 85 mph, 153 s after LC; 15 u, 85 mph, 193 s after LC; 14 u, 80 mph, 43 s after LC
+46b bins 134 | sent 0.7-3 Hz median   8.8 P95  21.2 max  39.7 | bins >25:  4 | yaw x speed median   4.4 max  32.8 cm/s2 | top: 40 u, 85 mph, no after LC; 36 u, 84 mph, no after LC; 29 u, 84 mph, no after LC
+46d bins  58 | sent 0.7-3 Hz median   6.7 P95  12.1 max  12.8 | bins >25:  0 | yaw x speed median   3.6 max   7.2 cm/s2 | top: 13 u, 73 mph, 37 s after LC; 13 u, 75 mph, 239 s after LC; 12 u, 76 mph, 39 s after LC
+46f bins  45 | sent 0.7-3 Hz median  10.3 P95  16.6 max  17.6 | bins >25:  0 | yaw x speed median   4.9 max  11.4 cm/s2 | top: 18 u, 79 mph, 13 s after LC; 17 u, 80 mph, 15 s after LC; 17 u, 79 mph, 27 s after LC
+472 bins  40 | sent 0.7-3 Hz median   9.9 P95  20.5 max  38.6 | bins >25:  1 | yaw x speed median   4.8 max  25.3 cm/s2 | top: 39 u, 79 mph, 26 s after LC; 23 u, 81 mph, 17 s after LC; 20 u, 78 mph, 36 s after LC
+473 bins  50 | sent 0.7-3 Hz median   9.8 P95  27.7 max  38.9 | bins >25:  5 | yaw x speed median   4.5 max  26.4 cm/s2 | top: 39 u, 80 mph, 48 s after LC; 32 u, 80 mph, 18 s after LC; 29 u, 80 mph, 190 s after LC
+474 bins  57 | sent 0.7-3 Hz median   9.9 P95  17.5 max  41.6 | bins >25:  1 | yaw x speed median   4.6 max  31.3 cm/s2 | top: 42 u, 80 mph, 20 s after LC; 23 u, 79 mph, 30 s after LC; 18 u, 81 mph, 95 s after LC

@@ -1,0 +1,8 @@
+## 62-86 mph highway straights on motion-sensor drives: 69 windows | recorded shake (sent 0.7-3 Hz) median 9.0 units, yaw x speed 0.7-2.45 Hz median 4.2 cm/s2
+A 59f3892              +  0 ms | shake  12.8 | yaw x speed   4.5 | slow  4.36 | quick 1.86 | invalid 0 max dev 0.26 | lower shake 0/69, lower yaw 0/69, slow worse 0/69, quick worse 0/69
+A 59f3892              +150 ms | shake  11.1 | yaw x speed   3.9 | slow  4.95 | quick 2.09 | invalid 0 max dev 0.39
+   model vs recorded (A): shake r 0.98 ratio 1.43
+F1 sensor fade         +  0 ms | shake   8.0 | yaw x speed   4.0 | slow  5.10 | quick 1.80 | invalid 0 max dev 0.22 | lower shake 69/69, lower yaw 69/69, slow worse 58/69, quick worse 28/69
+F1 sensor fade         +150 ms | shake   8.0 | yaw x speed   3.8 | slow  5.56 | quick 2.17 | invalid 0 max dev 0.30
+F2 sensor+share fade   +  0 ms | shake   8.6 | yaw x speed   4.1 | slow  4.41 | quick 1.92 | invalid 0 max dev 0.21 | lower shake 69/69, lower yaw 68/69, slow worse 41/69, quick worse 44/69
+F2 sensor+share fade   +150 ms | shake   8.2 | yaw x speed   3.9 | slow  5.19 | quick 2.31 | invalid 0 max dev 0.30

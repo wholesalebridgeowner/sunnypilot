@@ -1,0 +1,8 @@
+## 73i shake episodes: 6 windows | recorded shake (sent 0.7-3 Hz) median 28.6 units, yaw x speed 0.7-2.45 Hz median 18.9 cm/s2
+A 59f3892              +  0 ms | shake  42.7 | yaw x speed  18.6 | slow  5.82 | quick 5.19 | invalid 0 max dev 0.18 | lower shake 0/6, lower yaw 0/6, slow worse 0/6, quick worse 0/6
+A 59f3892              +150 ms | shake  35.4 | yaw x speed  15.0 | slow  5.44 | quick 5.75 | invalid 0 max dev 0.36
+   model vs recorded (A): shake r 1.00 ratio 1.49
+F1 sensor fade         +  0 ms | shake  16.0 | yaw x speed  15.8 | slow  4.65 | quick 3.47 | invalid 0 max dev 0.18 | lower shake 6/6, lower yaw 6/6, slow worse 3/6, quick worse 0/6
+F1 sensor fade         +150 ms | shake  15.2 | yaw x speed  15.5 | slow  5.02 | quick 3.75 | invalid 0 max dev 0.27
+F2 sensor+share fade   +  0 ms | shake  18.5 | yaw x speed  16.2 | slow  4.18 | quick 3.56 | invalid 0 max dev 0.19 | lower shake 6/6, lower yaw 6/6, slow worse 3/6, quick worse 1/6
+F2 sensor+share fade   +150 ms | shake  17.3 | yaw x speed  15.7 | slow  4.22 | quick 4.01 | invalid 0 max dev 0.28

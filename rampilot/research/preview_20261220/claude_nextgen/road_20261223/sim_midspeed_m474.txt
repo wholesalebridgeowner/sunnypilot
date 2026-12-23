@@ -1,0 +1,22 @@
+## m474 45-62 mph: 1 clips; mph 45-46
+recorded           | slow 12.11 | quick 1.90 | worst lane  36.1 | per clip slow 12.1
+K.70/.78 59f3892    +  0 ms | slow 11.24 (worse 0/1) | quick 2.27 (higher 0/1) | jitter  8.98 (higher 0/1) | rev/min 21.0 | worst  34.6 (worse 0/1) | invalid 0 max dev 0.06
+   model vs recorded: slow r nan (model/recorded 0.93) | per clip 11.2
+K.75/.78            +  0 ms | slow 10.43 (worse 0/1) | quick 2.46 (higher 1/1) | jitter  9.17 (higher 1/1) | rev/min 15.0 | worst  33.0 (worse 0/1) | invalid 0 max dev 0.08
+K.80/.78            +  0 ms | slow  9.76 (worse 0/1) | quick 2.55 (higher 1/1) | jitter  9.43 (higher 1/1) | rev/min 15.0 | worst  31.9 (worse 0/1) | invalid 0 max dev 0.09
+   model vs recorded: slow r nan (model/recorded 0.81) | per clip 9.8
+K.85/.78            +  0 ms | slow  9.15 (worse 0/1) | quick 2.70 (higher 1/1) | jitter  9.64 (higher 1/1) | rev/min 21.0 | worst  31.2 (worse 0/1) | invalid 0 max dev 0.10
+K.85/.89            +  0 ms | slow  7.86 (worse 0/1) | quick 3.10 (higher 1/1) | jitter 10.22 (higher 1/1) | rev/min 21.0 | worst  28.9 (worse 0/1) | invalid 0 max dev 0.14
+K1/.78              +  0 ms | slow  7.34 (worse 0/1) | quick 3.16 (higher 1/1) | jitter 10.34 (higher 1/1) | rev/min 21.0 | worst  27.6 (worse 0/1) | invalid 0 max dev 0.15
+K1/1 0846846        +  0 ms | slow  5.23 (worse 0/1) | quick 4.04 (higher 1/1) | jitter 11.59 (higher 1/1) | rev/min 24.0 | worst  25.0 (worse 0/1) | invalid 0 max dev 0.21
+K.85/.78 to 62-70   +  0 ms | slow  9.15 (worse 0/1) | quick 2.70 (higher 1/1) | jitter  9.64 (higher 1/1) | rev/min 21.0 | worst  31.2 (worse 0/1) | invalid 0 max dev 0.10
+K1/.78 to 62-70     +  0 ms | slow  7.34 (worse 0/1) | quick 3.16 (higher 1/1) | jitter 10.34 (higher 1/1) | rev/min 21.0 | worst  27.6 (worse 0/1) | invalid 0 max dev 0.15
+K.70/.78 59f3892    +150 ms | slow 11.70 (worse 0/1) | quick 2.84 (higher 0/1) | jitter  8.28 (higher 0/1) | rev/min 33.0 | worst  30.0 (worse 0/1) | invalid 0 max dev 0.11
+K.75/.78            +150 ms | slow 10.89 (worse 0/1) | quick 3.00 (higher 1/1) | jitter  8.25 (higher 0/1) | rev/min 21.0 | worst  28.1 (worse 0/1) | invalid 0 max dev 0.13
+K.80/.78            +150 ms | slow 10.32 (worse 0/1) | quick 3.19 (higher 1/1) | jitter  8.24 (higher 0/1) | rev/min 21.0 | worst  28.3 (worse 0/1) | invalid 0 max dev 0.15
+K.85/.78            +150 ms | slow  9.57 (worse 0/1) | quick 3.41 (higher 1/1) | jitter  8.32 (higher 1/1) | rev/min 21.0 | worst  26.1 (worse 0/1) | invalid 0 max dev 0.16
+K.85/.89            +150 ms | slow  8.04 (worse 0/1) | quick 3.87 (higher 1/1) | jitter  8.42 (higher 1/1) | rev/min 21.0 | worst  22.8 (worse 0/1) | invalid 0 max dev 0.20
+K1/.78              +150 ms | slow  7.70 (worse 0/1) | quick 3.93 (higher 1/1) | jitter  8.47 (higher 1/1) | rev/min 21.0 | worst  23.6 (worse 0/1) | invalid 0 max dev 0.20
+K1/1 0846846        +150 ms | slow  3.71 (worse 0/1) | quick 5.53 (higher 1/1) | jitter  9.20 (higher 1/1) | rev/min 36.0 | worst  21.7 (worse 0/1) | invalid 0 max dev 0.22
+K.85/.78 to 62-70   +150 ms | slow  9.57 (worse 0/1) | quick 3.41 (higher 1/1) | jitter  8.32 (higher 1/1) | rev/min 21.0 | worst  26.1 (worse 0/1) | invalid 0 max dev 0.16
+K1/.78 to 62-70     +150 ms | slow  7.70 (worse 0/1) | quick 3.93 (higher 1/1) | jitter  8.47 (higher 1/1) | rev/min 21.0 | worst  23.6 (worse 0/1) | invalid 0 max dev 0.20
