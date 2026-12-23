@@ -100,3 +100,16 @@ torqued 2, long 283, state machine 7, MADS 10, BSM alert 7, long alert 50 passed
 known failure, the same as on every build since cce066c.
 
 Model results, not road results. No vehicle change.
+
+## 8. Correction after Codex #176: hold 9ac6611bc
+
+The "+1 % slow drift on 69 straights" in section 5 was a pooled median dominated by 46b (28 of 69 windows, a long
+drive on other roads). Per drive (`sim_hwfade_hw_*.txt`), the coupled fade costs slow drift on every commute drive at
+the fitted delay: 46d +15 % (worse 7/9), 472 +12 % (5/5), 473 +13 % (6/10), 46f +10 % (4/7), 474 +4 % (6/10), 46b +1 %.
+With 220 ms imposed on 46d: slow +6 %, quick +9 %; with 400 ms, quick 2.66 -> 7.09 (`sim_hwfade_delay_hw46d.txt`),
+so the fade gives up stability margin that the motion sensor provides. Codex's twin gives a smaller shake drop
+(sent 0.7-3 Hz ratio 0.82, truck motion 0.97) and a larger drift cost on 46d (5.52 -> 8.00 cm at 220 ms).
+On 474 at 220 and 400 ms my model keeps the candidate inside the 0.75 m/s2 bound (max 0.42 / 0.63) while 59f3892 leaves
+it at 400 ms (1.21); Codex's twin, anchored to the logged trajectory, has the candidate leave it at +12.37 s. Unresolved
+between the twins; neither is a vehicle result. Net: the fade trades a modest cut in truck shake for more slow drift,
+which is the owner's main complaint. Hold.

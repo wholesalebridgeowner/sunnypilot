@@ -1,0 +1,8 @@
+## 62-86 mph highway straights on 474: 10 windows | recorded shake (sent 0.7-3 Hz) median 8.9 units, yaw x speed 0.7-2.45 Hz median 4.4 cm/s2
+A 59f3892              +  0 ms | shake  12.3 | yaw x speed   4.6 | slow  4.04 | quick 1.82 | invalid 0 max dev 0.20 | lower shake 0/10, lower yaw 0/10, slow worse 0/10, quick worse 0/10
+A 59f3892              +150 ms | shake  11.0 | yaw x speed   3.9 | slow  4.41 | quick 2.09 | invalid 0 max dev 0.28
+   model vs recorded (A): shake r 1.00 ratio 1.38
+F1 sensor fade         +  0 ms | shake   7.2 | yaw x speed   4.3 | slow  4.96 | quick 1.66 | invalid 0 max dev 0.11 | lower shake 10/10, lower yaw 10/10, slow worse 8/10, quick worse 1/10
+F1 sensor fade         +150 ms | shake   6.9 | yaw x speed   3.9 | slow  5.96 | quick 1.82 | invalid 0 max dev 0.17
+F2 sensor+share fade   +  0 ms | shake   8.0 | yaw x speed   4.3 | slow  4.22 | quick 1.70 | invalid 0 max dev 0.12 | lower shake 10/10, lower yaw 10/10, slow worse 6/10, quick worse 4/10
+F2 sensor+share fade   +150 ms | shake   7.6 | yaw x speed   3.9 | slow  5.33 | quick 1.85 | invalid 0 max dev 0.18

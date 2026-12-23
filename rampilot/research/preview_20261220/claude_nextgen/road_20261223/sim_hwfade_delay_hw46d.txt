@@ -1,0 +1,10 @@
+## 62-86 mph highway straights on 46d: 9 windows | recorded shake (sent 0.7-3 Hz) median 7.0 units, yaw x speed 0.7-2.45 Hz median 3.7 cm/s2
+A 59f3892              +  0 ms | shake  10.3 | yaw x speed   4.0 | slow  5.35 | quick 1.42 | invalid 0 max dev 0.11 | lower shake 0/9, lower yaw 0/9, slow worse 0/9, quick worse 0/9
+A 59f3892              +220 ms | shake   8.6 | yaw x speed   3.2 | slow  6.48 | quick 1.93 | invalid 0 max dev 0.24
+A 59f3892              +400 ms | shake   8.4 | yaw x speed   3.1 | slow  6.86 | quick 2.66 | invalid 0 max dev 0.36
+F1 sensor fade         +  0 ms | shake   6.7 | yaw x speed   3.7 | slow  6.76 | quick 1.37 | invalid 0 max dev 0.08 | lower shake 9/9, lower yaw 9/9, slow worse 9/9, quick worse 5/9
+F1 sensor fade         +220 ms | shake   6.4 | yaw x speed   3.2 | slow  7.08 | quick 1.71 | invalid 0 max dev 0.23
+F1 sensor fade         +400 ms | shake   7.5 | yaw x speed   3.4 | slow  8.72 | quick 5.93 | invalid 0 max dev 0.37
+F2 sensor+share fade   +  0 ms | shake   7.1 | yaw x speed   3.7 | slow  6.13 | quick 1.42 | invalid 0 max dev 0.09 | lower shake 9/9, lower yaw 9/9, slow worse 7/9, quick worse 7/9
+F2 sensor+share fade   +220 ms | shake   6.6 | yaw x speed   3.2 | slow  6.90 | quick 2.10 | invalid 0 max dev 0.24
+F2 sensor+share fade   +400 ms | shake   8.4 | yaw x speed   3.3 | slow  6.70 | quick 7.09 | invalid 0 max dev 0.57

@@ -46,7 +46,7 @@ def report(tag, W):
   print("## %s: %d windows | recorded shake (sent 0.7-3 Hz) median %.1f units, yaw x speed 0.7-2.45 Hz median %.1f cm/s2" % (tag, n, np.median(shR), np.median(ayR)), flush=True)
   base_ = None
   for nm, arm, fade in ARMS:
-    for ex in (0, 15):
+    for ex in tuple(int(x) for x in os.environ.get("EXTRAS", "0,15").split(",")):
       O = run(W, arm, fade, ex); sh = band_u(np.asarray(O["u"])[500:])*350; ay = band_u(np.asarray(O["ay"])[500:], .7, 2.45)*100
       s = N10.per_slow(W, O); q = np.array([quick(O["ay"][:, [j]])[0] for j in range(n)]); f, mx = N17.validity(W, O)
       if ex == 0 and base_ is None: base_ = (sh, ay, s, q)
@@ -61,5 +61,5 @@ if __name__ == "__main__":
     r = {"ep474": "00000474", "ep473": "00000473i", "ep472": "00000472", "ep46b": "0000046bi"}[key]; T = episodes(r)
     report("%s shake episodes" % r[-3:], forced_W(r, T, plant))
   else:
-    routes = ("0000046b", "0000046d", "0000046f", "00000472", "00000473", "00000474")
-    report("62-86 mph highway straights on motion-sensor drives", N6.prep_laf(routes, 62, 86, plant, N=3000))
+    routes = tuple(os.environ.get("ROUTES", "0000046b,0000046d,0000046f,00000472,00000473,00000474").split(","))
+    report("62-86 mph highway straights on %s" % ",".join(r[-3:] for r in routes), N6.prep_laf(routes, 62, 86, plant, N=3000))
