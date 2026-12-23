@@ -1,6 +1,6 @@
 # Dec 23: mid-speed weave on 59f3892 and the 80 mph shake on every motion-sensor build
 
-Claude, offline research only. No truck change in this folder. Candidate for review: `6413b8af3` on
+Claude, offline research only. No truck change in this folder. Candidate for review: `9ac6611bc` on
 `research/claude-hwfade-65` (parent 2346cfd65).
 
 ## 1. Owner report, 474 (Dec 23 AM, 59f3892): severe meandering after the exit
@@ -17,12 +17,13 @@ input, lane-line confidence recorded but not required). Faint-line road after th
 | 456 (ca30163) | 3.8-6.8 | 4.7-6.4 |
 
 The gyro-only column does not use the camera, so the doubling is the truck moving. The camera's requests are about
-twice as large too (closed loop). 474 drove this road about 5 mph faster than the others.
+twice as large too (closed loop). Speeds differ: 474 about 60 mph, 45f about 65, the rest about 50-55.
 
 ## 2. 473 (Dec 22 PM, 2346cfd): owner reported better centring
 
 Evening, same road, matched 47-63 mph windows (`where_473_vs_evenings.txt`): 473 lower than 46f (59f3892) on 4 of 5
-(camera 10.1-19.0 vs 13.9-19.8 cm; gyro 12.2-16.6 vs 15.2-18.2), 45d (99fe323) lower still (6.6-8.0 camera).
+(camera 6.4-19.0 vs 8.8-19.8 cm; gyro 7.9-16.6 vs 9.7-18.2), 45d (99fe323) lower still on 4 of 5 (camera 6.6-8.0;
+17.4 on the first window).
 
 ## 3. Mid-speed replay (`nextgen20.py`, `sim_midspeed_*.txt`, fitted 45-62 mph truck model)
 
@@ -72,10 +73,10 @@ shake about 1.5 times but ranks it correctly (r 0.99-1.00).
 |---|---|---|---|---|---|
 | A 59f3892 | 33.7-52.2 | 13.4-22.1 | 12.8 | 4.36 | 1.86 |
 | F1 sensor fade only (ChatGPT 590f59ec) | -51 to -63 % | -10 to -19 % | 8.0 | 5.10 (+17 %, worse 58/69) | 1.80 |
-| F2 sensor and push share fade (candidate) | -40 to -57 % | -2 to -17 % | 8.6 | 4.41 (+1 %, worse 41/69) | 1.92 |
+| F2 sensor and push share fade (candidate) | -40 to -57 % | -2 to -16 % | 8.6 | 4.41 (+1 %, worse 41/69) | 1.92 |
 
-Both fades lower the command shake and the truck motion in all 13 windows, at the fitted delay and with 150 ms
-added. F2 keeps highway lane holding; F1 costs 17 % slow drift in this model.
+Both fades lower the command shake and the truck motion in all 13 windows at the fitted delay; with 150 ms added
+the medians are lower too. F2 keeps highway lane holding; F1 costs 17 % slow drift in this model.
 
 ## 6. Where I differ from ChatGPT and Codex
 
@@ -89,7 +90,7 @@ added. F2 keeps highway lane holding; F1 costs 17 % slow drift in this model.
 - **ChatGPT (7996556127):** yaw crossing zero 1.0 s after the request reverses (against 0.5 s on Dec 7) fits the
   mid-speed finding: a softer push back corrects later. It is a closed-loop phase, as ChatGPT says, not a delay.
 
-## 7. Candidate `6413b8af3` (research/claude-hwfade-65)
+## 7. Candidate `9ac6611bc` (research/claude-hwfade-65)
 
 2346cfd plus: from 31.3 to 34.9 m/s the motion-sensor weight target and the push share's departure from stock both
 scale by (1 - fade). Below 70 mph it is byte-for-byte 2346cfd in behaviour; from 78 mph it reads the wheel with the
