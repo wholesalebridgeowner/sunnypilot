@@ -8,7 +8,10 @@ The controller's strength is fixed, so each correction lands harder, and the ste
 and corrects back, every 1.4-4 s. On the same roads the simulated quick back-and-forth is 3.81 with the Dec 7 steering on
 the new truck against 2.90 on the Dec 7 truck; 48cb508 (soft push-back) brings it to 3.27.
 
-What it does, from BLEND_V[1] (about 45 mph) on, stock below BLEND_V[0] (about 40 mph), in a straight line between:
+Research variant: fade only the motion measurement from 31.3 to 34.9 m/s. The wheel takes over as the weight
+settles. Push-back scheduling stays unchanged. The evidence below describes the original baseline.
+
+Baseline behavior, from BLEND_V[1] (about 45 mph) on, stock below BLEND_V[0] (about 40 mph), in a straight line between:
   - the controller measures the truck's turn as the motion sensor's (livePose) yaw rate / speed for everything quicker
     than SLOW_TAU (3 s), and the wheel reading for everything slower. Steady bends, banking and the angle offset are set
     by the wheel reading exactly as before; only the quick part comes from the motion sensor, which has no play.
@@ -39,6 +42,7 @@ from openpilot.selfdrive.controls.lib.rampilot_bend_strength import applies  # n
 
 DT = 0.01                # s, controlsd's cycle
 BLEND_V = (18.0, 20.0)   # m/s, about 40 and 45 mph (same as the soft push-back)
+FADE_V = (31.3, 34.9)    # m/s, approximately 70 to 78 mph, measurement only
 SLOW_TAU = 3.0           # s: the wheel reading sets everything slower than this
 LC_TAU = 0.5             # s: hand over to the wheel reading for a lane change, and back after it
 PUSH_SHARE = 0.78        # share of the stock push back (proportional and integral) from BLEND_V[1] on
@@ -48,6 +52,11 @@ STALE_S = 0.2            # s: livePose older than this is not used (it comes 20 
 
 def _speed_share(v_ego: float) -> float:
   return min(max((v_ego - BLEND_V[0]) / (BLEND_V[1] - BLEND_V[0]), 0.0), 1.0)
+
+
+def _motion_share(v: float) -> float:
+  fade = min(max((v - FADE_V[0]) / (FADE_V[1] - FADE_V[0]), 0.0), 1.0)
+  return _speed_share(v) * (1.0 - fade)
 
 
 def push_share(v_ego: float) -> float:
@@ -102,7 +111,7 @@ class PoseFeedback:
       self.bias = gap     # starts on the wheel reading exactly
     else:
       self.bias += DT / (SLOW_TAU + DT) * (gap - self.bias)
-    target = 0.0 if lane_change else _speed_share(v)
+    target = 0.0 if lane_change else _motion_share(v)
     self.weight += DT / (LC_TAU + DT) * (target - self.weight)
 
     limit = MAX_SHIFT / v ** 2
