@@ -40,7 +40,7 @@ class TestPushShare:
   def test_stock_below_40_mph(self, v):
     assert push_share(v) == 1.0
 
-  @pytest.mark.parametrize("v", [20.0, 27.0, 35.0])
+  @pytest.mark.parametrize("v", [20.0, 27.0, 31.0])
   def test_full_from_45_mph(self, v):
     assert push_share(v) == pytest.approx(rpf.PUSH_SHARE)
 

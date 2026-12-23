@@ -19,6 +19,15 @@ What it does, from BLEND_V[1] (about 45 mph) on, stock below BLEND_V[0] (about 4
   - the motion sensor is used only while livePose is fresh (under STALE_S) and says its inputs, sensors, vision and yaw
     are good and the camera is calibrated; otherwise it drops to the wheel reading at once. The two readings may differ
     by at most MAX_SHIFT (0.5 m/s^2); on the recorded drives they differ by more 0.02-0.11 % of the time.
+Highway fade (12/23 research candidate). From FADE_V[0] (about 70 mph) to FADE_V[1] (about 78 mph) the motion-sensor
+part and the softer push back both ease out in a straight line, so from about 78 mph the controller reads the wheel only
+with the stock push back share (the soft push-back's small-error scale in rampilot_soft_pushback.py is unchanged). Why:
+a 1 Hz shake at about 80 mph (10 s bins of sent command 0.7-3 Hz RMS over 25 units) shows on 4 of 6 motion-sensor drives
+(46b, 472, 473, 474; up to 42 units) and on 1 of 5 earlier full-log drives (45d, 28 units; Dec 7: none, max 21). In the
+fitted 62-86 mph truck model over those 13 shake windows the fade lowers the shake 40-57 % and the truck's 0.7-2.45 Hz
+motion 2-16 % in every window; on 69 ordinary 62-86 mph straights slow lane drift is unchanged (+1 %) and quick motion
++3 %. Fading the sensor alone (push share kept) lowered the shake more but added 17 % slow drift. Below 70 mph nothing
+changes. Model results, not road results.
 The logged actualLateralAccel stays the wheel reading, so the hand-off (rampilot_handoff.py) and the drive reviewer see
 what they saw before. Off with the neural-network lateral control, and for every other car. Driver override,
 disengagement, the controller's output limit, torque, rate and Panda limits are unchanged.
@@ -39,6 +48,7 @@ from openpilot.selfdrive.controls.lib.rampilot_bend_strength import applies  # n
 
 DT = 0.01                # s, controlsd's cycle
 BLEND_V = (18.0, 20.0)   # m/s, about 40 and 45 mph (same as the soft push-back)
+FADE_V = (31.3, 34.9)    # m/s, about 70 and 78 mph: the motion-sensor part and the softer push back ease out here
 SLOW_TAU = 3.0           # s: the wheel reading sets everything slower than this
 LC_TAU = 0.5             # s: hand over to the wheel reading for a lane change, and back after it
 PUSH_SHARE = 0.78        # share of the stock push back (proportional and integral) from BLEND_V[1] on
@@ -50,6 +60,13 @@ def _speed_share(v_ego: float) -> float:
   return min(max((v_ego - BLEND_V[0]) / (BLEND_V[1] - BLEND_V[0]), 0.0), 1.0)
 
 
+def _motion_share(v_ego: float) -> float:
+  """How much of the RamPilot change applies at this speed: 0 below BLEND_V, 1 from BLEND_V[1] to FADE_V[0], 0 from
+  FADE_V[1], in straight lines between."""
+  fade = min(max((v_ego - FADE_V[0]) / (FADE_V[1] - FADE_V[0]), 0.0), 1.0)
+  return _speed_share(v_ego) * (1.0 - fade)
+
+
 def push_share(v_ego: float) -> float:
   """Share of the stock push back (proportional and integral) at this speed; 1 = stock."""
   try:
@@ -58,7 +75,7 @@ def push_share(v_ego: float) -> float:
     return 1.0
   if not math.isfinite(v):
     return 1.0
-  return 1.0 - _speed_share(v) * (1.0 - PUSH_SHARE)
+  return 1.0 - _motion_share(v) * (1.0 - PUSH_SHARE)
 
 
 def pose_usable(fresh_s: float, checks_ok: bool, inputs_ok: bool, sensors_ok: bool, posenet_ok: bool, yaw_valid: bool,
@@ -102,7 +119,7 @@ class PoseFeedback:
       self.bias = gap     # starts on the wheel reading exactly
     else:
       self.bias += DT / (SLOW_TAU + DT) * (gap - self.bias)
-    target = 0.0 if lane_change else _speed_share(v)
+    target = 0.0 if lane_change else _motion_share(v)
     self.weight += DT / (LC_TAU + DT) * (target - self.weight)
 
     limit = MAX_SHIFT / v ** 2
