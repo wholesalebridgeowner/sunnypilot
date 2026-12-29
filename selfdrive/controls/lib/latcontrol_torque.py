@@ -93,7 +93,7 @@ class LatControlTorque(LatControl):
       if self.rampilot_soft and not self.extension._nnlc_enabled:
         # RamPilot: only the proportional part, and only for small errors; integrator, feed-forward and limits as stock
         p_share = rampilot_p_scale(desired_lateral_accel - measured_lateral_accel, CS.vEgo)
-        if p_share < 1.0:
+        if p_share != 1.0:
           self.pid.p *= p_share
           self.pid.control = float(np.clip(self.pid.p + self.pid.i + self.pid.d + self.pid.f, self.pid.neg_limit, self.pid.pos_limit))
           output_lataccel = self.pid.control

@@ -239,3 +239,7 @@ class TestWiring:
 
   def test_built_once_for_the_ram_only(self):
     assert self.src.count("self.limit_unwind = rampilot_limit_unwind.LimitUnwind() if rampilot_limit_unwind.applies(self.CP) else None") == 1
+
+  def test_the_mid_speed_push_does_not_ship_without_it(self):
+    from openpilot.selfdrive.controls.lib import rampilot_pose_feedback, rampilot_soft_pushback
+    assert rampilot_soft_pushback.K0_MID * rampilot_pose_feedback.PUSH_SHARE == pytest.approx(1.0, abs=0.002)

@@ -1,5 +1,5 @@
-"""RamPilot soft push-back: 70 % of the proportional push back for small lane-centring errors from about 65 mph, 80 % from
-about 45 to 55 mph, full from 0.8 m/s^2, stock below about 40 mph. The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and
+"""RamPilot soft push-back: 70 % of the proportional push back for small lane-centring errors from about 65 mph, 128 % (with
+the 0.78 push share: full) from about 45 to 55 mph, stock from 0.8 m/s^2 and below about 40 mph. The rule itself, the real torque controller built for the Ram 1500, the wiring in controlsd, and
 the real controlsd.state_control on made-up messages (skipped where the compiled messaging library is missing)."""
 import math
 import random
@@ -21,9 +21,9 @@ class TestRule:
     assert p_scale(err, HWY) == pytest.approx(share)
     assert p_scale(-err, HWY) == pytest.approx(share)   # both sides alike
 
-  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (10.0, 1.0), (18.0, 1.0), (19.0, 0.9), (20.0, 0.8), (22.4, 0.8),
-                                        (24.6, 0.8), (26.8, 0.75), (29.0, 0.7), (38.0, 0.7)])
-  def test_stock_below_40_mph_80_percent_45_to_55_mph_70_percent_from_65_mph(self, v, share):
+  @pytest.mark.parametrize("v, share", [(0.0, 1.0), (10.0, 1.0), (18.0, 1.0), (19.0, 1.14), (20.0, 1.28), (22.4, 1.28),
+                                        (24.6, 1.28), (26.8, 0.99), (29.0, 0.7), (38.0, 0.7)])
+  def test_stock_below_40_mph_128_percent_45_to_55_mph_70_percent_from_65_mph(self, v, share):
     assert p_scale(0.1, v) == pytest.approx(share)
 
   @pytest.mark.parametrize("v", [29.0, 31.0, 35.0, 40.0])
@@ -35,22 +35,28 @@ class TestRule:
   @pytest.mark.parametrize("v", [20.0, 22.0, 24.6])
   def test_45_to_55_mph_large_errors_still_stock(self, v):
     assert p_scale(0.8, v) == pytest.approx(1.0)
-    assert p_scale(0.55, v) == pytest.approx(0.9)
+    assert p_scale(0.55, v) == pytest.approx(1.14)
+
+  def test_with_the_push_share_never_above_the_stock_push(self):
+    from openpilot.selfdrive.controls.lib.rampilot_pose_feedback import push_share
+    total = [p_scale(e / 20, v / 20) * push_share(v / 20) for v in range(0, 900) for e in range(0, 40)]
+    assert max(total) <= 1.015 and p_scale(0.1, 22.0) * push_share(22.0) == pytest.approx(1.0, abs=0.002)
+    assert p_scale(0.8, 22.0) * push_share(22.0) == pytest.approx(0.78)       # larger errors as on 2346cfd
 
   def test_steady_over_speed(self):
     shares = [p_scale(0.1, v / 10) for v in range(0, 400)]
-    assert max(abs(b - a) for a, b in zip(shares, shares[1:], strict=False)) <= 0.0101  # no step (59f3892: 0.015)
+    assert max(abs(b - a) for a, b in zip(shares, shares[1:], strict=False)) <= 0.0141  # no step
 
   @pytest.mark.parametrize("err, v", [(math.nan, HWY), (math.inf, HWY), (0.1, math.nan), (0.1, math.inf), (None, HWY),
                                       ("x", HWY), (0.1, None)])
   def test_bad_numbers_are_stock(self, err, v):
     assert p_scale(err, v) == 1.0
 
-  def test_never_above_stock_never_below_k0(self):
+  def test_never_above_k0_mid_never_below_k0(self):
     rng = random.Random(7)
     for _ in range(5000):
       s = p_scale(rng.uniform(-3, 3), rng.uniform(0, 45))
-      assert rsp.K0 <= s <= 1.0
+      assert rsp.K0 <= s <= rsp.K0_MID
 
   def test_grows_steadily_with_the_error(self):
     shares = [p_scale(e / 100, HWY) for e in range(0, 120)]
@@ -58,7 +64,7 @@ class TestRule:
     assert max(abs(b - a) for a, b in zip(shares, shares[1:], strict=False)) <= 0.011   # no step
 
   def test_settings(self):
-    assert (rsp.K0, rsp.K0_MID, rsp.E0, rsp.E1, rsp.BLEND_V, rsp.HIGH_V) == (0.7, 0.8, 0.3, 0.8, (18.0, 20.0), (24.6, 29.0))
+    assert (rsp.K0, rsp.K0_MID, rsp.E0, rsp.E1, rsp.BLEND_V, rsp.HIGH_V) == (0.7, 1.28, 0.3, 0.8, (18.0, 20.0), (24.6, 29.0))
     from openpilot.selfdrive.controls.lib import rampilot_bend_strength
     assert rsp.applies is rampilot_bend_strength.applies
 
@@ -143,7 +149,7 @@ class TestController:
       if prev is not None:
         worst = max(worst, abs(d - prev))
       prev = d
-    assert worst < 2e-4                                  # torque units per 10 ms step (full torque = 1)
+    assert worst < 4e-4                                  # torque units per 10 ms step (full torque = 1)
 
   def test_change_never_larger_than_stated(self, pair):
     stock, soft, VM, params, CS = pair
