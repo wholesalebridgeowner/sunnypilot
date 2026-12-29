@@ -1,0 +1,4 @@
+12 drives; plans at 20 Hz, so neighbours are not independent
+0.79 s ahead: n 62 | predicted -0.50, came -0.51 m/s2 | share that came true: median 1.02, 10-90% 0.70..1.37 | overstated by >30%: 15%
+0.98 s ahead: n 199 | predicted -0.55, came -0.56 m/s2 | share that came true: median 1.00, 10-90% 0.44..1.40 | overstated by >30%: 22%
+1.41 s ahead: n 667 | predicted -0.59, came -0.59 m/s2 | share that came true: median 1.01, 10-90% 0.44..1.42 | overstated by >30%: 20%

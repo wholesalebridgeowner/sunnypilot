@@ -1,0 +1,8 @@
+delay 228 ms  2346cfd    peak per phase   43 /  100 /  105 /   46
+delay 228 ms  rule only  peak per phase   58 /   48 /   21 /   15
+delay 448 ms  2346cfd    peak per phase   48 /  210 /  266 /  275
+delay 448 ms  rule only  peak per phase   47 /   70 /   71 /   66
+delay 548 ms  2346cfd    peak per phase   55 /  269 /  303 /  380
+delay 548 ms  rule only  peak per phase   46 /  122 /  199 /  157
+delay 648 ms  2346cfd    peak per phase   60 /  331 /  318 /  518
+delay 648 ms  rule only  peak per phase   45 /   83 /  351 /  339

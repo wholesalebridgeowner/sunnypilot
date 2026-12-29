@@ -1,5 +1,7 @@
 # Ramp swing fix and mid-speed push, 12/29/2026 (offline, not road-tested)
 
+**Read section 3 first: the review found a defect in the commits of the table below; the fixed ones are listed there.**
+
 Branch `research/claude-rampfix-65`, on top of 2346cfd65, two separate commits so each can be judged and installed alone:
 
 | Commit | What |
@@ -95,3 +97,34 @@ Codex's native-timestamp replay disagrees on this part: for 0846846, the closest
 21 files on Linux: 2346cfd65 785 passed, 9fef3c8cd 832, 0330014f7 834, none failed (`results/tests_*.txt`).
 
 Scripts expect the 100 Hz extracts and camera plans of the drives next to them; those are not published.
+
+## 3. After Codex's review (#191), same day
+
+**Defect, confirmed and fixed.** With modelV2 late or bad only the look-ahead stopped; the turn-round part still took torque off
+a falling request (Codex's example: -0.38 instead of -0.71). The statement above that the rule is off without a good path was
+wrong for 9fef3c8cd and 0330014f7. Now a missing, short or non-finite path, or a late carOutput, passes the request through and
+the rule starts afresh. Codex's example is a test.
+
+| Branch | Commit | What | Tests |
+|---|---|---|---|
+| `research/claude-ramprule-65` | 9ccb4f1d5 | the rule alone, fixed | 839 passed |
+| `research/claude-rampfix-65` | dd3b51c15 | rule + push, fixed | 841 passed |
+
+**Longer delays** (`delay480.py`; peak per phase 0-1.6 / 1.6-4 / 4-6.5 / 6.5-9.5 s, cm). Codex's numbers reproduce; 2346cfd at
+the same delays is added here. Beyond the fitted delay these are stress cases, not predictions.
+
+| Total delay | 2346cfd | rule only |
+|---|---|---|
+| 230 ms (fitted) | 43 / 100 / 105 / 46 | 58 / 48 / 21 / 15 |
+| 450 ms | 48 / 210 / 266 / 275 | 47 / 70 / 71 / 66 |
+| 550 ms | 55 / 269 / 303 / 380 | 46 / 122 / 199 / 157 |
+| 650 ms | 60 / 331 / 318 / 518 | 45 / 83 / 351 / 339 |
+
+**Is the path 30 % wrong in practice?** (`pathcheck.py`, 12 drives, bends over 1 m/s^2 whose path says at least 0.4 less soon.)
+The change that then came was 1.00-1.02 of the predicted one at the median, and 0.44-1.42 from the 10th to the 90th percentile at 1-1.4 s
+ahead. In 15-22 % of these plans the path overstated the change by more than 30 %. So early release on a wrong path is a real
+cost, not a corner case.
+
+**The push.** Codex, native timestamps, 59 completed pairs: slow drift -11 % median (worse in 21), quick motion +23 %, request jitter
++34 %. Both models now agree on the direction and on the cost; the gain is 11 % there and 10-31 % here. That does not support
+installing it. It stays research.
