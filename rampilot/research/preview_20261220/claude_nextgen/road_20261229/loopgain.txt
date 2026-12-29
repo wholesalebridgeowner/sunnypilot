@@ -1,0 +1,16 @@
+433 | 45-60 factor 2.00 p/err 1.14 fric/err 0.33 =>  258 units per m/s2 of small error | 70-85 factor 2.00 p/err 1.02 fric/err 0.33 =>  237 units per m/s2 of small error
+444 | 45-60 factor 1.50 p/err 1.15 fric/err 0.25 =>  327 units per m/s2 of small error | 70-85 factor 1.50 p/err 1.02 fric/err 0.25 =>  297 units per m/s2 of small error
+454 | 45-60 factor 1.50 p/err 1.17 fric/err 0.25 =>  331 units per m/s2 of small error | 70-85 factor 1.50 p/err 1.02 fric/err 0.25 =>  297 units per m/s2 of small error
+456 | 45-60 factor 2.00 p/err 1.11 fric/err 0.30 =>  247 units per m/s2 of small error | 70-85 factor 2.00 p/err 1.02 fric/err 0.33 =>  237 units per m/s2 of small error
+458 | 45-60 factor 2.00 p/err 1.16 fric/err 0.33 =>  261 units per m/s2 of small error | 70-85 factor 2.00 p/err 1.02 fric/err 0.33 =>  237 units per m/s2 of small error
+45d | 45-60 factor 2.00 p/err 1.14 fric/err 0.27 =>  246 units per m/s2 of small error | 70-85 factor 2.00 p/err 1.02 fric/err 0.33 =>  237 units per m/s2 of small error
+45f | 45-60 factor 2.00 p/err 1.16 fric/err 0.32 =>  258 units per m/s2 of small error | 70-85 factor 2.00 p/err 1.02 fric/err 0.32 =>  236 units per m/s2 of small error
+462 | 45-60 factor 2.00 p/err 0.56 fric/err 0.28 =>  147 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.51 fric/err 0.32 =>  144 units per m/s2 of small error
+46b | 45-60 factor 2.00 p/err 0.34 fric/err 0.25 =>  103 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.34 fric/err 0.26 =>  106 units per m/s2 of small error
+46d | 45-60 factor 2.00 p/err 0.32 fric/err 0.24 =>   98 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.27 fric/err 0.23 =>   87 units per m/s2 of small error
+46f | 45-60 factor 2.00 p/err 0.47 fric/err 0.24 =>  125 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.40 fric/err 0.24 =>  112 units per m/s2 of small error
+472 | 45-60 factor 2.00 p/err 0.42 fric/err 0.23 =>  114 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.42 fric/err 0.23 =>  115 units per m/s2 of small error
+473 | 45-60 factor 2.00 p/err 0.50 fric/err 0.23 =>  129 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.58 fric/err 0.32 =>  157 units per m/s2 of small error
+474 | 45-60 factor 2.00 p/err 0.42 fric/err 0.26 =>  120 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.43 fric/err 0.25 =>  119 units per m/s2 of small error
+475 | 45-60 factor 2.00 p/err 0.47 fric/err 0.22 =>  121 units per m/s2 of small error | 70-85 too few
+480 | 45-60 factor 2.00 p/err 0.55 fric/err 0.27 =>  143 units per m/s2 of small error | 70-85 factor 2.00 p/err 0.43 fric/err 0.25 =>  119 units per m/s2 of small error

@@ -1,0 +1,18 @@
+## 433 engaged 0.48 h, cap spells 1, with 2+ big reversals: 1
+   433 12-07 21:52:44 74.4 mph cap  0.7 s peak act -2.19 | next 12 s: big reversals 3, lane range   46 cm, max sent nan, driver   1% lanechg 0
+## 444 engaged 0.45 h, cap spells 0, with 2+ big reversals: 0
+## 452 engaged 0.07 h, cap spells 0, with 2+ big reversals: 0
+## 454 engaged 0.34 h, cap spells 0, with 2+ big reversals: 0
+## 456 engaged 0.27 h, cap spells 0, with 2+ big reversals: 0
+## 458 engaged 0.48 h, cap spells 0, with 2+ big reversals: 0
+## 45d engaged 0.47 h, cap spells 0, with 2+ big reversals: 0
+## 45f engaged 0.46 h, cap spells 0, with 2+ big reversals: 0
+## 462 engaged 0.57 h, cap spells 1, with 2+ big reversals: 0
+## 46b engaged 0.74 h, cap spells 0, with 2+ big reversals: 0
+## 46d engaged 0.50 h, cap spells 0, with 2+ big reversals: 0
+## 46f engaged 0.42 h, cap spells 0, with 2+ big reversals: 0
+## 472 engaged 0.44 h, cap spells 0, with 2+ big reversals: 0
+## 473 engaged 0.46 h, cap spells 0, with 2+ big reversals: 0
+## 474 engaged 0.47 h, cap spells 0, with 2+ big reversals: 0
+## 480 engaged 0.76 h, cap spells 1, with 2+ big reversals: 1
+   480 12-26 18:26:27 45.9 mph cap  4.0 s peak act -2.25 | next 12 s: big reversals 4, lane range  180 cm, max sent 350, driver   4% lanechg 0

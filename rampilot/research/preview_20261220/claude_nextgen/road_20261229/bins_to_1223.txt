@@ -1,0 +1,16 @@
+433 12-07 21:33 8c0f838 | 40-62 n  7 weave  6.80 quick 3.43 | 62-90 n 46 weave  5.50 quick 3.13
+456 12-16 07:53 ca30163 | 40-62 n 19 weave  5.40 quick 10.27 | 62-90 n 27 weave  5.22 quick 4.68
+458 12-16 17:34 99fe323 | 40-62 n 22 weave  7.99 quick 4.97 | 62-90 n 19 weave  4.39 quick 4.01
+45d 12-17 18:14 99fe323 | 40-62 n 37 weave  7.11 quick 5.12 | 62-90 n 29 weave  3.74 quick 5.38
+45f 12-18 08:17 99fe323 | 40-62 n 14 weave  5.34 quick 9.81 | 62-90 n 35 weave  4.45 quick 4.56
+462 12-18 14:40 48cb508 | 40-62 n 32 weave  7.82 quick 5.28 | 62-90 n 26 weave  4.84 quick 3.93
+463 12-19 13:57 48cb508 | 40-62 n  0 weave   nan quick  nan | 62-90 n  0 weave   nan quick  nan
+464 12-19 14:54 4fd26a0 | 40-62 n 31 weave  6.98 quick 3.52 | 62-90 n 59 weave  6.47 quick 3.36
+466 12-20 09:02 4fd26a0 | 40-62 n 24 weave 12.02 quick 3.64 | 62-90 n 44 weave 11.07 quick 2.86
+46b 12-20 14:11 4fd26a0 | 40-62 n  8 weave 13.79 quick 1.98 | 62-90 n150 weave  6.71 quick 2.30
+46d 12-21 09:09 4fd26a0 | 40-62 n 17 weave 11.75 quick 3.05 | 62-90 n 32 weave  7.44 quick 2.75
+46f 12-21 16:54 59f3892 | 40-62 n 24 weave 10.43 quick 3.08 | 62-90 n 23 weave  4.65 quick 2.83
+472 12-22 07:59 59f3892 | 40-62 n 24 weave 11.01 quick 2.55 | 62-90 n 16 weave  6.37 quick 2.76
+473 12-22 16:43 2346cfd | 40-62 n 20 weave 10.67 quick 3.01 | 62-90 n 27 weave  4.51 quick 2.68
+474 12-23 07:48 59f3892 | 40-62 n 24 weave 10.95 quick 2.46 | 62-90 n 27 weave  4.81 quick 2.76
+475 12-23 14:22 2346cfd | 40-62 n  8 weave  9.53 quick 2.36 | 62-90 n  0 weave   nan quick  nan
