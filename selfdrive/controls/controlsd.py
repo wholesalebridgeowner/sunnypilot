@@ -16,7 +16,7 @@ from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
 from openpilot.selfdrive.controls.lib import rampilot_bend_strength, rampilot_handoff, rampilot_lc_ceiling, rampilot_soft_pushback  # RamPilot
-from openpilot.selfdrive.controls.lib import rampilot_pose_feedback  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_limit_unwind, rampilot_pose_feedback  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -83,6 +83,8 @@ class Controls(ControlsExt, ModelStateBase):
     # RamPilot: the quick part of the truck's turn from the motion sensor, push back matched to the truck (rampilot_pose_feedback.py)
     self.pose_feedback = rampilot_pose_feedback.PoseFeedback() if rampilot_pose_feedback.applies(self.CP) else None
     self.pose_age = math.inf  # s since the last livePose
+    # RamPilot: lets go in time when the steering is at its limit or running after it (rampilot_limit_unwind.py)
+    self.limit_unwind = rampilot_limit_unwind.LimitUnwind() if rampilot_limit_unwind.applies(self.CP) else None
 
   def update(self):
     self.sm.update(15)
@@ -200,6 +202,10 @@ class Controls(ControlsExt, ModelStateBase):
                                  lp.roll * ACCELERATION_DUE_TO_GRAVITY, self.bend_strength.slow, ahead, self.LaC.rampilot_bend_ff,
                                  self.LaC.torque_params.latAccelFactor, 0.0 if in_lane_change else rampilot_handoff.lane_offset(model_v2))
       self.LaC.rampilot_yielding = self.handoff.holding_back
+    if self.limit_unwind is not None:
+      steer = self.limit_unwind.apply(CC.latActive and not self.LaC.extension._nnlc_enabled and not in_lane_change, CS.vEgo, steer,
+                                      self.sm['carOutput'].actuatorsOutput.torque, lac_log, self.LaC.torque_params.latAccelFactor,
+                                      self.desired_curvature, model_v2 if self.sm.all_checks(['modelV2']) else None)
     actuators.torque = float(steer)
     actuators.steeringAngleDeg = float(steeringAngleDeg)
     # Ensure no NaNs/Infs
