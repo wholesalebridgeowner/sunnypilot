@@ -85,13 +85,16 @@ class LimitUnwind:
 
   def apply(self, active: bool, v_ego: float, steer: float, sent: float, lac_log, lat_accel_factor: float,
             desired_curvature: float, model) -> float:
-    """update() from controlsd's messages. model: modelV2, or None when it is late or bad."""
-    if not (active and math.isfinite(lat_accel_factor) and lat_accel_factor > 0.0):
+    """update() from controlsd's messages. model: modelV2, or None when it or carOutput is late or bad. Without a whole path
+    both parts are off: the request goes through as it is, and the rule starts afresh when the path is back."""
+    path = []
+    if active and math.isfinite(lat_accel_factor) and lat_accel_factor > 0.0:
+      path = path_changes(model, v_ego, desired_curvature, lat_accel_factor)
+    if not path or not all(math.isfinite(change) for _, change in path):
       self.slow, self.cut = None, 0.0
       return steer
     want = (lac_log.p + lac_log.i + lac_log.d + lac_log.f) / lat_accel_factor
-    return self.update(active, v_ego, steer, sent, want, lac_log.p / lat_accel_factor, desired_curvature,
-                       path_changes(model, v_ego, desired_curvature, lat_accel_factor))
+    return self.update(active, v_ego, steer, sent, want, lac_log.p / lat_accel_factor, desired_curvature, path)
 
 
 def path_changes(model, v_ego: float, desired_curvature: float, lat_accel_factor: float) -> list:

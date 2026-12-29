@@ -148,6 +148,34 @@ class TestPath:
     assert LimitUnwind().apply(True, V, -1.0, -1.0, log, laf, 0.0, self._model(-1.0)) == -1.0
 
 
+class TestBadPath:
+  """Codex's counterexample (PR #65, 12/29/2026): a request that falls while the path is missing must go through as it is."""
+  LOG = staticmethod(lambda want: NS(p=0.0, i=0.0, d=0.0, f=2.0 * want))
+  GOOD = NS(orientationRate=NS(z=[0.0] * 33), velocity=NS(x=[V] * 33))
+  HOLE = NS(orientationRate=NS(z=[0.0] * 10 + [math.nan] + [0.0] * 22), velocity=NS(x=[V] * 33))
+  SHORT = NS(orientationRate=NS(z=[]), velocity=NS(x=[]))
+
+  def _falling(self, u, model):
+    for want in [0.9] * 10 + [0.71]:
+      out = u.apply(True, V, -want, -0.40, self.LOG(want), 2.0, 0.0, model)
+    return out
+
+  def test_part_2_acts_on_it_with_a_good_path(self):
+    steady = NS(orientationRate=NS(z=[2.0 / V] * 33), velocity=NS(x=[V] * 33))   # the path itself asks for no less
+    assert self._falling(LimitUnwind(), steady) == pytest.approx(-0.38)
+
+  @pytest.mark.parametrize("model", [None, SHORT, HOLE])
+  def test_passes_through_and_forgets(self, model):
+    u = LimitUnwind()
+    assert self._falling(u, model) == -0.71 and u.cut == 0.0 and u.slow is None
+
+  @pytest.mark.parametrize("model", [None, SHORT, HOLE])
+  def test_starts_afresh_when_the_path_is_back(self, model):
+    used, new = LimitUnwind(), LimitUnwind(); self._falling(used, self.GOOD); used.apply(True, V, -0.9, -0.4, self.LOG(0.9), 2.0, 0.0, model)
+    for want in (0.7, 0.66, 0.62, 0.58):
+      assert used.apply(True, V, -want, -0.4, self.LOG(want), 2.0, 0.0, self.GOOD) == new.apply(True, V, -want, -0.4, self.LOG(want), 2.0, 0.0, self.GOOD)
+
+
 class TestClosedLoop:
   """The truck and camera fitted to 12/26/2026 (medians of six fits), both 0.05 s slower, where the fitted loop swings: sticky
   steering, 2.18 m/s^2 per full torque, the camera asking the truck back to its lane, a 2.2 m/s^2 bend that ends in 0.6 s."""
@@ -219,6 +247,8 @@ class TestRunsInControlsd:
     base = _controls(monkeypatch); base.limit_unwind = None; want = self._bend(base, -3.0 / V)[0]
     c = _controls(monkeypatch); c.sm.good["modelV2"] = False
     assert self._bend(c, -3.0 / V)[0] == want                        # late or bad path
+    c = _controls(monkeypatch); c.sm.good["carOutput"] = False
+    assert self._bend(c, -3.0 / V)[0] == want                        # torque sent unknown
     c = _controls(monkeypatch)
     slow = _controls(monkeypatch); slow.limit_unwind = None
     assert self._bend(c, -3.0 / V, v=15.0)[0] == self._bend(slow, -3.0 / V, v=15.0)[0]
@@ -235,7 +265,7 @@ class TestWiring:
     body = self.src.split("  def state_control(self):")[1]
     i = body.index("steer = self.limit_unwind.apply(CC.latActive and not self.LaC.extension._nnlc_enabled and not in_lane_change")
     assert body.index("steer = self.handoff.apply(") < i < body.index("actuators.torque = float(steer)") < i + 600
-    assert "model_v2 if self.sm.all_checks(['modelV2']) else None" in body
+    assert "model_v2 if self.sm.all_checks(['modelV2', 'carOutput']) else None" in body
 
   def test_built_once_for_the_ram_only(self):
     assert self.src.count("self.limit_unwind = rampilot_limit_unwind.LimitUnwind() if rampilot_limit_unwind.applies(self.CP) else None") == 1

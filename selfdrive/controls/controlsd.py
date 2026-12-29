@@ -205,7 +205,7 @@ class Controls(ControlsExt, ModelStateBase):
     if self.limit_unwind is not None:
       steer = self.limit_unwind.apply(CC.latActive and not self.LaC.extension._nnlc_enabled and not in_lane_change, CS.vEgo, steer,
                                       self.sm['carOutput'].actuatorsOutput.torque, lac_log, self.LaC.torque_params.latAccelFactor,
-                                      self.desired_curvature, model_v2 if self.sm.all_checks(['modelV2']) else None)
+                                      self.desired_curvature, model_v2 if self.sm.all_checks(['modelV2', 'carOutput']) else None)
     actuators.torque = float(steer)
     actuators.steeringAngleDeg = float(steeringAngleDeg)
     # Ensure no NaNs/Infs
