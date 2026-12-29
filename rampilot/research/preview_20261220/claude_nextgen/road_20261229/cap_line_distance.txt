@@ -1,0 +1,39 @@
+## 433 engaged 0.48 h | cap spells 1, total 1 s | reached a line or reversed: 0
+## 444 engaged 0.45 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 44d engaged 0.46 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 452 engaged 0.07 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 453 engaged 0.10 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 454 engaged 0.34 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 456 engaged 0.27 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 457 engaged 0.00 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 458 engaged 0.48 h | cap spells 1, total 3 s | reached a line or reversed: 1
+   12-16 18:14:03 27 mph, cap  2.7 s | left line   38 cm, right line   -7 cm | full-effort reversals 0 | request ahead 21% | driver 17%
+## 459 engaged 0.25 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 45d engaged 0.47 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 45f engaged 0.46 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 462 engaged 0.57 h | cap spells 1, total 2 s | reached a line or reversed: 1
+   12-18 15:58:39 34 mph, cap  2.4 s | left line  -50 cm, right line   33 cm | full-effort reversals 1 | request ahead 25% | driver  8%
+## 62i engaged 0.57 h | cap spells 1, total 2 s | reached a line or reversed: 1
+## 46b engaged 0.74 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 6bi engaged 0.74 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 46c engaged 0.00 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 46d engaged 0.50 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 46f engaged 0.42 h | cap spells 1, total 3 s | reached a line or reversed: 1
+   12-21 17:38:52 26 mph, cap  2.8 s | left line   28 cm, right line   -7 cm | full-effort reversals 0 | request ahead 19% | driver  7%
+## 472 engaged 0.44 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 473 engaged 0.46 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 73i engaged 0.46 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 474 engaged 0.47 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 475 engaged 0.15 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 476 engaged 0.33 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 477 engaged 0.00 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 47a engaged 0.56 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 480 engaged 0.76 h | cap spells 1, total 4 s | reached a line or reversed: 1
+   12-26 18:26:27 46 mph, cap  4.0 s | left line  -44 cm, right line  -31 cm | full-effort reversals 2 | request ahead 54% | driver  4%
+## 481 engaged 0.00 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 482 engaged 0.00 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 483 engaged 0.40 h | cap spells 2, total 14 s | reached a line or reversed: 2
+   12-27 16:24:14 66 mph, cap  1.9 s | left line  102 cm, right line  -18 cm | full-effort reversals 0 | request ahead 10% | driver  6%
+   12-27 16:24:18 63 mph, cap 12.4 s | left line   -6 cm, right line  -18 cm | full-effort reversals 0 | request ahead  6% | driver 19%
+## 485 engaged 0.20 h | cap spells 0, total 0 s | reached a line or reversed: 0
+## 486 engaged 0.29 h | cap spells 0, total 0 s | reached a line or reversed: 0

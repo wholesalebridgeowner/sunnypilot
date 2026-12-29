@@ -47,3 +47,16 @@ Full push raises large-error demand by 28 % over 2346cfd and is NOT tested on th
 this is handled.
 
 47b full-rate cross-check: no 47b rlogs are in the bucket (0 of 93 segments), so it cannot be done yet.
+
+## 5. Every steering-limit event, all full-log drives (`capline.py`, added after the last downloads)
+Line distances are camera estimates with half body width 1.03 m; a negative number is over the line.
+- **Back-and-forth at the limit:** 480 (Dec 26, 46-47 mph) is the only one above 45 mph. A milder one is in 462 (Dec 18, 34 mph,
+  48cb508): request +350 while -92 was still being sent, 50 cm over the left line, one full-effort reversal, then settled.
+  So the limit lag is older than 2346cfd and than the motion-sensor piece.
+- **Running wide at the limit, no swing:** 483 (Dec 27 16:24:14-16:24:31, 62-67 mph, 2346cfd). Long right curve, about 12 s at the cap,
+  request -> sent agree (6 % of ticks ahead). The truck first ran 18 cm over the right line, then drifted to 6 cm over the left while the plan
+  asked 3.1 and it reached 2.3-2.7 m/s2. Driver torque on 19 % of it. `satscan.py` flagged this as "3 big reversals"; the
+  trace shows the next curve, not a swing.
+- 47b (Dec 25, low-detail logs only): 11 short cap spells; largest offset 85 cm at 73-74 mph (16:08 CT) and 121 cm at 66 mph
+  (16:52 CT). Lane changes are not excluded in that check.
+A limit-aware request can address the first kind only. For the second there is no steering left to give at that speed.
