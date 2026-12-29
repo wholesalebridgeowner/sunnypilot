@@ -1,0 +1,29 @@
+recorded     -1.5..0:   26..  42 | 0..1.6:  -42..  54 | 1.6..4.0:  -88..  21 | 4.0..6.5:   18..  85 | 6.5..9.5:  -30..  43
+2346cfd      -1.5..0:   31..  41 (all versions    7..  45) | 0..1.6:  -27..  43 (all versions  -40..  55) | 1.6..4.0: -100..   9 (all versions -147..  16) | 4.0..6.5:   10.. 105 (all versions  -53.. 227) | 6.5..9.5:  -46..  45 (all versions -131.. 216)
+rule only    -1.5..0:   31..  42 (all versions    7..  45) | 0..1.6:   40..  58 (all versions    4..  73) | 1.6..4.0:   19..  48 (all versions   10..  63) | 4.0..6.5:   15..  21 (all versions    1..  30) | 6.5..9.5:    2..  15 (all versions   -9..  25)
+rule + push  -1.5..0:   31..  42 (all versions   10..  45) | 0..1.6:   40..  57 (all versions    9..  71) | 1.6..4.0:   28..  49 (all versions   18..  61) | 4.0..6.5:   15..  28 (all versions    8..  53) | 6.5..9.5:    4..  15 (all versions  -38..  51)
+12/26 approach, open loop: rule on the recorded request, second by second (t rel to the exit; torque as share of full)
+ -7.0 s | request -0.64 sent -0.63 | rule takes off: mean 0.00 most 0.00
+ -6.5 s | request -0.66 sent -0.65 | rule takes off: mean 0.00 most 0.00
+ -6.0 s | request -0.65 sent -0.64 | rule takes off: mean 0.00 most 0.00
+ -5.5 s | request -0.66 sent -0.65 | rule takes off: mean 0.00 most 0.00
+ -5.0 s | request -0.79 sent -0.77 | rule takes off: mean 0.00 most 0.00
+ -4.5 s | request -0.98 sent -0.92 | rule takes off: mean 0.00 most 0.00
+ -4.0 s | request -1.20 sent -1.00 | rule takes off: mean 0.00 most 0.00
+ -3.5 s | request -1.34 sent -1.00 | rule takes off: mean 0.00 most 0.00
+ -3.0 s | request -1.52 sent -1.00 | rule takes off: mean 0.00 most 0.00
+ -2.5 s | request -1.51 sent -1.00 | rule takes off: mean 0.00 most 0.00
+ -2.0 s | request -1.46 sent -1.00 | rule takes off: mean 0.00 most 0.00
+ -1.5 s | request -1.51 sent -1.00 | rule takes off: mean 0.00 most 0.00
+ -1.0 s | request -1.54 sent -1.00 | rule takes off: mean 0.00 most 0.00
+ -0.5 s | request -1.07 sent -0.98 | rule takes off: mean 0.07 most 0.19
+ +0.0 s | request  0.06 sent -0.65 | rule takes off: mean 0.05 most 0.20
+ +0.5 s | request  1.15 sent -0.21 | rule takes off: mean 0.00 most 0.00
+ +1.0 s | request  1.88 sent  0.21 | rule takes off: mean 0.00 most 0.00
+ +1.5 s | request  1.79 sent  0.64 | rule takes off: mean 0.00 most 0.00
+ +2.0 s | request  1.10 sent  0.95 | rule takes off: mean 0.07 most 0.19
+ +2.5 s | request -0.01 sent  0.65 | rule takes off: mean 0.06 most 0.18
+ +3.0 s | request -1.26 sent  0.22 | rule takes off: mean 0.00 most 0.00
+ +3.5 s | request -1.85 sent -0.21 | rule takes off: mean 0.00 most 0.00
+ +4.0 s | request -1.88 sent -0.64 | rule takes off: mean 0.00 most 0.17
+ +4.5 s | request -1.33 sent -0.97 | rule takes off: mean 0.04 most 0.18

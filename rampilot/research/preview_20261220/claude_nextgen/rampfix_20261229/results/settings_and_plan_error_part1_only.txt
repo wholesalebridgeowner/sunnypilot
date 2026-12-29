@@ -1,0 +1,12 @@
+today                                    widest: fitted 105 median 131 worst 227 | leftover swing: fitted  90 median 122 worst 313 | 105 131 162 26 74 185 89 133 26 227 131
+S1, no rule                              widest: fitted 120 median 135 worst 232 | leftover swing: fitted 120 median 137 worst 309 | 120 143 170 26 75 189 87 135 117 232 143
+today + rule 1.1                         widest: fitted  59 median  55 worst  76 | leftover swing: fitted  10 median  10 worst  22 | 59 55 52 47 76 54 64 56 40 51 60
+S1 + rule 1.1                            widest: fitted  58 median  54 worst  74 | leftover swing: fitted   7 median   8 worst  15 | 58 54 51 52 74 53 63 55 47 50 59
+S1 + rule 1.1, integral held             widest: fitted  58 median  54 worst  75 | leftover swing: fitted   7 median   8 worst  16 | 58 54 51 52 75 54 63 56 47 50 60
+S1 + rule 1.0                            widest: fitted  69 median  64 worst  83 | leftover swing: fitted   8 median  11 worst  68 | 69 64 58 63 83 64 75 62 59 75 71
+S1 + rule 1.1 decay .4                   widest: fitted  59 median  55 worst  77 | leftover swing: fitted   7 median   7 worst  17 | 59 55 52 51 77 55 64 56 46 51 61
+S1 + rule 1.1 decay .9                   widest: fitted  56 median  54 worst  71 | leftover swing: fitted   7 median   8 worst  19 | 56 53 50 56 71 51 61 54 52 49 58
+S1 + rule 1.15                           widest: fitted  53 median  53 worst  94 | leftover swing: fitted   6 median   8 worst 123 | 53 51 49 51 70 50 57 53 46 94 55
+S1 + rule, plan sees 70% of the change   widest: fitted  54 median  56 worst 217 | leftover swing: fitted  34 median  41 worst 188 | 54 104 169 26 56 174 49 132 26 217 54
+S1 + rule, plan sees 130%                widest: fitted 109 median 116 worst 196 | leftover swing: fitted  13 median  93 worst 180 | 109 107 114 103 119 165 123 97 174 196 116
+S1 + rule 1.05                           widest: fitted  63 median  58 worst  79 | leftover swing: fitted   7 median   9 worst  19 | 63 58 54 58 79 58 69 59 52 54 64

@@ -1,0 +1,14 @@
+bends 458,45d,45f,462,46b 45-62 mph +  0 ms n  6 K.80/.78  | exit peak  25.5 (wider by >0.5 cm: 0/6, most +0.0) | slow 8.50 | worst  49.6 (worse 0/6) | invalid 0
+bends 458,45d,45f,462,46b 45-62 mph +  0 ms n  6 S1/L.78   | exit peak  25.9 (wider by >0.5 cm: 4/6, most +3.8) | slow 8.44 | worst  49.9 (worse 3/6) | invalid 0
+bends 458,45d,45f,462,46b 45-62 mph +150 ms n  6 K.80/.78  | exit peak  27.1 (wider by >0.5 cm: 0/6, most +0.0) | slow 8.74 | worst  48.4 (worse 0/6) | invalid 0
+bends 458,45d,45f,462,46b 45-62 mph +150 ms n  6 S1/L.78   | exit peak  23.1 (wider by >0.5 cm: 2/6, most +3.8) | slow 9.05 | worst  45.2 (worse 3/6) | invalid 0
+bends 472,473,475,47a 45-62 mph +  0 ms n  5 K.80/.78  | exit peak  34.0 (wider by >0.5 cm: 0/5, most +0.0) | slow 11.55 | worst  58.3 (worse 0/5) | invalid 0
+bends 472,473,475,47a 45-62 mph +  0 ms n  5 S1/L.78   | exit peak  33.8 (wider by >0.5 cm: 2/5, most +1.7) | slow 11.13 | worst  62.7 (worse 2/5) | invalid 0
+bends 472,473,475,47a 45-62 mph +150 ms n  5 K.80/.78  | exit peak  37.7 (wider by >0.5 cm: 0/5, most +0.0) | slow 12.75 | worst  58.3 (worse 0/5) | invalid 0
+bends 472,473,475,47a 45-62 mph +150 ms n  5 S1/L.78   | exit peak  37.0 (wider by >0.5 cm: 1/5, most +2.2) | slow 11.22 | worst  60.6 (worse 2/5) | invalid 0
+bends 480,483,47a,476 55-80 mph +  0 ms n 22 K.80/.78  | exit peak   3.9 (wider by >0.5 cm: 0/22, most +0.0) | slow 8.50 | worst  39.4 (worse 0/22) | invalid 0
+bends 480,483,47a,476 55-80 mph +  0 ms n 22 S1/L.78   | exit peak   3.9 (wider by >0.5 cm: 0/22, most +0.4) | slow 8.43 | worst  39.3 (worse 2/22) | invalid 0
+bends 480,483,485,486 45-62 mph +  0 ms n  3 K.80/.78  | exit peak  21.8 (wider by >0.5 cm: 0/3, most +0.0) | slow 10.35 | worst  46.0 (worse 0/3) | invalid 0
+bends 480,483,485,486 45-62 mph +  0 ms n  3 S1/L.78   | exit peak  20.4 (wider by >0.5 cm: 0/3, most -0.6) | slow 8.18 | worst  42.3 (worse 0/3) | invalid 0
+bends 480,483,485,486 45-62 mph +150 ms n  3 K.80/.78  | exit peak  26.3 (wider by >0.5 cm: 0/3, most +0.0) | slow 11.67 | worst  45.6 (worse 0/3) | invalid 0
+bends 480,483,485,486 45-62 mph +150 ms n  3 S1/L.78   | exit peak  22.0 (wider by >0.5 cm: 0/3, most +0.0) | slow 7.99 | worst  38.7 (worse 0/3) | invalid 0

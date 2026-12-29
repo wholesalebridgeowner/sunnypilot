@@ -1,0 +1,97 @@
+# Ramp swing fix and mid-speed push, 12/29/2026 (offline, not road-tested)
+
+Branch `research/claude-rampfix-65`, on top of 2346cfd65, two separate commits so each can be judged and installed alone:
+
+| Commit | What |
+|---|---|
+| 9fef3c8cd | `rampilot_limit_unwind.py`: the final request lets go in time at the steering limit |
+| 0330014f7 | small-error push at 45-55 mph from 0.62 to 1.0 of stock (K0_MID 0.8 -> 1.28, x PUSH_SHARE 0.78) |
+
+Torque, step and Panda limits, warnings, monitoring, override and disengagement are untouched by both.
+
+## 1. The rule (9fef3c8cd)
+
+Capping the request does nothing: the sent torque already moves as fast as it may. It has to turn round earlier.
+
+1. Look ahead: hold the request to what can still be unwound, at 1.1 x the step limit, to what the model's path needs
+   0.6-1.4 s ahead (push back taken to fade over 0.6 s).
+2. Turn round: sent torque stops climbing after a request that falls faster than 0.7 of full torque per s and reaches the
+   sent torque within 0.6 s.
+
+It only ever makes the request smaller, never past zero. Off below 40 mph (full from 45), in lane changes, with NNLC, on
+late or bad modelV2.
+
+### Dec 26 ramp exit, closed loop
+
+The loop (truck, sticky steering, controller, step limit, camera reaction, a simple ramp) runs free from 1.5 s before the
+exit; nothing recorded is fed back except speed and bank. Six independent fits: R2 accel 0.97-0.98, sent 0.99, request
+0.95-0.96, lane offset 0.94. Then eleven versions (delay +50/+100 ms, truck +-20 %, camera reaction +-25 %, more stick,
+combinations, camera 100 ms later). Shipping files loaded as they are. Lane line = 55 cm from centre.
+
+| | widest median / worst | still swinging after 7 s, median / worst | full-effort reversals |
+|---|---|---|---|
+| 2346cfd | 131 / 227 cm | 122 / 313 cm | 0-3 |
+| rule only (9fef3c8cd) | 54 / 73 | 10 / 21 | 0 |
+| rule + push (0330014f7) | 55 / 71 | 8 / 89 | 0 |
+| rule + push, path sees 70 % of the bend's change | 57 / 98 | 18 / 66 | 0-2 |
+| rule + push, path sees 130 % | 92 / 114 | 13 / 50 | 0 |
+| push without the rule | 135 / 232 | 137 / 309 | 0-4 |
+
+Each part of the swing on its own, as Codex asked in #189 (fitted case, furthest left / right of centre in cm, + = right;
+`results/dec26_phases_and_approach.txt` has all versions). The simulated start is the recorded state at -1.5 s: torque already
+at the cap for about 2.5 s and the truck turning 0.5 m/s^2 less than asked.
+
+| Seconds from the exit | recorded | 2346cfd | rule only | rule + push |
+|---|---|---|---|---|
+| 0 to 1.6, first run right | -42 / 54 | -27 / 43 | 40 / 58 | 40 / 57 |
+| 1.6 to 4.0, swing left | -88 / 21 | -100 / 9 | 19 / 48 | 28 / 49 |
+| 4.0 to 6.5, swing back right | 18 / 85 | 10 / 105 | 15 / 21 | 15 / 28 |
+| 6.5 to 9.5 | -30 / 43 | -46 / 45 | 2 / 15 | 4 / 15 |
+
+The first run to the right is not improved: 58 against 43 cm simulated and 54 recorded. What goes away is everything after it.
+On the recorded approach the rule takes nothing off during the seconds at the cap (-4.5 to -0.5 s); it first acts at the exit.
+
+### Limits of this result
+
+- One recorded swing above 45 mph. The eleven versions are variations of that one event, not independent evidence.
+- It still runs to about the lane line (57 cm in the fitted case), to the outside of the exit. In the version that does not
+  swing today (truck 20 % stronger) the rule makes it wider, 26 -> 36 cm, and 100 cm if the path overstates the change by 30 %.
+- Dec 18 (462, 34 mph): below the speed range, so unchanged. Simulated without the speed gate, the first left excursion up
+  to the driver's hand is the same with and without the rule (-88 vs -89 cm): it comes from too little steering in the
+  bend, not from the reversal. Codex #189 also shows the lane reference there is unreliable (lane width 3.1-5.4 m,
+  confidence .13), so those offsets are not ground truth. What follows the driver's hand is not validated and not claimed.
+- Dec 27 (483, 62-67 mph), negative control: the rule does nothing in the event. It is not a fix for running wide at the cap.
+- Driver interaction: the rule sits after the hand-off and only takes torque away. There is no closed-loop model of the
+  driver's hand here. A first version held the torque back for 1.3 s at 81 mph right after the driver let go in a bend (458,
+  12/16 17:52:27); the 0.6 s condition was added for that and has its own test.
+
+### Whole drives, open loop (logged controller terms, sent torque and the camera's own paths)
+
+Twelve drives, 259 min above 40 mph: more than 10 units taken off for 0.002-0.17 % of the time
+(`results/rule_on_whole_drives.txt`).
+
+## 2. The push (0330014f7)
+
+45-62 mph straights, 2346cfd -> this, median per drive:
+
+| Drive (clips) | weave cm | quick | jitter |
+|---|---|---|---|
+| 472 (3) | 7.13 -> 5.51 | 1.71 -> 2.35 | 8.1 -> 10.1 |
+| 475 (7) | 8.07 -> 6.21 | 1.02 -> 1.15 | 7.2 -> 8.3 |
+| 47a (3) | 8.21 -> 5.93 | 2.19 -> 1.99 | 8.8 -> 10.8 |
+| 480 (3) | 7.75 -> 5.37 | 1.30 -> 1.34 | 5.8 -> 6.9 |
+| 486 (2) | 7.18 -> 5.28 | 1.27 -> 1.55 | 7.8 -> 9.8 |
+| 473 (5) | 6.54 -> 5.89 | 2.23 -> 3.24 | 8.1 -> 9.5 |
+
+Bends, 14 clips at 45-62 mph: median exit peak 25.5 -> 25.9, 34.0 -> 33.8, 21.8 -> 20.4 cm; six of 14 wider by more than 0.5 cm, at
+most 3.8 cm. With 150 ms more delay than the fitted truck quick motion reaches 5.4 on 472 (2.8 on 2346cfd) and with 250 ms
+4.8-5.8 on three drives (2.6-4.1).
+
+Codex's native-timestamp replay disagrees on this part: for 0846846, the closest earlier setting, slow drift was worse in
+13 and quick motion in 21 of 23 pairs. That is open. The rule does not depend on it.
+
+## Tests
+
+21 files on Linux: 2346cfd65 785 passed, 9fef3c8cd 832, 0330014f7 834, none failed (`results/tests_*.txt`).
+
+Scripts expect the 100 Hz extracts and camera plans of the drives next to them; those are not published.

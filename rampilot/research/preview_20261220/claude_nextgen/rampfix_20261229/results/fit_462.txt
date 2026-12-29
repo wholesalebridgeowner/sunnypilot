@@ -1,0 +1,6 @@
+seed 1 gens 157 J 0.386 | A 0.46 te -0.43 w 1.65 C 2.15 a 0.52 b -1.03 g -1.42 lat 0.18 dvy 0.58 doff 0.40 slope 0.40 te2 2.04 w2 2.01 C2 -1.32 | R2 ay 0.91 sent 1.00 des 0.93 off 0.82 | off sim -92..26 rec -94..57
+seed 2 gens 159 J 0.367 | A 0.42 te -0.48 w 1.69 C 2.16 a 0.24 b -1.34 g -1.40 lat 0.27 dvy 0.60 doff 0.39 slope 0.32 te2 2.04 w2 1.74 C2 -0.73 | R2 ay 0.92 sent 1.00 des 0.93 off 0.84 | off sim -89..27 rec -94..57
+seed 3 gens 157 J 0.372 | A 0.44 te -0.41 w 1.65 C 2.18 a 0.25 b -1.26 g -1.32 lat 0.18 dvy 0.58 doff 0.39 slope 0.38 te2 2.01 w2 1.70 C2 -0.48 | R2 ay 0.92 sent 0.99 des 0.93 off 0.84 | off sim -84..26 rec -94..57
+seed 4 gens 158 J 0.367 | A 0.44 te -0.26 w 1.26 C 2.13 a 0.12 b -1.41 g -1.23 lat 0.27 dvy 0.59 doff 0.39 slope 0.38 te2 2.06 w2 1.62 C2 -0.48 | R2 ay 0.91 sent 1.00 des 0.93 off 0.85 | off sim -90..27 rec -94..57
+seed 5 gens 159 J 0.374 | A 0.41 te -0.37 w 1.45 C 2.10 a 0.22 b -1.24 g -1.23 lat 0.19 dvy 0.58 doff 0.39 slope 0.31 te2 2.06 w2 1.64 C2 -0.41 | R2 ay 0.91 sent 1.00 des 0.94 off 0.83 | off sim -86..26 rec -94..57
+seed 6 gens 158 J 0.383 | A 0.43 te -0.51 w 1.72 C 2.10 a 0.29 b -1.30 g -1.26 lat 0.25 dvy 0.59 doff 0.40 slope 0.35 te2 2.01 w2 1.82 C2 -0.51 | R2 ay 0.91 sent 1.00 des 0.94 off 0.82 | off sim -82..26 rec -94..57
