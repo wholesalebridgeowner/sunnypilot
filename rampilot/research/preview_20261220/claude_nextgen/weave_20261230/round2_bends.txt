@@ -1,0 +1,6 @@
+tuneb  branch         inside median  +3.1 most  +6.1 | outside median  -5.3 most  -2.9 | slow -37% quick -12% jitter -10% | n 2
+tuneb  B 1.25/.10/.4  inside median  +6.0 most +12.0 | outside median  -4.6 most  -3.5 | slow -28% quick -24% jitter -4% | n 2
+tuneb  C 1.25/.05/.4  inside median  +5.1 most +10.2 | outside median  -5.1 most  -4.5 | slow -28% quick -19% jitter -11% | n 2
+tunem  branch         inside median  -0.4 most +12.8 | outside median  -2.1 most  +8.2 | slow -33% quick -12% jitter -5% | n 25
+tunem  B 1.25/.10/.4  inside median  +3.4 most +18.8 | outside median  -3.8 most  +8.2 | slow -44% quick -15% jitter +1% | n 25
+tunem  C 1.25/.05/.4  inside median  +0.0 most +17.1 | outside median  -1.1 most  +7.1 | slow -29% quick -18% jitter -9% | n 25

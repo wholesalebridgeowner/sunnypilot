@@ -1,0 +1,20 @@
+faint truck lin   reaction as I fitted it  | lane reading  -12% (35/44) 11.5 -> 10.7 cm | own turning  -24% (44) | quick   -5% jitter  -6% | peak: median +0.1 cm, most +13.2, worse on 22
+faint truck lin   Codex, clear lines       | lane reading  -12% (33/44) 11.5 -> 10.8 cm | own turning  -25% (44) | quick   -4% jitter  -6% | peak: median +0.1 cm, most +12.6, worse on 22
+faint truck lin   Codex, faint lines       | lane reading  -11% (28/44) 11.5 -> 11.0 cm | own turning  -24% (42) | quick   -4% jitter  -6% | peak: median +0.0 cm, most +11.4, worse on 21
+faint truck lin   none                     | lane reading   -6% (26/44) 11.5 -> 11.6 cm | own turning  -18% (37) | quick   -1% jitter  -7% | peak: median +0.0 cm, most +11.0, worse on 21
+held  truck lin   reaction as I fitted it  | lane reading  -33% (20/22) 7.4 -> 4.4 cm | own turning  -27% (21) | quick   +4% jitter  +1% | peak: median +0.0 cm, most +11.1, worse on 9
+held  truck lin   Codex, clear lines       | lane reading  -34% (18/22) 7.4 -> 4.5 cm | own turning  -29% (20) | quick   +6% jitter  +0% | peak: median -0.7 cm, most +9.8, worse on 7
+held  truck lin   Codex, faint lines       | lane reading  -32% (18/22) 7.4 -> 4.4 cm | own turning  -24% (17) | quick   +6% jitter  +0% | peak: median +0.0 cm, most +12.7, worse on 9
+held  truck lin   none                     | lane reading  -23% (16/22) 7.4 -> 4.9 cm | own turning  -11% (15) | quick   +8% jitter  -2% | peak: median +0.0 cm, most +15.1, worse on 10
+faint truck quick22 reaction as I fitted it  | lane reading   -7% (33/44) 10.9 -> 10.7 cm | own turning  -16% (44) | quick  -15% jitter  -4% | peak: median +0.1 cm, most +9.5, worse on 22
+faint truck quick22 Codex, faint lines       | lane reading   -9% (33/44) 10.9 -> 10.8 cm | own turning  -19% (44) | quick  -14% jitter  -7% | peak: median +0.0 cm, most +7.9, worse on 21
+faint truck quick22 none                     | lane reading   -9% (32/44) 10.9 -> 10.6 cm | own turning  -21% (44) | quick  -11% jitter  -9% | peak: median +0.1 cm, most +9.2, worse on 22
+faint truck quick45 reaction as I fitted it  | lane reading   -9% (33/44) 10.9 -> 10.4 cm | own turning  -19% (44) | quick  -14% jitter  -3% | peak: median +0.0 cm, most +8.7, worse on 21
+faint truck quick45 Codex, faint lines       | lane reading  -11% (35/44) 10.9 -> 10.5 cm | own turning  -23% (44) | quick  -15% jitter  -5% | peak: median -0.1 cm, most +7.2, worse on 19
+faint truck quick45 none                     | lane reading  -11% (33/44) 10.9 -> 10.5 cm | own turning  -25% (44) | quick  -10% jitter  -7% | peak: median -0.4 cm, most +9.7, worse on 18
+held  truck quick22 reaction as I fitted it  | lane reading  -24% (21/22) 7.3 -> 5.1 cm | own turning  -23% (22) | quick  -18% jitter  +7% | peak: median -2.5 cm, most +5.7, worse on 4
+held  truck quick22 Codex, faint lines       | lane reading  -29% (21/22) 7.3 -> 5.0 cm | own turning  -27% (22) | quick  -17% jitter  +2% | peak: median -2.9 cm, most +6.3, worse on 4
+held  truck quick22 none                     | lane reading  -30% (21/22) 7.3 -> 5.0 cm | own turning  -30% (22) | quick  -11% jitter  -3% | peak: median -2.0 cm, most +6.3, worse on 5
+held  truck quick45 reaction as I fitted it  | lane reading  -29% (22/22) 7.1 -> 4.7 cm | own turning  -27% (22) | quick   -7% jitter  +7% | peak: median -0.7 cm, most +9.8, worse on 8
+held  truck quick45 Codex, faint lines       | lane reading  -36% (22/22) 7.1 -> 4.4 cm | own turning  -34% (22) | quick   -7% jitter  +4% | peak: median -0.7 cm, most +6.5, worse on 8
+held  truck quick45 none                     | lane reading  -37% (22/22) 7.1 -> 4.4 cm | own turning  -39% (22) | quick   -2% jitter  -2% | peak: median -2.3 cm, most +6.2, worse on 7

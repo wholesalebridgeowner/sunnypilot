@@ -1,0 +1,11 @@
+truck lin      6 stretches | lane reading median -13%, mean -14%, better on 5 | own turning median -12%, better on 5
+462 15626 found +0.2 s from its time, match 0.05, weak lines 18% | mine 11.9 cm   -2% | Codex 18.0 cm  -15% (220 ms)  -20% (450 ms)
+462 15758 found -0.8 s from its time, match 0.13, weak lines  7% | mine  6.2 cm  -16% | Codex 10.9 cm  -14% (220 ms)  +35% (450 ms)
+462 16222 found +0.2 s from its time, match 0.31, weak lines  0% | mine  7.2 cm  -11% | Codex 13.4 cm  -31% (220 ms)  -14% (450 ms)
+46f 14242 found -0.7 s from its time, match 0.08, weak lines  9% | mine 21.8 cm   -3% | Codex 18.5 cm   -1% (220 ms)  -11% (450 ms)
+46f 14374 found -0.7 s from its time, match 0.18, weak lines  7% | mine  5.3 cm  -22% | Codex  9.5 cm  -24% (220 ms)  -38% (450 ms)
+46f 14492 found +0.1 s from its time, match 0.06, weak lines 16% | mine 16.2 cm   -7% | Codex 16.4 cm   +3% (220 ms)   -5% (450 ms)
+truck now      6 stretches | lane reading median -9%, mean -10%, better on 6 | own turning median -11%, better on 6
+truck quick22  6 stretches | lane reading median -7%, mean -12%, better on 6 | own turning median -15%, better on 6
+truck quick45  6 stretches | lane reading median -7%, mean -13%, better on 5 | own turning median -19%, better on 6
+truck stick    6 stretches | lane reading median -8%, mean -10%, better on 5 | own turning median -11%, better on 6

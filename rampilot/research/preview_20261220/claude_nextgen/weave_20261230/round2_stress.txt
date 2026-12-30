@@ -1,0 +1,27 @@
+truck lin     reaction 27   B 1.25/.10/.4  drives 4 n 41 | weave all  -31% (29 better) clear  -38% faint  -15% own turning  -36% | quick  +8% jitter  -4% | peak median +0.0, >5 cm 10, most +19.9
+truck lin     reaction 27   C 1.25/.05/.4  drives 4 n 41 | weave all  -27% (32 better) clear  -31% faint  -17% own turning  -31% | quick  -7% jitter -12% | peak median +0.0, >5 cm 5, most +13.0
+truck lin     reaction 27   branch         drives 4 n 41 | weave all  -29% (34 better) clear  -34% faint  -18% own turning  -29% | quick  -2% jitter  -7% | peak median -0.3, >5 cm 4, most +11.5
+truck lin     reaction fit  B 1.25/.10/.4  drives 4 n 41 | weave all  -35% (36 better) clear  -41% faint  -22% own turning  -42% | quick  -8% jitter  -1% | peak median +0.5, >5 cm 12, most +20.2
+truck lin     reaction fit  C 1.25/.05/.4  drives 4 n 41 | weave all  -27% (35 better) clear  -31% faint  -20% own turning  -32% | quick -11% jitter -10% | peak median +0.0, >5 cm 3, most +10.8
+truck lin     reaction fit  branch         drives 4 n 41 | weave all  -27% (39 better) clear  -31% faint  -20% own turning  -30% | quick  -5% jitter  -6% | peak median -0.6, >5 cm 1, most +10.5
+truck lin     reaction none B 1.25/.10/.4  drives 4 n 41 | weave all  -11% (25 better) clear  -18% faint   +2% own turning  -13% | quick +11% jitter  -6% | peak median +0.4, >5 cm 13, most +21.2
+truck lin     reaction none C 1.25/.05/.4  drives 4 n 41 | weave all  -22% (30 better) clear  -28% faint  -10% own turning  -27% | quick  -5% jitter -13% | peak median +0.4, >5 cm 9, most +13.4
+truck lin     reaction none branch         drives 4 n 41 | weave all  -26% (32 better) clear  -32% faint  -14% own turning  -26% | quick  -1% jitter  -8% | peak median +0.0, >5 cm 6, most +14.5
+truck now     reaction 27   B 1.25/.10/.4  drives 4 n 41 | weave all   -3% (16 better) clear   -7% faint   +5% own turning   +2% | quick +19% jitter  -1% | peak median +0.6, >5 cm 13, most +32.4
+truck now     reaction 27   C 1.25/.05/.4  drives 4 n 41 | weave all  -13% (27 better) clear  -19% faint   -1% own turning  -18% | quick -12% jitter -12% | peak median +0.0, >5 cm 7, most +24.5
+truck now     reaction 27   branch         drives 4 n 41 | weave all  -14% (28 better) clear  -21% faint   -0% own turning  -13% | quick  -3% jitter  -7% | peak median +0.0, >5 cm 6, most +14.8
+truck now     reaction fit  B 1.25/.10/.4  drives 4 n 41 | weave all  -36% (37 better) clear  -43% faint  -21% own turning  -45% | quick -17% jitter  -0% | peak median +0.0, >5 cm 11, most +24.4
+truck now     reaction fit  C 1.25/.05/.4  drives 4 n 41 | weave all  -24% (34 better) clear  -28% faint  -15% own turning  -30% | quick -19% jitter  -9% | peak median +0.0, >5 cm 4, most +14.3
+truck now     reaction fit  branch         drives 4 n 41 | weave all  -26% (38 better) clear  -30% faint  -17% own turning  -30% | quick -12% jitter  -4% | peak median -0.8, >5 cm 2, most +14.8
+truck now     reaction none B 1.25/.10/.4  drives 4 n 41 | weave all  +24% (9 better) clear  +23% faint  +27% own turning  +50% | quick +48% jitter  +1% | peak median +3.9, >5 cm 19, most +27.6
+truck now     reaction none C 1.25/.05/.4  drives 4 n 41 | weave all   +1% (18 better) clear   -5% faint  +15% own turning   -3% | quick  -5% jitter -11% | peak median +0.4, >5 cm 11, most +27.0
+truck now     reaction none branch         drives 4 n 41 | weave all   -0% (18 better) clear   -7% faint  +13% own turning   +1% | quick  +2% jitter  -7% | peak median +0.5, >5 cm 8, most +17.6
+truck quick45 reaction 27   B 1.25/.10/.4  drives 4 n 41 | weave all  -35% (34 better) clear  -43% faint  -17% own turning  -47% | quick -10% jitter  -3% | peak median -1.5, >5 cm 7, most +13.0
+truck quick45 reaction 27   C 1.25/.05/.4  drives 4 n 41 | weave all  -18% (33 better) clear  -22% faint   -9% own turning  -24% | quick -11% jitter -10% | peak median +0.0, >5 cm 4, most +8.1
+truck quick45 reaction 27   branch         drives 4 n 41 | weave all  -22% (35 better) clear  -27% faint  -12% own turning  -28% | quick -14% jitter  -6% | peak median -1.5, >5 cm 1, most +5.3
+truck quick45 reaction fit  B 1.25/.10/.4  drives 4 n 41 | weave all  -27% (34 better) clear  -33% faint  -14% own turning  -35% | quick -22% jitter +13% | peak median -0.8, >5 cm 6, most +18.2
+truck quick45 reaction fit  C 1.25/.05/.4  drives 4 n 41 | weave all  -17% (34 better) clear  -21% faint  -10% own turning  -22% | quick -18% jitter  -4% | peak median -0.3, >5 cm 3, most +8.9
+truck quick45 reaction fit  branch         drives 4 n 41 | weave all  -19% (34 better) clear  -24% faint  -11% own turning  -23% | quick -18% jitter  -2% | peak median -1.2, >5 cm 1, most +7.4
+truck quick45 reaction none B 1.25/.10/.4  drives 4 n 41 | weave all  -31% (32 better) clear  -38% faint  -16% own turning  -46% | quick  -2% jitter  -6% | peak median +0.0, >5 cm 7, most +14.6
+truck quick45 reaction none C 1.25/.05/.4  drives 4 n 41 | weave all  -16% (29 better) clear  -20% faint   -6% own turning  -23% | quick  -6% jitter -11% | peak median +0.0, >5 cm 4, most +8.4
+truck quick45 reaction none branch         drives 4 n 41 | weave all  -23% (35 better) clear  -28% faint  -12% own turning  -28% | quick -11% jitter  -7% | peak median -1.2, >5 cm 1, most +6.8

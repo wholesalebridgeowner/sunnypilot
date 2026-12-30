@@ -2,6 +2,9 @@
 
 Code: branch `research/claude-lookahead-65` (`rampilot_look_ahead.py`, on top of the truck build 2346cfd). Not installed.
 
+> **Read section 7 first.** The -33 % in section 4 holds only for clean, straight pieces. On every eligible stretch it is
+> -19 %. Section 1's delay figure is being re-checked; do not build on it.
+
 ## 1. Where the weave comes from
 Recorded drives, 40-62 mph. Almost all of the slow weave is the steering, not the camera's request (59f3892, all pieces:
 12.2 cm, steering part 10.2). The truck delivers 67-78 % of the slow request, 1.0-1.2 s late (12/7 at 62+ mph: 88 %,
@@ -41,24 +44,40 @@ Nine changed models on the 8 drives (100 and 150 ms slower, 20 % stronger and we
 - One truck model family. A model without stick will score this differently.
 - The learned steering delay reads the shifted request (at most 0.05 m/s^2).
 
-## 6. Faults found and fixed (016011135)
+## 6. Faults found and fixed (016011135, 3430be24c)
 - Own tests: the lane-change step starts from the last request. With the shift in it, the shift added up cycle by cycle
   after a lane change, to 0.27 m/s^2.
 - Codex review of 7460aaf1b: a path with an infinite, zero or negative speed gave a finite shift (now unusable), and at
   the start of a lane change the shift could move at 5 m/s^3 against that step's limit of 0.75.
-Now nothing is added from the first cycle of a lane change until the lane-change step is done, so its rate limit covers
-the whole request, and that step again starts from the last request as in the truck build. 910 tests pass; 38 of the 48
-new or changed cases fail on the first version. The straight-road scores above are unchanged.
+- Codex review of 016011135: on the last limited cycle after a lane change the request could move at 2.60 against 2.50 m/s^3.
+Now nothing is added from the first cycle of a lane change until the lane-change step is done. 916 tests pass on
+3430be24c. The straight-road scores are unchanged.
 
-## 7. Codex's independent score, and why it is smaller
-Codex (#227, first version of the code, its own fit and its own replay, 220 and 450 ms): slow weave -13.8 % with its
-clear-line reaction, -8.4 % with its faint-line reaction, +22.5 % with none; one peak on a faint stretch 20 cm larger. Its fit of
-the reaction agrees with mine: sideways speed 0.40 on clear lines (mine 0.41-0.45), 0.11 on faint ones, a ratio of 0.27.
+## 7. Codex's score, and why mine was higher
+Codex (#227): -13.8 % with its clear-line reaction, -8.4 % with its faint-line one. I first blamed the stick in my truck
+model. **That was wrong.** Codex's model has stick as well, and my "no stick" case was a truck that no longer replayed the
+recordings. Four trucks set up again so that each does replay them (one with stick, a slow one without, two quick ones with
+0.22 and 0.45 s delay) give -24 to -33 % on my clean pieces. The stretches make the difference:
+- On six of Codex's own stretches (462, 46f) my loop gives a median of -9 %.
+- **Every** 25 s stretch at 45-62 mph of the 8 held-back drives with steering on, hands off and no lane change, not picked
+  by lane lines, straightness or bends:
 
-The difference is the stick, not the camera. With Codex's clear reaction my model still gives -35 %. With the stick
-nearly removed (x0.05) it gives -8 % with my reaction, -3 % with Codex's clear one and +29 % with its faint one, and jitter
-rises 17-26 %. So the size of the gain rests on the stick being real (closer on 112 of 121 unseen pieces) as well as on
-the camera reacting. Best reading: -14 to -33 % on clear lines. On faint lines anything from no gain to -25 %.
+| stretches | n | slow weave by the lane reading | by the truck's own turning |
+|---|---|---|---|
+| all | 52 | -19 % (90 % range -24 to -13), median stretch -8 % | -23 % |
+| clear lines, straight | 19 | -35 % | -36 % |
+| clear lines, some bend | 7 | -13 % | -4 % |
+| faint lines | 26 | -6 % (90 % range -11 to +1) | -17 % |
+
+The slow and the 0.45 s truck give -20 and -17 % on all 52. Quick motion -8 %, jitter -3 %. The largest swing grew by more
+than 5 cm on 6 of 52, at most 11.7 cm. These drives had been scored before, but no setting was changed after that.
+**Use -19 % overall and -6 % on faint lines, not -33 %.**
+
+## 8. Second tuning round: looking further ahead, rejected
+Tuning drives only, every eligible stretch (41). 1.25 s ahead, cap 0.10, push 40 % gives -36 % against -26 % for the branch
+setting, with no added jitter. It does not hold up: with 27 % of the fitted camera reaction it is -3 % (branch -14 %), with
+none +24 % and quick motion +48 % (branch 0 and +2 %). Its largest swing grew by up to 32 cm (branch 18), and it cuts bends
+up to 19 cm further inside (branch 13). The branch setting stays. The held-back drives were not used for this.
 
 Correction to section 4: "largest swing -2 %" on faint lines is a typical value. On single 25 s pieces the largest swing
 grew by up to 15 cm there (worse on 24 of 44), and up to 9 cm on the 8 held-back drives (worse on 6 of 22).
