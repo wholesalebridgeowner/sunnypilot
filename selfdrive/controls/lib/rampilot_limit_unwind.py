@@ -46,6 +46,8 @@ FALL_TAU = 0.05                # s, smoothing of the request for part 2
 BEHIND = 0.06                  # of full torque (21 units)
 REACH_S = 0.6                  # s
 LET_GO = 0.02                  # of full torque (7 units, just over one message's step)
+PATH_STALE_S = 0.15            # s, three missed model paths; the longest gap in 593,125 logged ones is 0.135 s
+SENT_STALE_S = 0.05            # s, five missed messages of the torque sent
 
 
 class LimitUnwind:
@@ -90,18 +92,26 @@ class LimitUnwind:
     path = []
     if active and math.isfinite(lat_accel_factor) and lat_accel_factor > 0.0:
       path = path_changes(model, v_ego, desired_curvature, lat_accel_factor)
-    if not path or not all(math.isfinite(change) for _, change in path):
+    if not path:
       self.slow, self.cut = None, 0.0
       return steer
     want = (lac_log.p + lac_log.i + lac_log.d + lac_log.f) / lat_accel_factor
     return self.update(active, v_ego, steer, sent, want, lac_log.p / lat_accel_factor, desired_curvature, path)
 
 
+def fresh(path_age: float, sent_age: float) -> bool:
+  """path_age, sent_age: s since the last modelV2 and the last carOutput."""
+  return path_age <= PATH_STALE_S and sent_age <= SENT_STALE_S
+
+
 def path_changes(model, v_ego: float, desired_curvature: float, lat_accel_factor: float) -> list:
-  """(s ahead, change of torque the model's path needs from the present request), right positive. Empty without a path."""
+  """(s ahead, change of torque the model's path needs from the present request), right positive. Empty without a whole path:
+  too short, or any rate or speed in it that is not finite, or a speed that is not forward."""
   if model is None:
     return []
   rates, speeds = model.orientationRate.z, model.velocity.x
   if len(rates) <= AHEAD[-1][0] or len(speeds) <= AHEAD[-1][0]:
+    return []
+  if not all(math.isfinite(rates[i]) and math.isfinite(speeds[i]) and speeds[i] > 0.0 for i, _ in AHEAD):
     return []
   return [(t, (rates[i] / max(speeds[i], 1.0) - desired_curvature) * v_ego ** 2 / lat_accel_factor) for i, t in AHEAD]

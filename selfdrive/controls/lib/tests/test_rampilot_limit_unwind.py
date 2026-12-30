@@ -28,6 +28,7 @@ class TestSettings:
     assert (rlu.BLEND_V, rlu.NOW_T, rlu.FADE_S, rlu.FALLING, rlu.FALL_TAU, rlu.BEHIND, rlu.REACH_S, rlu.LET_GO) == \
            ((18.0, 20.0), 0.5, 0.6, 0.7, 0.05, 0.06, 0.6, 0.02)
     assert rlu.STEP_RATE == pytest.approx(0.857, abs=1e-3) and rlu.PACE == pytest.approx(1.1 * rlu.STEP_RATE)
+    assert (rlu.PATH_STALE_S, rlu.SENT_STALE_S) == (0.15, 0.05)
     assert [round(t, 3) for _, t in rlu.AHEAD] == [0.625, 0.791, 0.977, 1.182, 1.406]
 
   def test_step_limit_is_the_one_the_truck_has(self):
@@ -176,6 +177,29 @@ class TestBadPath:
       assert used.apply(True, V, -want, -0.4, self.LOG(want), 2.0, 0.0, self.GOOD) == new.apply(True, V, -want, -0.4, self.LOG(want), 2.0, 0.0, self.GOOD)
 
 
+  @pytest.mark.parametrize("field", ["rate", "speed"])
+  @pytest.mark.parametrize("bad", [math.inf, -math.inf, math.nan, -5.0, 0.0])
+  @pytest.mark.parametrize("point", [i for i, _ in rlu.AHEAD])
+  def test_one_bad_value_at_any_point_is_a_bad_path(self, field, bad, point):
+    if field == "rate" and math.isfinite(bad):
+      pytest.skip("a possible yaw rate")
+    z, x = [2.0 / V] * 33, [V] * 33
+    (z if field == "rate" else x)[point] = bad
+    u = LimitUnwind(); steady = NS(orientationRate=NS(z=[2.0 / V] * 33), velocity=NS(x=[V] * 33))
+    for want in [0.9] * 10:
+      u.apply(True, V, -want, -0.40, self.LOG(want), 2.0, 0.0, steady)
+    out = u.apply(True, V, -0.71, -0.40, self.LOG(0.71), 2.0, 0.0, NS(orientationRate=NS(z=z), velocity=NS(x=x)))
+    assert out == -0.71 and u.cut == 0.0 and u.slow is None
+    new = LimitUnwind()
+    for want in (0.7, 0.66, 0.62):
+      assert u.apply(True, V, -want, -0.4, self.LOG(want), 2.0, 0.0, steady) == new.apply(True, V, -want, -0.4, self.LOG(want), 2.0, 0.0, steady)
+
+  def test_fresh(self):
+    assert rlu.fresh(0.0, 0.0) and rlu.fresh(0.15, 0.05)
+    for ages in ((0.16, 0.0), (0.0, 0.06), (math.inf, 0.0), (0.0, math.inf), (math.nan, 0.0), (0.0, math.nan)):
+      assert not rlu.fresh(*ages)
+
+
 class TestClosedLoop:
   """The truck and camera fitted to 12/26/2026 (medians of six fits), both 0.05 s slower, where the fitted loop swings: sticky
   steering, 2.18 m/s^2 per full torque, the camera asking the truck back to its lane, a 2.2 m/s^2 bend that ends in 0.6 s."""
@@ -216,7 +240,10 @@ class TestClosedLoop:
 
 def _controls(monkeypatch, name="RAM_1500_5TH_GEN"):
   from openpilot.selfdrive.controls.lib.tests.test_rampilot_bend_strength import _controls as controls
-  return controls(monkeypatch, name)
+  c = controls(monkeypatch, name)
+  assert c.path_age == c.sent_age == math.inf   # off until the first messages are in
+  c.path_age = c.sent_age = 0.0
+  return c
 
 
 class TestRunsInControlsd:
@@ -249,6 +276,9 @@ class TestRunsInControlsd:
     assert self._bend(c, -3.0 / V)[0] == want                        # late or bad path
     c = _controls(monkeypatch); c.sm.good["carOutput"] = False
     assert self._bend(c, -3.0 / V)[0] == want                        # torque sent unknown
+    for name, age in (("path_age", 0.16), ("sent_age", 0.06)):       # the stream passes its checks but the last message is old
+      c = _controls(monkeypatch); setattr(c, name, age)
+      assert self._bend(c, -3.0 / V)[0] == want
     c = _controls(monkeypatch)
     slow = _controls(monkeypatch); slow.limit_unwind = None
     assert self._bend(c, -3.0 / V, v=15.0)[0] == self._bend(slow, -3.0 / V, v=15.0)[0]
@@ -258,6 +288,18 @@ class TestRunsInControlsd:
     assert self._bend(c, -3.0 / V)[0] == self._bend(slow, -3.0 / V)[0]
 
 
+  @pytest.mark.parametrize("name, attr", [("modelV2", "path_age"), ("carOutput", "sent_age")])
+  def test_ages_count_from_the_last_message(self, monkeypatch, name, attr):
+    c = _controls(monkeypatch); c.sm.update = lambda timeout: None
+    for _ in range(4):
+      c.update()
+    assert getattr(c, attr) == pytest.approx(0.04)
+    c.sm.updated[name] = True; c.update()
+    assert getattr(c, attr) == 0.0
+    c.sm.updated[name] = False; c.update()
+    assert getattr(c, attr) == pytest.approx(0.01)
+
+
 class TestWiring:
   src = (ROOT / "selfdrive/controls/controlsd.py").read_text(encoding="utf-8").replace("\r\n", "\n")
 
@@ -265,7 +307,8 @@ class TestWiring:
     body = self.src.split("  def state_control(self):")[1]
     i = body.index("steer = self.limit_unwind.apply(CC.latActive and not self.LaC.extension._nnlc_enabled and not in_lane_change")
     assert body.index("steer = self.handoff.apply(") < i < body.index("actuators.torque = float(steer)") < i + 600
-    assert "model_v2 if self.sm.all_checks(['modelV2', 'carOutput']) else None" in body
+    assert "path_ok = self.sm.all_checks(['modelV2', 'carOutput']) and rampilot_limit_unwind.fresh(self.path_age, self.sent_age)\n" in body
+    assert "self.desired_curvature, model_v2 if path_ok else None)" in body
 
   def test_built_once_for_the_ram_only(self):
     assert self.src.count("self.limit_unwind = rampilot_limit_unwind.LimitUnwind() if rampilot_limit_unwind.applies(self.CP) else None") == 1
