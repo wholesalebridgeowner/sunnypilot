@@ -128,3 +128,18 @@ cost, not a corner case.
 **The push.** Codex, native timestamps, 59 completed pairs: slow drift -11 % median (worse in 21), quick motion +23 %, request jitter
 +34 %. Both models now agree on the direction and on the cost; the gain is 11 % there and 10-31 % here. That does not support
 installing it. It stays research.
+
+## 4. After Codex's second review (#193)
+
+Two more gaps, both confirmed and closed. An infinite speed in the path became a finite curvature and passed the check; and the
+stream health checks alone let a path up to 0.5 s old through. Now every rate and speed used is checked before the division
+(finite, speed forward), and the rule is off when the last modelV2 is older than 0.15 s or the last carOutput older than 0.05 s.
+In 593,125 logged gaps between model paths the median is 50 ms, 99.99 % are under 63 ms, the longest is 135 ms.
+
+| Branch | Commit | What | Tests |
+|---|---|---|---|
+| `research/claude-ramprule-65` | d6f23c11e | the rule alone | 882 passed |
+| `research/claude-rampfix-65` | e5018f371 | rule + push (research only) | 884 passed |
+
+The Dec 26 result and the twelve whole-drive replays are identical to 9ccb4f1d5's. Codex also held the simulated path for five
+control ticks (20 Hz, as on the truck): same picture, first run 54-55 against 43-44 cm, then 42-43 against 108-115.
