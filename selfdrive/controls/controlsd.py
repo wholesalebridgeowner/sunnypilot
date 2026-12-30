@@ -16,7 +16,7 @@ from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
 from openpilot.selfdrive.controls.lib import rampilot_bend_strength, rampilot_handoff, rampilot_lc_ceiling, rampilot_soft_pushback  # RamPilot
-from openpilot.selfdrive.controls.lib import rampilot_pose_feedback  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_look_ahead, rampilot_pose_feedback  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -83,6 +83,9 @@ class Controls(ControlsExt, ModelStateBase):
     # RamPilot: the quick part of the truck's turn from the motion sensor, push back matched to the truck (rampilot_pose_feedback.py)
     self.pose_feedback = rampilot_pose_feedback.PoseFeedback() if rampilot_pose_feedback.applies(self.CP) else None
     self.pose_age = math.inf  # s since the last livePose
+    # RamPilot: straight road at 40 to 62 mph, aims a little further along the camera's path (rampilot_look_ahead.py)
+    self.look_ahead = rampilot_look_ahead.LookAhead() if rampilot_look_ahead.applies(self.CP) else None
+    self.look_ahead_shift = 0.0  # 1/m, what it added to the last request
 
   def update(self):
     self.sm.update(15)
@@ -165,7 +168,7 @@ class Controls(ControlsExt, ModelStateBase):
     lc_direction = model_v2.meta.laneChangeDirection
     lc_side = LC_RIGHT if lc_direction == LaneChangeDirection.right else LC_LEFT if lc_direction == LaneChangeDirection.left else LC_NONE
     if CC.latActive:
-      new_desired_curvature = self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature, new_desired_curvature,
+      new_desired_curvature = self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature - self.look_ahead_shift, new_desired_curvature,
                                                       direction=lc_side, finishing=lc_finishing)
       if self.lc_ceiling is not None:
         road = rampilot_lc_ceiling.road_curvatures(model_v2.laneLines, model_v2.laneLineProbs)
@@ -174,6 +177,16 @@ class Controls(ControlsExt, ModelStateBase):
       self.lc_smoother.pause(in_lane_change, lc_side)
       if self.lc_ceiling is not None:
         self.lc_ceiling.pause(in_lane_change)
+    if self.look_ahead is not None:
+      path = None
+      if self.sm.all_checks(['modelV2']) and rampilot_look_ahead.path_fresh(int(time.monotonic() * 1e9), self.sm.logMonoTime['modelV2']):
+        path = rampilot_look_ahead.path_shift(model_v2.orientationRate.z, model_v2.velocity.x)
+      hands_on = CS.steeringPressed or (self.handoff is not None and self.handoff.holding_back)
+      # the lane-change steps above start from the last request without this shift, or it would add up cycle by cycle
+      self.look_ahead_shift = self.look_ahead.update(CC.latActive and not self.LaC.extension._nnlc_enabled, CS.vEgo, new_desired_curvature,
+                                                     path, in_lane_change or hands_on)
+      new_desired_curvature += self.look_ahead_shift
+      self.LaC.rampilot_straight = self.look_ahead.straight
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
     actuators.curvature = self.desired_curvature

@@ -57,6 +57,9 @@ swings 2.80 -> 2.94, request jitter 7.57 -> 8.17; drives held out, including the
 quick 2.55 -> 2.55, jitter 7.68 -> 7.96; bends 57-80 mph (8) exit peak 31.6 -> 31.6 cm. With 150 ms more delay: held out
 slow 7.96 -> 6.78, quick 2.97 -> 3.61; across the ramp slow 5.50 -> 6.03, quick 2.91 -> 3.86. No clip left the model's
 validity bound at any setting up to 250 ms more delay. The replay understated the road's difference at 45-55 mph.
+
+Straight road with look-ahead (12/30/2026 offline research, not road-tested): while rampilot_look_ahead.py is on, small
+errors at 45-55 mph get K0_STRAIGHT (50 %) and ease to the same 70 % by 65 mph. Without it nothing here changes.
 """
 import math
 
@@ -64,6 +67,7 @@ from openpilot.selfdrive.controls.lib.rampilot_bend_strength import applies  # n
 
 K0 = 0.7                # share of the stock push back for small errors from about 65 mph (0.5 on the truck 12/18-12/21)
 K0_MID = 0.8            # the same from about 45 to 55 mph (0.7 on the truck 12/21-12/22, see "Mid speed" above)
+K0_STRAIGHT = 0.5       # the same while looking further ahead on straight road (rampilot_look_ahead.py); never without it
 E0 = 0.3                # m/s^2 of error up to which K0 holds
 E1 = 0.8                # m/s^2 of error from which the stock push back holds
 BLEND_V = (18.0, 20.0)  # m/s, about 40 and 45 mph: stock -> K0_MID
@@ -74,19 +78,23 @@ HIGH_V = (24.6, 29.0)   # m/s, about 55 and 65 mph: K0_MID -> K0
 # K0 is first reached, 29 m/s: 0.3 * 0.32 * (1 + 30.25 / 841) = 0.0995 (at 20 m/s it is 0.2 * 0.32 * 1.25 = 0.08;
 # it was 0.12 with K0 = 0.7 from 20 m/s).
 MAX_CHANGE = 0.1
+MAX_CHANGE_STRAIGHT = 0.2  # the same with the look-ahead fully on: 0.5 * 0.32 * (1 + 100 / 400) at 20 m/s
 
 
-def p_scale(error_lat_accel: float, v_ego: float) -> float:
-  """Share of the stock proportional term for this error (request minus measured turn, m/s^2) and speed; 1 = stock."""
+def p_scale(error_lat_accel: float, v_ego: float, straight: float = 0.0) -> float:
+  """Share of the stock proportional term for this error (request minus measured turn, m/s^2) and speed; 1 = stock.
+  straight: 0..1, how far rampilot_look_ahead.py is on."""
   try:
     e = abs(float(error_lat_accel))
     v = float(v_ego)
+    s = float(straight)
   except (TypeError, ValueError):
     return 1.0
-  if not (math.isfinite(e) and math.isfinite(v)):
+  if not (math.isfinite(e) and math.isfinite(v) and math.isfinite(s)):
     return 1.0
   low = min(max((v - BLEND_V[0]) / (BLEND_V[1] - BLEND_V[0]), 0.0), 1.0)
   high = min(max((v - HIGH_V[0]) / (HIGH_V[1] - HIGH_V[0]), 0.0), 1.0)
-  k_small = 1.0 - low * (1.0 - K0_MID) - high * (K0_MID - K0)
+  k_mid = K0_MID - min(max(s, 0.0), 1.0) * (K0_MID - K0_STRAIGHT)
+  k_small = 1.0 - low * (1.0 - k_mid) - high * (k_mid - K0)
   size_share = min(max((e - E0) / (E1 - E0), 0.0), 1.0)
   return k_small + (1.0 - k_small) * size_share
