@@ -16,8 +16,10 @@ below BLEND_V[0] (about 40 mph), in a straight line between:
      faster than FALLING and will be down to the torque sent within REACH_S, it starts back down now instead of climbing
      on. A request that is falling but still far above, as when the driver lets go in a bend, is followed as before.
 It can only make the request smaller, never larger, never past zero to the other side. The torque, step and Panda limits,
-the "Turn Exceeds Steering Limit" warning, driver override and disengagement are unchanged. Off during lane changes, with
-the neural-network lateral control, on bad or old data, and for every other car. It does not help where the bend simply
+the "Turn Exceeds Steering Limit" warning, driver override and disengagement are unchanged. Off until the truck has steered
+on its own for ALONE_S: with the driver's hand on the wheel, while the hand-off holds torque back, right after either, after
+switching on and after a lane change the torque sent is behind for another reason and has to come up (12/16/2026, 81 mph,
+hand off in a bend). Off with the neural-network lateral control, on bad or old data, and for every other car. It does not help where the bend simply
 needs more than the steering has (12/27/2026, 62-67 mph): only a lower speed does.
 
 Evidence (offline research, PR #65, not road-tested; rampilot/research/preview_20261220/claude_nextgen/rampfix_20261229):
@@ -27,8 +29,8 @@ truck and the camera, against 2346cfd. Furthest from the lane's centre: median 1
 if it sees 70 % of the bend's change 57 / worst 98 cm, if it sees 130 % 92 / worst 114 cm. The cost: letting go early lets
 the truck run wider out of a sudden bend exit, and where it would not have swung anyway (truck 20 % stronger) that is all
 that is left, 26 -> 36 cm (100 with the path 130 %). On twelve recorded drives (259 min above 40 mph) it would have taken more
-than 10 units off for 0.002-0.17 % of the time, mostly for less than 0.3 s at once. The 12/18 event (34 mph) is below its
-speed range.
+than 10 units off for at most 0.13 % of the time. Outside the 12/26 swing that is 72 moments; the truck would have gone 0.2 cm
+farther out at the median and 13 cm at most in the next 2 s, over no lane line. The 12/18 event (34 mph) is below its speed range.
 """
 import math
 
@@ -46,6 +48,7 @@ FALL_TAU = 0.05                # s, smoothing of the request for part 2
 BEHIND = 0.06                  # of full torque (21 units)
 REACH_S = 0.6                  # s
 LET_GO = 0.02                  # of full torque (7 units, just over one message's step)
+ALONE_S = 2.0                  # s, the hand-off's slowest return is 1.5 s
 PATH_STALE_S = 0.15            # s, three missed model paths; the longest gap in 593,125 logged ones is 0.135 s
 SENT_STALE_S = 0.05            # s, five missed messages of the torque sent
 
@@ -53,6 +56,7 @@ SENT_STALE_S = 0.05            # s, five missed messages of the torque sent
 class LimitUnwind:
   def __init__(self):
     self.slow = None   # the controller's request, unlimited and smoothed, right positive, full torque = 1
+    self.own_s = 0.0   # s the truck has steered on its own
     self.cut = 0.0     # taken off the request in the last cycle, full torque = 1 (for tests)
 
   def update(self, active: bool, v_ego: float, steer: float, sent: float, want: float, push: float, desired_curvature: float,
@@ -86,11 +90,13 @@ class LimitUnwind:
     return math.copysign(size - self.cut, steer)
 
   def apply(self, active: bool, v_ego: float, steer: float, sent: float, lac_log, lat_accel_factor: float,
-            desired_curvature: float, model) -> float:
+            desired_curvature: float, model, hand: bool) -> float:
     """update() from controlsd's messages. model: modelV2, or None when it or carOutput is late or bad. Without a whole path
-    both parts are off: the request goes through as it is, and the rule starts afresh when the path is back."""
+    both parts are off: the request goes through as it is, and the rule starts afresh when the path is back. hand: the driver
+    steers, or the hand-off still holds torque back for the driver."""
+    self.own_s = self.own_s + DT if active and not hand else 0.0
     path = []
-    if active and math.isfinite(lat_accel_factor) and lat_accel_factor > 0.0:
+    if self.own_s > ALONE_S and math.isfinite(lat_accel_factor) and lat_accel_factor > 0.0:
       path = path_changes(model, v_ego, desired_curvature, lat_accel_factor)
     if not path:
       self.slow, self.cut = None, 0.0
@@ -99,9 +105,14 @@ class LimitUnwind:
     return self.update(active, v_ego, steer, sent, want, lac_log.p / lat_accel_factor, desired_curvature, path)
 
 
+def age_s(now_ns: int, log_mono_time: int) -> float:
+  """s since a message was sent, by the clock messages are stamped with (time.monotonic(), ns); infinite if there was none."""
+  return (now_ns - log_mono_time) * 1e-9 if log_mono_time > 0 else math.inf
+
+
 def fresh(path_age: float, sent_age: float) -> bool:
-  """path_age, sent_age: s since the last modelV2 and the last carOutput."""
-  return path_age <= PATH_STALE_S and sent_age <= SENT_STALE_S
+  """path_age, sent_age: age_s() of the last modelV2 and the last carOutput. A message from the future is not fresh."""
+  return 0.0 <= path_age <= PATH_STALE_S and 0.0 <= sent_age <= SENT_STALE_S
 
 
 def path_changes(model, v_ego: float, desired_curvature: float, lat_accel_factor: float) -> list:
