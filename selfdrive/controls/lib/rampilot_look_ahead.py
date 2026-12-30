@@ -16,8 +16,9 @@ What it does.
     The softer push alone makes the weave worse, so the two always come and go together (`straight`).
 Only on straight road: full below STRAIGHT[0] of requested lateral acceleration, nothing from STRAIGHT[1], held off for
 about BEND_TAU s after a bend. Speed: nothing below about 40 mph, all from 45 to 62, nothing from 65. Off, over RAMP_S,
-in a lane change, with the driver's hands on the wheel, or when the camera path is old, missing or not a number: then the
-controller is 2346cfd to the last bit. Off at once when steering is off, off with the neural-network lateral control, and
+with the driver's hands on the wheel, or when the camera path is old, missing or not usable: then the controller is
+2346cfd to the last bit. In a lane change nothing is added from the first cycle until the lane-change step is done; its
+rate limit covers the change. Off at once when steering is off, off with the neural-network lateral control, and
 for every other car.
 
 Evidence (closed-loop replay, this file's code, against 2346cfd; cap, times and push chosen on 4 drives, bend fade on
@@ -45,6 +46,7 @@ LOW_V = (18.0, 20.0)       # m/s, about 40 and 45 mph: nothing -> all
 HIGH_V = (27.7, 29.0)      # m/s, about 62 and 65 mph: all -> nothing
 RAMP_S = 0.5               # s to come in or go out
 PATH_STALE_S = 0.15        # s, three missed camera paths
+MIN_PATH_V = 5.0           # m/s, a path that goes slower than this is not usable
 POINTS = 11                # points of the path used, 0 to 0.98 s
 T_IDXS = tuple(10.0 * (i / 32) ** 2 for i in range(POINTS))
 
@@ -59,11 +61,12 @@ def path_shift(yaw_rates, speeds) -> float | None:
   try:
     if len(yaw_rates) < POINTS or len(speeds) < POINTS:
       return None
-    k = [float(yaw_rates[i]) / max(float(speeds[i]), 1.0) for i in range(POINTS)]
+    rates, v = [float(yaw_rates[i]) for i in range(POINTS)], [float(speeds[i]) for i in range(POINTS)]
   except (TypeError, ValueError):
     return None
-  if not all(math.isfinite(x) for x in k):
+  if not all(math.isfinite(r) and math.isfinite(s) and s >= MIN_PATH_V for r, s in zip(rates, v, strict=True)):
     return None
+  k = [r / s for r, s in zip(rates, v, strict=True)]
   turn = [0.0]             # integral of the curvature over time
   for i in range(1, POINTS):
     turn.append(turn[-1] + (k[i] + k[i - 1]) / 2 * (T_IDXS[i] - T_IDXS[i - 1]))
@@ -89,23 +92,25 @@ class LookAhead:
     self.shift = 0.0       # 1/m, last usable path_shift()
     self.straight = 0.0    # 0..1 for rampilot_soft_pushback
 
-  def update(self, active: bool, v_ego: float, request: float, shift: float | None, hold_off: bool) -> float:
-    """active: steering on; request: curvature asked for (1/m); shift: path_shift(), None when unusable; hold_off: lane
-    change or hands on the wheel. Returns the curvature to add to the request, and sets `straight`."""
+  def update(self, active: bool, v_ego: float, request: float, shift: float | None, hands_on: bool, lane_change: bool) -> float:
+    """active: steering on; request: curvature asked for (1/m); shift: path_shift(), None when unusable;
+    lane_change: from its start until the lane-change step has finished with the request. Then nothing is added from the
+    first cycle, so that step's own rate limit takes out what was there; only the push back fades. With hands on, or
+    without a path, the last shift fades out and no new one is taken. Returns the curvature to add, sets `straight`."""
     if not (active and math.isfinite(v_ego) and math.isfinite(request)):
       self.reset()
       return 0.0
     a = abs(request) * v_ego ** 2
     self.size = a if self.size is None else max(a, self.size + DT / (BEND_TAU + DT) * (a - self.size))
-    usable = shift is not None and math.isfinite(shift)
+    usable = shift is not None and math.isfinite(shift) and not hands_on and not lane_change
     if usable:
       self.shift = shift
-    step = DT / RAMP_S if usable and not hold_off else -DT / RAMP_S
+    step = DT / RAMP_S if usable else -DT / RAMP_S
     self.on = min(max(self.on + step, 0.0), 1.0)
     self.straight = self.on * (1.0 - _ramp(self.size, *STRAIGHT))
     if not LOW_V[0] < v_ego < HIGH_V[1]:
       self.straight = 0.0   # the push back is the same with and without at both ends, so no step
     amount = self.straight * _ramp(v_ego, *LOW_V) * (1.0 - _ramp(v_ego, *HIGH_V))
-    if amount <= 0.0:
+    if amount <= 0.0 or lane_change:
       return 0.0
     return amount * min(max(self.shift * v_ego ** 2, -CAP), CAP) / v_ego ** 2

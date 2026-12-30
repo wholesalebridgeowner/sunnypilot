@@ -20,10 +20,10 @@ def _path(curv_at, v=MID):
   return [curv_at(t) * v for t in IDXS], [v] * 33
 
 
-def _run(la, seconds, v=MID, request=0.0, shift=1e-5, hold_off=False, active=True):
+def _run(la, seconds, v=MID, request=0.0, shift=1e-5, hands_on=False, lane_change=False, active=True):
   out = 0.0
   for _ in range(round(seconds * 100)):
-    out = la.update(active, v, request, shift, hold_off)
+    out = la.update(active, v, request, shift, hands_on, lane_change)
   return out
 
 
@@ -50,8 +50,14 @@ class TestPath:
   def test_unusable_paths(self, rates, speeds):
     assert path_shift(rates, speeds) is None
 
-  def test_slow_or_zero_speed_in_the_path_is_finite(self):
-    assert math.isfinite(path_shift([0.1] * 33, [0.0] * 33))
+  @pytest.mark.parametrize("where", [0, 5, 9, 10])
+  @pytest.mark.parametrize("bad", [math.inf, -math.inf, math.nan, 0.0, -1.0, 4.9])
+  def test_one_bad_speed_or_rate_makes_it_unusable(self, where, bad):      # Codex review, 12/30
+    v = [22.0] * 11; v[where] = bad
+    assert path_shift([0.01] * 11, v) is None
+    if not math.isfinite(bad):
+      r = [0.01] * 11; r[where] = bad
+      assert path_shift(r, [22.0] * 11) is None
 
   @pytest.mark.parametrize("age, ok", [(0.0, True), (0.05, True), (0.149, True), (0.151, False), (5.0, False), (-0.01, False)])
   def test_age(self, age, ok):
@@ -82,11 +88,11 @@ class TestRule:
 
   def test_goes_at_once_in_a_bend_and_comes_back_slowly(self):
     la = LookAhead(); _run(la, 1.0)
-    la.update(True, MID, 1.0 / MID ** 2, 1.0, False); assert la.straight == 0.0
+    la.update(True, MID, 1.0 / MID ** 2, 1.0, False, False); assert la.straight == 0.0
     _run(la, 0.8); assert la.straight == 0.0
     _run(la, 3.0); assert la.straight == 1.0
 
-  @pytest.mark.parametrize("why", [dict(hold_off=True), dict(shift=None), dict(shift=math.nan), dict(shift=math.inf)])
+  @pytest.mark.parametrize("why", [dict(hands_on=True), dict(hands_on=True, shift=-1.0), dict(shift=None), dict(shift=math.nan), dict(shift=math.inf)])
   def test_goes_out_smoothly_and_fully(self, why):
     la = LookAhead(); prev = _run(la, 1.0, shift=1.0)
     for _ in range(60):
@@ -94,6 +100,12 @@ class TestRule:
       assert abs(out - prev) * MID ** 2 <= rla.CAP * rla.DT / rla.RAMP_S + 1e-12
       prev = out
     assert prev == 0.0 and la.straight == 0.0
+
+  def test_nothing_added_from_the_first_cycle_of_a_lane_change_and_the_push_back_fades(self):
+    la = LookAhead(); _run(la, 1.0, shift=1.0)
+    assert _run(la, 0.01, shift=1.0, lane_change=True) == 0.0
+    assert la.straight == pytest.approx(1.0 - rla.DT / rla.RAMP_S)
+    _run(la, 0.5, shift=1.0, lane_change=True); assert la.straight == 0.0
 
   @pytest.mark.parametrize("bad", [dict(active=False), dict(v=math.nan), dict(request=math.nan)])
   def test_off_at_once(self, bad):
@@ -104,7 +116,7 @@ class TestRule:
     la, rng = LookAhead(), random.Random(5)
     for _ in range(20000):
       v = rng.uniform(1, 45)
-      out = la.update(True, v, rng.uniform(-3, 3) / v ** 2 * rng.choice([0, 0.05, 1]), rng.choice([None, rng.uniform(-0.01, 0.01)]), rng.random() < 0.1)
+      out = la.update(True, v, rng.uniform(-3, 3) / v ** 2 * rng.choice([0, 0.05, 1]), rng.choice([None, rng.uniform(-0.01, 0.01)]), rng.random() < 0.1, rng.random() < 0.1)
       assert abs(out) * v ** 2 <= rla.CAP + 1e-12 and 0.0 <= la.straight <= 1.0
 
 
@@ -187,27 +199,49 @@ class TestRunsInControlsd:
     c.sm["selfdriveState"].active = False
     assert _loop(c, 0.01).actuators.torque == 0.0 and c.look_ahead.straight == 0.0
 
+  @pytest.mark.parametrize("v", [20.5, 22.0, 26.0])
+  @pytest.mark.parametrize("side, sign", [("right", 1), ("left", -1)])
+  @pytest.mark.parametrize("before, after", [(-0.001, 0.001), (0.001, -0.001), (0.001, 0.001), (-0.001, -0.001)])
+  def test_lane_change_rate_limit_covers_the_whole_request(self, monkeypatch, v, side, sign, before, after):   # Codex review, 12/30
+    from cereal import log
+    from openpilot.selfdrive.controls.lib import rampilot_lane_change as rlc
+    c = _controls(monkeypatch); _loop(c, 1.5, v=v, rate=before)
+    assert abs(c.desired_curvature) * v ** 2 == pytest.approx(rla.CAP, rel=1e-6)
+    c.sm["modelV2"].meta.laneChangeState = log.LaneChangeState.laneChangeStarting
+    c.sm["modelV2"].meta.laneChangeDirection = getattr(log.LaneChangeDirection, side)
+    prev, n = c.desired_curvature, 0
+    for i in range(400):
+      if i == 200:
+        c.sm["modelV2"].meta.laneChangeState = log.LaneChangeState.off
+      _loop(c, 0.01, v=v, rate=after, request=sign * 1.0 if i < 150 else 0.0)
+      step = (c.desired_curvature - prev) * v ** 2 / 0.01
+      if c.lc_smoother.active:
+        assert abs(step) <= rlc.LC_MAX_LAT_JERK_BACK + 1e-3
+        if c.lc_smoother.first_swing:
+          assert step * (1 if c.lc_smoother.direction == rlc.LC_RIGHT else -1) <= rlc.LC_MAX_LAT_JERK + 1e-3
+          n += 1
+      prev = c.desired_curvature
+    assert n > 20
+
   @pytest.mark.parametrize("seed", range(6))
   def test_never_adds_up_whatever_the_order_of_lane_changes_hands_and_requests(self, monkeypatch, seed):
-    """Against the truck build on the same messages the request differs by no more than the cap. When the request itself
-    jumps, the stock rate limits let the two catch up a few cycles apart: a little more, for less than 0.1 s."""
+    """Against the truck build on the same messages the request differs by no more than the cap, at every cycle."""
     from cereal import log
     rng = random.Random(seed)
     c, base = _controls(monkeypatch), _controls(monkeypatch)
     base.look_ahead = None
-    states = [log.LaneChangeState.off] * 3 + [log.LaneChangeState.laneChangeStarting, log.LaneChangeState.laneChangeFinishing]
-    v, moved, late = MID, 0, 0
-    for _ in range(60):
+    states = [log.LaneChangeState.off] * 6 + [log.LaneChangeState.laneChangeStarting, log.LaneChangeState.laneChangeFinishing]
+    v, moved = MID, 0
+    for _ in range(40):
       state, side = rng.choice(states), rng.choice([log.LaneChangeDirection.left, log.LaneChangeDirection.right])
       kw = dict(v=v, rate=rng.choice([-0.001, 0.001, 0.00005]), request=rng.choice([0.0, 0.1, -0.1, 0.4]), pressed=rng.random() < 0.1)
       for ctl in (c, base):
         ctl.sm["modelV2"].meta.laneChangeState = state
         ctl.sm["modelV2"].meta.laneChangeDirection = side
-      for _ in range(rng.randint(5, 60)):
+      for _ in range(rng.randint(5, 150)):
         _loop(c, 0.01, **kw); _loop(base, 0.01, **kw)
         gap = abs(c.desired_curvature - base.desired_curvature) * v ** 2
-        late = late + 1 if gap > rla.CAP + 1e-3 else 0
-        assert gap <= 1.5 * rla.CAP and late < 10
+        assert gap <= rla.CAP + 1e-3
         moved += gap > 0.5 * rla.CAP
     assert moved > 100
 
@@ -220,7 +254,6 @@ class TestWiring:
   src = (ROOT / "selfdrive/controls/controlsd.py").read_text(encoding="utf-8").replace("\r\n", "\n")
 
   def test_before_the_stock_limits_and_after_the_lane_change_steps(self):
-    assert "self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature - self.look_ahead_shift, new_desired_curvature," in self.src
-    add = self.src.index("new_desired_curvature += self.look_ahead_shift")
+    add = self.src.index("new_desired_curvature += self.look_ahead.update(")
     assert self.src.index("self.lc_ceiling.update(") < add < self.src.index("self.desired_curvature, curvature_limited = clip_curvature(")
     assert self.src.count("self.look_ahead.update(") == 1
