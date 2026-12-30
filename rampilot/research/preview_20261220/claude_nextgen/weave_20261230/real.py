@@ -10,7 +10,7 @@ def real(**kw):
     n = len(v); L = st.setdefault("la", [LA.LookAhead() for _ in range(n)])
     if k == 0:
       for q in L: q.on = 1.
-    add = np.array([L[j].update(True, float(v[j]), float(des[j]/v[j]**2), float(st["delta"][j]/v[j]**2), False) for j in range(n)]); w = np.array([q.straight for q in L]); st["add"] = add*v**2
+    add = np.array([L[j].update(True, float(v[j]), float(des[j]/v[j]**2), float(st["delta"][j]/v[j]**2), False, False) for j in range(n)]); w = np.array([q.straight for q in L]); st["add"] = add*v**2
     return ctl(k0=.8 - .3*w)(st, des + add*v**2, act, g, rg, v, I, frz, k)
   return c
 if __name__ == "__main__":

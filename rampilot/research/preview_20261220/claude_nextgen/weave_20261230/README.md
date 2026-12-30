@@ -41,7 +41,11 @@ Nine changed models on the 8 drives (100 and 150 ms slower, 20 % stronger and we
 - One truck model family. A model without stick will score this differently.
 - The learned steering delay reads the shifted request (at most 0.05 m/s^2).
 
-## 6. Found by the tests
-The lane-change step starts from the last request. With the shift in it, the shift added up cycle by cycle after a lane
-change, to 0.27 m/s^2. Fixed (it now starts from the request without the shift) and covered by a random-order test against
-the truck build. 861 tests pass.
+## 6. Faults found and fixed (016011135)
+- Own tests: the lane-change step starts from the last request. With the shift in it, the shift added up cycle by cycle
+  after a lane change, to 0.27 m/s^2.
+- Codex review of 7460aaf1b: a path with an infinite, zero or negative speed gave a finite shift (now unusable), and at
+  the start of a lane change the shift could move at 5 m/s^3 against that step's limit of 0.75.
+Now nothing is added from the first cycle of a lane change until the lane-change step is done, so its rate limit covers
+the whole request, and that step again starts from the last request as in the truck build. 910 tests pass; 38 of the 48
+new or changed cases fail on the first version. The straight-road scores above are unchanged.
