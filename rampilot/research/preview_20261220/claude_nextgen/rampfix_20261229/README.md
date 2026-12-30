@@ -1,6 +1,6 @@
 # Ramp swing fix and mid-speed push, 12/29/2026 (offline, not road-tested)
 
-**Read section 3 first: the review found a defect in the commits of the table below; the fixed ones are listed there.**
+**Shelved, see section 6. The commits in the table below have a defect; the current ones are in section 5.**
 
 Branch `research/claude-rampfix-65`, on top of 2346cfd65, two separate commits so each can be judged and installed alone:
 
@@ -170,3 +170,20 @@ for 2 s, without any correction by the controller or the camera.
 
 Still open from Codex's list: held-out exits as a closed loop, independent lane-edge checks, and the ~10 cm error of the simulated
 first run.
+
+## 6. After Codex's fourth review (#197): numbers of section 5 corrected, and shelved
+
+- **Replay corrected.** Section 5 stepped only through rows with steering on and knew the driver's hand only from `steeringPressed`.
+  Now it runs every control cycle, resets when steering is off, treats a push on the wheel (the hand-off's 100 units) and the 1.5 s after it as the
+  hand-off holding back, and uses the 0.15 s path limit. 55 moments instead of 76, 3 of them in the Dec 26 swing. The other 52: 0.2 cm farther out
+  at the median, 90 % under 5.5, most 11.9 cm (14.3 with a 20 % stronger truck), none over a lane line because of the rule. Not covered:
+  the age of the torque sent and the raw speeds of the path, which the extracts do not hold.
+- **Switching on in the middle of the swing** (`reentry480.py`, whole event as a closed loop, six fits, six versions, switch-on every 0.5 s from
+  -1.5 to 7 s). Switched on after the exit has begun, the rule no longer makes the swing smaller, but it does not make it larger either: median within 5 cm
+  of the run without it, and the swing dies out sooner. Exception: the truck that would not have swung (20 % stronger), 17 -> 29 cm.
+  Codex's paired replay of 18:26:38 with the recorded requests gives 51-79 cm farther left for the same kind of re-entry. The two
+  methods answer different questions and that is not settled.
+- **Known and left:** the 2 s are counted in control cycles (200 at 9 ms are 1.8 s).
+
+**Status: shelved, not for the truck.** The benefit rests on one event; three review rounds and one own check each found something; and the driver steers
+ramps by hand for now, which leaves little for it to do. It gets another look when there are more ramp exits at the limit to test on.
