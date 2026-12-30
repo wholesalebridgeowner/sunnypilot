@@ -1,0 +1,5 @@
+simulated lin          pieces  68 | delay 1.08 s [1.02 1.18] | gain 0.86 [0.83 0.89]
+simulated quick22      pieces  68 | delay 0.98 s [0.87 1.13] | gain 0.90 [0.86 0.94]
+simulated quick45      pieces  68 | delay 0.99 s [0.90 1.11] | gain 0.93 [0.90 0.97]
+recorded               pieces  34 | delay 1.06 s [0.96 1.20] | gain 0.94 [0.87 1.05]
+simulated stick        pieces  68 | delay 0.97 s [0.93 1.04] | gain 1.01 [0.97 1.04]

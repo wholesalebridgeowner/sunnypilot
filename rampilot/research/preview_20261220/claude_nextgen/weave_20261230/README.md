@@ -3,7 +3,7 @@
 Code: branch `research/claude-lookahead-65` (`rampilot_look_ahead.py`, on top of the truck build 2346cfd). Not installed.
 
 > **Read section 7 first.** The -33 % in section 4 holds only for clean, straight pieces. On every eligible stretch it is
-> -19 %. Section 1's delay figure is being re-checked; do not build on it.
+> -19 %. Section 1's delay figure is withdrawn (section 9).
 
 ## 1. Where the weave comes from
 Recorded drives, 40-62 mph. Almost all of the slow weave is the steering, not the camera's request (59f3892, all pieces:
@@ -78,6 +78,17 @@ Tuning drives only, every eligible stretch (41). 1.25 s ahead, cap 0.10, push 40
 setting, with no added jitter. It does not hold up: with 27 % of the fitted camera reaction it is -3 % (branch -14 %), with
 none +24 % and quick motion +48 % (branch 0 and +2 %). Its largest swing grew by up to 32 cm (branch 18), and it cuts bends
 up to 19 cm further inside (branch 13). The branch setting stays. The held-back drives were not used for this.
+
+## 9. Does the steering stick? Two independent tests, no firm answer
+- **Mine** (run before reading Codex's; `rev.py`, `lagstat.py`): a torque-reversal test, 34 pieces, 281 reversals. After slow
+  reversals the truck answers 0.66 s later than after quick ones (90 % range 0.56 to 0.83). Simulated trucks through the same
+  test give +0.28 and +0.37 s without stick, +0.33 and +0.44 s with it. The recording lies outside both, on the side of stick,
+  but the test cannot tell my two simulated trucks apart, so it proves nothing about the size.
+- **"1.0-1.2 s late" in section 1 is withdrawn as a property of the truck.** The same statistic gives 0.97 to 1.08 s on
+  simulated trucks whose own delay is 0.22 s, 0.45 s, slow or sticky (recorded 1.06 s): the closed loop makes it.
+- **Codex** (#231; 45-55 mph, four drives, each scored on a fit of the other three): adding play lowers the error of the
+  predicted yaw change over 1 s by 3.5 % (2.7, 1.5, 3.3, 6.7 % by drive). Modest evidence, no unique width.
+Together: some dependence on history, too little to size it. The score in section 7 hardly depends on it.
 
 Correction to section 4: "largest swing -2 %" on faint lines is a typical value. On single 25 s pieces the largest swing
 grew by up to 15 cm there (worse on 24 of 44), and up to 9 cm on the 8 held-back drives (worse on 6 of 22).
