@@ -117,8 +117,11 @@ well, so push and sensor are not separated. 48cb508 (0.5, wheel reading) does no
 stretches. A control below 40 mph, where all builds steer the same, failed for lack of data. 4fd26a0 was 4 mph slower.
 
 ## 11. The simulator does not reproduce that
-- My main simulated truck had too much play in the wheel reading. With the Dec 16-18 steering on a Dec 16-18 drive it gives 2.5 times
-  the recorded quick motion (15.5 against 6.2). Earlier statements that the motion sensor is needed at 45-62 mph rest on it.
+- My main simulated truck (stick plus 0.10 of play in the wheel reading) gives 2.5 times the recorded quick motion (15.5 against 6.2) with
+  the Dec 16-18 steering on a Dec 16-18 drive (458), and 14.9 against 6.0 on 462. **It is not the play alone:** a truck without stick and with
+  the same play gives 6.8 and 6.1. Codex's open-loop replay (#239) finds no single play that fits both drives: at 0.10 the simulated wheel motion
+  is 1.35 times the recorded one on 458 and 0.70 on 462. The play is therefore unknown, and no simulator here can clear steering by the
+  wheel reading alone. Earlier statements that the motion sensor is needed at 45-62 mph rest on it.
 - On four trucks that do replay the drives, the Dec 16-18 steering against 2346cfd: weave -11 to -25 % on the tuning drives but +6,
   -1 and -18 % on the held-back ones; jitter -16 to -26 %; quick +28 to +59 %. The road shows a larger weave gap; its quick motion agrees in direction.
 - Look-ahead with the wheel reading on straight road looked good on the tuning drives (weave -29 to -33 %, jitter -16 to -29 %).
