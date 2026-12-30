@@ -1,0 +1,121 @@
+FINAL RULE (f5c006e2d)
+truck 2.18 m/s2 per full torque: 76 moments, 4 in the Dec 26 swing. The other 72: median 0.2 cm farther out in 2 s, 90% under 6.8, most 12.7, over 10 cm: 2
+  over a lane line because of the rule: none | room unknown (faint lines): 0
+   474 12/23 08:18:21 80 mph, asked 0.47 of full, hand in the window 0: 12.7 cm farther left, room 54 -> 44 cm
+   480 12/26 18:20:57 79 mph, asked 0.86 of full, hand in the window 0: 11.9 cm farther left, room 59 -> 57 cm
+   483 12/27 16:30:37 78 mph, asked 0.85 of full, hand in the window 0: 9.7 cm farther left, room 51 -> 44 cm
+   474 12/23 08:18:25 80 mph, asked 0.30 of full, hand in the window 0: 8.8 cm farther right, room 74 -> 66 cm
+   458 12/16 17:59:33 81 mph, asked 0.44 of full, hand in the window 0: 7.9 cm farther left, room 51 -> 47 cm
+   476 12/23 15:12:48 79 mph, asked 0.29 of full, hand in the window 0: 7.3 cm farther left, room 65 -> 65 cm
+   472 12/22 08:29:33 79 mph, asked 0.57 of full, hand in the window 1: 6.8 cm farther right, room 73 -> 73 cm
+   472 12/22 08:29:37 79 mph, asked 0.27 of full, hand in the window 0: 6.8 cm farther right, room 80 -> 76 cm
+truck 2.62 m/s2 per full torque: 76 moments, 4 in the Dec 26 swing. The other 72: median 0.2 cm farther out in 2 s, 90% under 8.1, most 15.3, over 10 cm: 4
+  over a lane line because of the rule: none | room unknown (faint lines): 0
+   474 12/23 08:18:21 80 mph, asked 0.47 of full, hand in the window 0: 15.3 cm farther left, room 54 -> 41 cm
+   480 12/26 18:20:57 79 mph, asked 0.86 of full, hand in the window 0: 14.3 cm farther left, room 59 -> 54 cm
+   483 12/27 16:30:37 78 mph, asked 0.85 of full, hand in the window 0: 11.7 cm farther left, room 51 -> 42 cm
+   474 12/23 08:18:25 80 mph, asked 0.30 of full, hand in the window 0: 10.5 cm farther right, room 74 -> 64 cm
+   458 12/16 17:59:33 81 mph, asked 0.44 of full, hand in the window 0: 9.5 cm farther left, room 51 -> 46 cm
+   476 12/23 15:12:48 79 mph, asked 0.29 of full, hand in the window 0: 8.8 cm farther left, room 65 -> 64 cm
+   472 12/22 08:29:33 79 mph, asked 0.57 of full, hand in the window 1: 8.2 cm farther right, room 73 -> 73 cm
+   472 12/22 08:29:37 79 mph, asked 0.27 of full, hand in the window 0: 8.1 cm farther right, room 80 -> 74 cm
+
+BEFORE the 2 s condition
+truck 2.18 m/s2 per full torque: 114 moments, 6 in the Dec 26 swing. The other 108: median 0.2 cm farther out in 2 s, 90% under 9.7, most 133.1, over 10 cm: 10
+  over a lane line because of the rule: [('458', '12/16 17:52:27', 81, 1.0, 1, 133.1, 'right', 116.0, -17.0)] | room unknown (faint lines): 0
+   458 12/16 17:52:27 81 mph, asked 1.00 of full, hand in the window 1: 133.1 cm farther right, room 116 -> -17 cm
+   475 12/23 14:27:41 53 mph, asked 0.62 of full, hand in the window 0: 20.8 cm farther right, room 7 -> 7 cm
+   46f 12/21 17:16:09 75 mph, asked 0.41 of full, hand in the window 0: 14.8 cm farther left, room 88 -> 77 cm
+   474 12/23 08:18:21 80 mph, asked 0.47 of full, hand in the window 0: 12.7 cm farther left, room 54 -> 44 cm
+   46f 12/21 17:17:26 75 mph, asked 0.49 of full, hand in the window 1: 12.6 cm farther right, room 29 -> 20 cm
+   472 12/22 08:31:52 55 mph, asked 0.42 of full, hand in the window 1: 12.5 cm farther left, room 52 -> 43 cm
+   483 12/27 16:36:30 76 mph, asked 0.45 of full, hand in the window 0: 12.2 cm farther right, room 98 -> 85 cm
+   480 12/26 18:20:57 79 mph, asked 0.86 of full, hand in the window 0: 11.9 cm farther left, room 59 -> 57 cm
+truck 2.62 m/s2 per full torque: 114 moments, 6 in the Dec 26 swing. The other 108: median 0.3 cm farther out in 2 s, 90% under 11.7, most 160.0, over 10 cm: 12
+  over a lane line because of the rule: [('458', '12/16 17:52:27', 81, 1.0, 1, 160.0, 'right', 116.0, -44.0)] | room unknown (faint lines): 0
+   458 12/16 17:52:27 81 mph, asked 1.00 of full, hand in the window 1: 160.0 cm farther right, room 116 -> -44 cm
+   475 12/23 14:27:41 53 mph, asked 0.62 of full, hand in the window 0: 25.0 cm farther right, room 7 -> 7 cm
+   46f 12/21 17:16:09 75 mph, asked 0.41 of full, hand in the window 0: 17.8 cm farther left, room 88 -> 74 cm
+   474 12/23 08:18:21 80 mph, asked 0.47 of full, hand in the window 0: 15.3 cm farther left, room 54 -> 41 cm
+   46f 12/21 17:17:26 75 mph, asked 0.49 of full, hand in the window 1: 15.1 cm farther right, room 29 -> 17 cm
+   472 12/22 08:31:52 55 mph, asked 0.42 of full, hand in the window 1: 15.1 cm farther left, room 52 -> 40 cm
+   483 12/27 16:36:30 76 mph, asked 0.45 of full, hand in the window 0: 14.7 cm farther right, room 98 -> 83 cm
+   480 12/26 18:20:57 79 mph, asked 0.86 of full, hand in the window 0: 14.3 cm farther left, room 59 -> 54 cm
+
+every moment, final rule, 2.18 m/s2 per full torque
+458 12/16 17:55:16 | 77 mph | asked 0.44 of full | hand 0 |   2.5 cm farther left in 2 s | room to that line   36 ->   35 cm
+458 12/16 17:59:33 | 81 mph | asked 0.44 of full | hand 0 |   7.9 cm farther left in 2 s | room to that line   51 ->   47 cm
+46f 12/21 17:16:36 | 76 mph | asked 0.33 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   74 ->   74 cm
+46f 12/21 17:20:54 | 79 mph | asked 0.27 of full | hand 0 |   3.1 cm farther left in 2 s | room to that line   19 ->   16 cm
+46f 12/21 17:20:57 | 79 mph | asked 0.13 of full | hand 0 |   0.5 cm farther left in 2 s | room to that line   20 ->   20 cm
+46f 12/21 17:25:12 | 79 mph | asked 0.29 of full | hand 0 |   1.0 cm farther left in 2 s | room to that line   11 ->   10 cm
+46f 12/21 17:26:52 | 80 mph | asked 0.29 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   58 ->   58 cm
+46f 12/21 17:28:17 | 80 mph | asked 0.24 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   39 ->   39 cm
+472 12/22 08:07:38 | 50 mph | asked 0.62 of full | hand 1 |   2.6 cm farther right in 2 s | room to that line  -11 ->  -11 cm
+472 12/22 08:10:11 | 50 mph | asked 0.20 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   42 ->   42 cm
+472 12/22 08:23:35 | 75 mph | asked 0.13 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   79 ->   79 cm
+472 12/22 08:24:47 | 81 mph | asked 0.19 of full | hand 0 |   5.5 cm farther right in 2 s | room to that line   36 ->   34 cm
+472 12/22 08:29:33 | 79 mph | asked 0.57 of full | hand 1 |   6.8 cm farther right in 2 s | room to that line   73 ->   73 cm
+472 12/22 08:29:37 | 79 mph | asked 0.27 of full | hand 0 |   6.8 cm farther right in 2 s | room to that line   80 ->   76 cm
+472 12/22 08:29:40 | 79 mph | asked 0.34 of full | hand 0 |   1.1 cm farther left in 2 s | room to that line   61 ->   61 cm
+474 12/23 08:09:38 | 80 mph | asked 0.16 of full | hand 0 |   0.2 cm farther right in 2 s | room to that line   45 ->   45 cm
+474 12/23 08:13:05 | 78 mph | asked 0.17 of full | hand 0 |   0.9 cm farther left in 2 s | room to that line   61 ->   60 cm
+474 12/23 08:18:08 | 80 mph | asked 0.31 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   71 ->   71 cm
+474 12/23 08:18:21 | 80 mph | asked 0.47 of full | hand 0 |  12.7 cm farther left in 2 s | room to that line   54 ->   44 cm
+474 12/23 08:18:25 | 80 mph | asked 0.30 of full | hand 0 |   8.8 cm farther right in 2 s | room to that line   74 ->   66 cm
+475 12/23 14:27:58 | 55 mph | asked 0.21 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   71 ->   71 cm
+475 12/23 14:32:50 | 60 mph | asked 0.26 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   55 ->   55 cm
+475 12/23 14:33:00 | 60 mph | asked 0.84 of full | hand 0 |   5.0 cm farther left in 2 s | room to that line  145 ->  145 cm
+475 12/23 14:39:03 | 58 mph | asked 0.72 of full | hand 0 |   2.5 cm farther left in 2 s | room to that line  143 ->  143 cm
+476 12/23 15:05:29 | 56 mph | asked 0.13 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   73 ->   73 cm
+476 12/23 15:08:49 | 79 mph | asked 0.31 of full | hand 0 |   4.7 cm farther left in 2 s | room to that line   51 ->   47 cm
+476 12/23 15:09:39 | 78 mph | asked 0.42 of full | hand 0 |   0.6 cm farther right in 2 s | room to that line   58 ->   58 cm
+476 12/23 15:12:48 | 79 mph | asked 0.29 of full | hand 0 |   7.3 cm farther left in 2 s | room to that line   65 ->   65 cm
+476 12/23 15:14:00 | 78 mph | asked 0.34 of full | hand 0 |   0.6 cm farther left in 2 s | room to that line   31 ->   31 cm
+476 12/23 15:14:48 | 79 mph | asked 0.30 of full | hand 0 |   1.0 cm farther left in 2 s | room to that line   66 ->   66 cm
+47a 12/24 11:34:13 | 76 mph | asked 0.25 of full | hand 1 |   0.0 cm farther right in 2 s | room to that line   42 ->   42 cm
+47a 12/24 11:35:31 | 75 mph | asked 0.18 of full | hand 1 |   0.6 cm farther left in 2 s | room to that line   72 ->   72 cm
+47a 12/24 11:38:27 | 76 mph | asked 0.25 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   64 ->   64 cm
+47a 12/24 11:39:58 | 74 mph | asked 0.25 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   65 ->   65 cm
+47a 12/24 11:46:37 | 75 mph | asked 0.36 of full | hand 0 |   0.8 cm farther right in 2 s | room to that line   29 ->   29 cm
+47a 12/24 11:51:29 | 43 mph | asked 0.38 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line    9 ->    9 cm
+47a 12/24 11:54:27 | 51 mph | asked 0.29 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   13 ->   13 cm
+480 12/26 17:50:30 | 80 mph | asked 0.25 of full | hand 0 |   0.2 cm farther left in 2 s | room to that line   52 ->   52 cm
+480 12/26 17:53:54 | 79 mph | asked 0.28 of full | hand 1 |   0.0 cm farther right in 2 s | room to that line   48 ->   48 cm
+480 12/26 17:57:56 | 76 mph | asked 0.26 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   57 ->   57 cm
+480 12/26 17:58:39 | 59 mph | asked 0.37 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   29 ->   29 cm
+480 12/26 17:59:05 | 64 mph | asked 0.13 of full | hand 0 |   0.1 cm farther right in 2 s | room to that line   51 ->   51 cm
+480 12/26 17:59:22 | 62 mph | asked 0.31 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   46 ->   46 cm
+480 12/26 17:59:41 | 65 mph | asked 0.43 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   75 ->   75 cm
+480 12/26 17:59:53 | 64 mph | asked 0.40 of full | hand 1 |   0.0 cm farther left in 2 s | room to that line   60 ->   60 cm
+480 12/26 18:00:41 | 64 mph | asked 0.31 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   70 ->   70 cm
+480 12/26 18:02:39 | 64 mph | asked 0.23 of full | hand 0 |   0.3 cm farther right in 2 s | room to that line   19 ->   19 cm
+480 12/26 18:03:07 | 62 mph | asked 0.26 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   28 ->   28 cm
+480 12/26 18:03:39 | 64 mph | asked 0.89 of full | hand 0 |   0.5 cm farther left in 2 s | room to that line   17 ->   17 cm
+480 12/26 18:03:49 | 64 mph | asked 0.73 of full | hand 0 |   1.9 cm farther right in 2 s | room to that line   22 ->   20 cm
+480 12/26 18:04:54 | 74 mph | asked 0.75 of full | hand 0 |   3.8 cm farther right in 2 s | room to that line   12 ->    8 cm
+480 12/26 18:07:59 | 69 mph | asked 0.69 of full | hand 1 |   5.9 cm farther left in 2 s | room to that line  -57 ->  -60 cm
+480 12/26 18:09:41 | 70 mph | asked 0.31 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   66 ->   66 cm
+480 12/26 18:11:07 | 70 mph | asked 0.32 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   44 ->   44 cm
+480 12/26 18:13:22 | 70 mph | asked 0.22 of full | hand 0 |   0.6 cm farther right in 2 s | room to that line   46 ->   46 cm
+480 12/26 18:14:06 | 71 mph | asked 0.32 of full | hand 0 |   0.6 cm farther right in 2 s | room to that line   42 ->   42 cm
+480 12/26 18:19:25 | 78 mph | asked 0.19 of full | hand 0 |   1.4 cm farther left in 2 s | room to that line   33 ->   33 cm
+480 12/26 18:20:52 | 79 mph | asked 0.39 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   20 ->   20 cm
+480 12/26 18:20:57 | 79 mph | asked 0.86 of full | hand 0 |  11.9 cm farther left in 2 s | room to that line   59 ->   57 cm
+480 12/26 18:21:06 | 80 mph | asked 0.54 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   51 ->   51 cm
+480 12/26 18:26:31 | 47 mph | asked 1.00 of full | hand 0 |  17.3 cm farther right in 2 s | room to that line   -9 ->  -11 cm
+480 12/26 18:26:34 | 47 mph | asked 1.00 of full | hand 1 |  17.3 cm farther left in 2 s | room to that line  -44 ->  -44 cm
+480 12/26 18:26:38 | 47 mph | asked 1.00 of full | hand 0 | 106.2 cm farther left in 2 s | room to that line   28 ->  -28 cm
+480 12/26 18:26:42 | 47 mph | asked 0.46 of full | hand 0 |   3.1 cm farther left in 2 s | room to that line   46 ->   44 cm
+480 12/26 18:32:49 | 54 mph | asked 0.34 of full | hand 1 |   2.4 cm farther left in 2 s | room to that line   34 ->   34 cm
+483 12/27 16:20:12 | 77 mph | asked 0.36 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   43 ->   43 cm
+483 12/27 16:20:17 | 74 mph | asked 0.43 of full | hand 1 |   0.0 cm farther right in 2 s | room to that line   54 ->   54 cm
+483 12/27 16:24:33 | 64 mph | asked 0.23 of full | hand 0 |   0.2 cm farther left in 2 s | room to that line   37 ->   37 cm
+483 12/27 16:25:55 | 66 mph | asked 0.30 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   29 ->   29 cm
+483 12/27 16:30:37 | 78 mph | asked 0.85 of full | hand 0 |   9.7 cm farther left in 2 s | room to that line   51 ->   44 cm
+483 12/27 16:32:16 | 78 mph | asked 0.32 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   51 ->   51 cm
+483 12/27 16:33:07 | 78 mph | asked 0.20 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   76 ->   76 cm
+483 12/27 16:44:56 | 52 mph | asked 0.13 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   59 ->   59 cm
+485 12/28 18:35:22 | 44 mph | asked 0.16 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   30 ->   30 cm
+485 12/28 18:35:44 | 44 mph | asked 0.25 of full | hand 0 |   0.0 cm farther right in 2 s | room to that line   38 ->   38 cm
+486 12/28 19:51:16 | 61 mph | asked 0.26 of full | hand 0 |   0.8 cm farther right in 2 s | room to that line   63 ->   63 cm

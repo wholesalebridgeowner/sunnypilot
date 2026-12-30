@@ -143,3 +143,30 @@ In 593,125 logged gaps between model paths the median is 50 ms, 99.99 % are unde
 
 The Dec 26 result and the twelve whole-drive replays are identical to 9ccb4f1d5's. Codex also held the simulated path for five
 control ticks (20 Hz, as on the truck): same picture, first run 54-55 against 43-44 cm, then 42-43 against 108-115.
+
+## 5. After Codex's third review (#195): real moments instead of one fitted event
+
+**Age by the clock.** The age of the path and of the sent torque was counted in control cycles, so slow cycles and late messages looked
+fresh. It is now the time since the message was sent (logMonoTime against the same clock); missing or future times are bad.
+
+**Every real moment the rule would act** (`exits.py`, twelve drives, 259 min above 40 mph; `results/real_moments.txt`). The recorded
+final request is replayed with and without the rule through the real step limit, and the difference goes through the fitted truck
+for 2 s, without any correction by the controller or the camera.
+
+- First version: one bad case. 12/16 17:52:27, 81 mph, the driver lets go in a bend: the rule held back torque the truck still needed
+  (133 cm in this replay, over the line). The earlier 0.6 s condition did not cover it.
+- Fix: the rule is off until the truck has steered on its own for 2 s (hand on the wheel, hand-off holding back, just switched
+  on, lane change).
+- Final rule: 76 moments, 4 of them in the Dec 26 swing. The other 72: 0.2 cm farther out at the median, 90 % under 6.8, most 12.7 cm;
+  with a truck 20 % stronger 0.2 / 8.1 / 15.3. None goes over a lane line because of the rule.
+- Inside the recorded Dec 26 swing one moment (18:26:38) comes out 106 cm farther left, 28 cm inside to 28 cm outside the line. The
+  recorded request belongs to the swing the rule is there to prevent, so this replay cannot say what would have happened, but it
+  does show that acting in the middle of a large swing is not harmless in itself.
+
+| Branch | Commit | What | Tests |
+|---|---|---|---|
+| `research/claude-ramprule-65` | f5c006e2d | the rule alone | 896 passed |
+| `research/claude-rampfix-65` | 9d4ba5d44 | rule + push (research only) | 898 passed |
+
+Still open from Codex's list: held-out exits as a closed loop, independent lane-edge checks, and the ~10 cm error of the simulated
+first run.
