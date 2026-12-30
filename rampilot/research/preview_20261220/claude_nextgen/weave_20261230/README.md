@@ -49,3 +49,16 @@ Nine changed models on the 8 drives (100 and 150 ms slower, 20 % stronger and we
 Now nothing is added from the first cycle of a lane change until the lane-change step is done, so its rate limit covers
 the whole request, and that step again starts from the last request as in the truck build. 910 tests pass; 38 of the 48
 new or changed cases fail on the first version. The straight-road scores above are unchanged.
+
+## 7. Codex's independent score, and why it is smaller
+Codex (#227, first version of the code, its own fit and its own replay, 220 and 450 ms): slow weave -13.8 % with its
+clear-line reaction, -8.4 % with its faint-line reaction, +22.5 % with none; one peak on a faint stretch 20 cm larger. Its fit of
+the reaction agrees with mine: sideways speed 0.40 on clear lines (mine 0.41-0.45), 0.11 on faint ones, a ratio of 0.27.
+
+The difference is the stick, not the camera. With Codex's clear reaction my model still gives -35 %. With the stick
+nearly removed (x0.05) it gives -8 % with my reaction, -3 % with Codex's clear one and +29 % with its faint one, and jitter
+rises 17-26 %. So the size of the gain rests on the stick being real (closer on 112 of 121 unseen pieces) as well as on
+the camera reacting. Best reading: -14 to -33 % on clear lines. On faint lines anything from no gain to -25 %.
+
+Correction to section 4: "largest swing -2 %" on faint lines is a typical value. On single 25 s pieces the largest swing
+grew by up to 15 cm there (worse on 24 of 44), and up to 9 cm on the 8 held-back drives (worse on 6 of 22).
