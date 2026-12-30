@@ -1,0 +1,36 @@
+g.5 k.8 s1 L    lin-w03     n 41 | weave  -36% (38 better) faint  -22% own turning  -38% | quick  +12% jitter   -2% wheel  +14% worst   -9%
+g.5 k.8 s1 L    now-w03     n 41 | weave  -39% (37 better) faint  -23% own turning  -39% | quick   +8% jitter   +0% wheel  +14% worst  -12%
+g.5 k.8 s1 L    quick22     n 41 | weave  -33% (36 better) faint  -16% own turning  -36% | quick  -30% jitter   +6% wheel   -3% worst   -8%
+g.5 k.8 s1 L    quick45-w03 n 41 | weave  -32% (38 better) faint  -16% own turning  -36% | quick   -5% jitter  +12% wheel  +43% worst  -10%
+g.5 k.8 s1 L27  lin-w03     n 41 | weave  -37% (37 better) faint  -21% own turning  -34% | quick  +26% jitter   -6% wheel  +23% worst   -8%
+g.5 k.8 s1 L27  now-w03     n 41 | weave  -30% (33 better) faint  -12% own turning  -22% | quick  +29% jitter   -3% wheel  +33% worst  -10%
+g.5 k.8 s1 L27  quick22     n 41 | weave  -41% (37 better) faint  -22% own turning  -45% | quick  -12% jitter   -7% wheel   -5% worst   -8%
+g.5 k.8 s1 L27  quick45-w03 n 41 | weave  -39% (37 better) faint  -21% own turning  -44% | quick   +1% jitter   +0% wheel  +21% worst  -11%
+g.5 k1 s1 L     lin-w03     n 41 | weave  -39% (38 better) faint  -23% own turning  -41% | quick  +18% jitter   +9% wheel  +19% worst   -9%
+g.5 k1 s1 L     now-w03     n 41 | weave  -43% (37 better) faint  -26% own turning  -45% | quick  +18% jitter  +12% wheel  +23% worst  -14%
+g.5 k1 s1 L     quick22     n 41 | weave  -37% (37 better) faint  -20% own turning  -42% | quick  -34% jitter  +29% wheel   +6% worst   -9%
+g.5 k1 s1 L     quick45-w03 n 41 | weave  -35% (37 better) faint  -18% own turning  -40% | quick  +14% jitter  +34% wheel  +96% worst  -11%
+g.5 k1 s1       lin-w03     n 41 | weave  -18% (37 better) faint  -11% own turning  -13% | quick  +25% jitter   -3% wheel  +13% worst   -5%
+g.5 k1 s1       now-w03     n 41 | weave  -21% (37 better) faint  -13% own turning  -10% | quick  +19% jitter   -3% wheel  +18% worst   -8%
+g.5 k1 s1       quick22     n 41 | weave  -21% (39 better) faint  -12% own turning  -21% | quick   +4% jitter   -4% wheel   +4% worst   -4%
+g.5 k1 s1       quick45-w03 n 41 | weave  -16% (40 better) faint   -8% own turning  -16% | quick  +12% jitter   +1% wheel   +2% worst   -5%
+g0 k.5 s1 L     lin-w03     n 41 | weave  -27% (37 better) faint  -14% own turning  -25% | quick  +11% jitter  -32% wheel  +12% worst   -7%
+g0 k.5 s1 L     now-w03     n 41 | weave  -21% (33 better) faint  -13% own turning  -15% | quick   -2% jitter  -31% wheel   +8% worst   -8%
+g0 k.5 s1 L     quick22     n 41 | weave  -27% (39 better) faint  -13% own turning  -27% | quick   -4% jitter  -34% wheel   -4% worst   -7%
+g0 k.5 s1 L     quick45-w03 n 41 | weave  -24% (38 better) faint  -11% own turning  -26% | quick   -9% jitter  -23% wheel  +12% worst   -8%
+g0 k.8 s.78 L   lin-w03     n 41 | weave  -32% (38 better) faint  -19% own turning  -31% | quick  +10% jitter  -31% wheel  +12% worst   -8%
+g0 k.8 s.78 L   now-w03     n 41 | weave  -29% (36 better) faint  -18% own turning  -23% | quick   -4% jitter  -30% wheel   +5% worst  -10%
+g0 k.8 s.78 L   quick22     n 41 | weave  -30% (37 better) faint  -16% own turning  -31% | quick   -8% jitter  -33% wheel   -5% worst   -7%
+g0 k.8 s.78 L   quick45-w03 n 41 | weave  -29% (38 better) faint  -14% own turning  -31% | quick  -12% jitter  -20% wheel  +17% worst   -8%
+g0 k.8 s1 L     lin-w03     n 41 | weave  -33% (39 better) faint  -17% own turning  -32% | quick  +19% jitter  -24% wheel  +19% worst   -8%
+g0 k.8 s1 L     now-w03     n 41 | weave  -33% (36 better) faint  -17% own turning  -27% | quick  +11% jitter  -23% wheel  +15% worst  -11%
+g0 k.8 s1 L     quick22     n 41 | weave  -36% (37 better) faint  -18% own turning  -38% | quick  -12% jitter  -24% wheel   +1% worst   -9%
+g0 k.8 s1 L     quick45-w03 n 41 | weave  -32% (38 better) faint  -15% own turning  -35% | quick   -5% jitter   -9% wheel  +33% worst  -10%
+g0 k.8 s1 L27   lin-w03     n 41 | weave  -31% (35 better) faint  -15% own turning  -26% | quick  +35% jitter  -26% wheel  +33% worst   -7%
+g0 k.8 s1 L27   now-w03     n 41 | weave  -23% (29 better) faint   -9% own turning  -10% | quick  +25% jitter  -23% wheel  +35% worst   -6%
+g0 k.8 s1 L27   quick22     n 41 | weave  -44% (37 better) faint  -24% own turning  -49% | quick  +22% jitter  -29% wheel   -1% worst   -8%
+g0 k.8 s1 L27   quick45-w03 n 41 | weave  -38% (37 better) faint  -17% own turning  -41% | quick   +8% jitter  -17% wheel  +23% worst  -11%
+g0 k1 s1 L      lin-w03     n 41 | weave  -36% (38 better) faint  -17% own turning  -35% | quick  +25% jitter  -16% wheel  +24% worst   -9%
+g0 k1 s1 L      now-w03     n 41 | weave  -37% (37 better) faint  -19% own turning  -32% | quick  +21% jitter  -15% wheel  +25% worst  -12%
+g0 k1 s1 L      quick22     n 41 | weave  -40% (37 better) faint  -20% own turning  -44% | quick  -12% jitter  -12% wheel   +7% worst  -10%
+g0 k1 s1 L      quick45-w03 n 41 | weave  -35% (38 better) faint  -16% own turning  -39% | quick   +6% jitter   +8% wheel  +68% worst  -11%

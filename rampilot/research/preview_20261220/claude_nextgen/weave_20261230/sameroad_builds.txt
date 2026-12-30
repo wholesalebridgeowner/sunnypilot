@@ -1,0 +1,20 @@
+48cb508 / Dec16-18                 n  4 | lane weave x0.95 [0.61 1.48] | gyro weave x1.31 [1.08 1.60], worse on 3 | gyro quick x0.94 [0.79 1.11] | asked x1.60 | +0.9 mph
+4fd26a0 / Dec16-18                 n  7 | lane weave x2.55 [2.13 3.27] | gyro weave x2.36 [2.03 2.74], worse on 7 | gyro quick x0.99 [0.68 1.49] | asked x2.03 | -4.1 mph
+59f3892 / Dec16-18                 n 26 | lane weave x1.76 [1.58 1.96] | gyro weave x1.77 [1.60 1.95], worse on 25 | gyro quick x0.97 [0.75 1.25] | asked x1.60 | -1.1 mph
+2346cfd / Dec16-18                 n 12 | lane weave x1.46 [1.23 1.70] | gyro weave x1.40 [1.29 1.53], worse on 12 | gyro quick x0.97 [0.65 1.41] | asked x1.59 | +1.8 mph
+all since Dec 19 / Dec16-18        n 29 | lane weave x1.74 [1.54 1.94] | gyro weave x1.76 [1.61 1.92], worse on 28 | gyro quick x0.88 [0.69 1.10] | asked x1.63 | -0.9 mph
+all since Dec 19 / 48cb508         n  5 | lane weave x1.45 [1.26 1.66] | gyro weave x1.04 [0.80 1.36], worse on 3 | gyro quick x0.79 [0.65 0.94] | asked x1.18 | +2.0 mph
+  since Dec 19 / drive 456         n 12 | lane weave x2.25 [1.72 3.04] | gyro weave x2.66 [2.11 3.40], worse on 12 | gyro quick x0.80 [0.56 1.13] | asked x2.00 | -4.7 mph
+  since Dec 19 / drive 458         n  6 | lane weave x1.94 [1.30 2.79] | gyro weave x1.40 [1.11 1.74], worse on 5 | gyro quick x0.54 [0.33 0.81] | asked x1.95 | +0.5 mph
+  since Dec 19 / drive 459         n 12 | lane weave x1.91 [1.67 2.20] | gyro weave x2.04 [1.70 2.46], worse on 12 | gyro quick x0.85 [0.59 1.24] | asked x1.60 | -2.1 mph
+  since Dec 19 / drive 45d         n 17 | lane weave x1.51 [1.31 1.73] | gyro weave x1.61 [1.45 1.78], worse on 16 | gyro quick x1.13 [0.85 1.49] | asked x1.45 | +1.1 mph
+  since Dec 19 / drive 45f         n  8 | lane weave x1.79 [1.54 2.06] | gyro weave x1.71 [1.55 1.90], worse on 8 | gyro quick x0.59 [0.42 0.86] | asked x1.47 | -0.3 mph
+  drive 46d / Dec16-18             n  7 | lane weave x2.55 [2.13 3.22] | gyro weave x2.36 [2.04 2.74], worse on 7 | gyro quick x0.99 [0.68 1.48] | asked x2.03 | -4.1 mph
+  drive 46f / Dec16-18             n 10 | lane weave x1.63 [1.37 1.93] | gyro weave x1.52 [1.27 1.81], worse on 9 | gyro quick x1.44 [1.01 2.12] | asked x1.66 | -0.8 mph
+  drive 472 / Dec16-18             n 16 | lane weave x1.84 [1.61 2.11] | gyro weave x1.89 [1.68 2.12], worse on 16 | gyro quick x0.73 [0.55 0.99] | asked x1.52 | -0.7 mph
+  drive 474 / Dec16-18             n  7 | lane weave x1.62 [1.35 1.92] | gyro weave x1.95 [1.68 2.22], worse on 7 | gyro quick x0.54 [0.40 0.76] | asked x1.48 | -3.0 mph
+  drive 473 / Dec16-18             n  8 | lane weave x1.40 [1.20 1.61] | gyro weave x1.36 [1.18 1.56], worse on 6 | gyro quick x1.29 [0.87 2.05] | asked x1.52 | +1.6 mph
+  drive 476 / Dec16-18             n  4 | lane weave x1.89 [1.47 2.42] | gyro weave x1.28 [1.17 1.40], worse on 4 | gyro quick x0.77 [0.57 1.01] | asked x1.71 | +1.7 mph
+  drive 47a / Dec16-18             n  6 | lane weave x1.37 [1.03 1.80] | gyro weave x1.41 [1.22 1.60], worse on 6 | gyro quick x0.85 [0.42 1.80] | asked x1.49 | +2.1 mph
+noise: 456+459 / 45d+45f           n 13 | lane weave x1.00 [0.89 1.12] | gyro weave x0.83 [0.70 0.97], worse on 5 | gyro quick x1.04 [0.82 1.36] | asked x0.83 | +4.2 mph
+noise: 458 / 45d                   n  5 | lane weave x0.65 [0.45 0.94] | gyro weave x0.85 [0.67 1.05], worse on 2 | gyro quick x1.28 [0.94 1.74] | asked x0.68 | +1.3 mph

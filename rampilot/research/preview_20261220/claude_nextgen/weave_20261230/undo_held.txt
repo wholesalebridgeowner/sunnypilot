@@ -1,0 +1,3 @@
+Dec16-18 law, held-back drives, truck now-w03  drives 8 n 52 | weave +6% (25 better) faint +4% turning +14% | quick +29% jitter -16% wheel +24%
+Dec16-18 law, held-back drives, truck quick22  drives 8 n 52 | weave -18% (40 better) faint -6% turning -21% | quick +36% jitter -22% wheel +7%
+Dec16-18 law, held-back drives, truck lin-w03  drives 8 n 52 | weave -1% (23 better) faint +0% turning +10% | quick +39% jitter -19% wheel +14%

@@ -1,0 +1,28 @@
+truck lin-w03 48cb508 law                n 41 | weave  +12% (faint   +7%) own turning  +24% | quick  +11% jitter  -32% wheel  +26%
+truck lin-w03 full push on small errors  n 41 | weave   -9% (faint   -6%) own turning   -8% | quick   +6% jitter  +12% wheel   +2%
+truck lin-w03 both                       n 41 | weave  -16% (faint  -10%) own turning  -15% | quick  +18% jitter  +28% wheel   +7%
+truck lin-w03 both + look-ahead          n 41 | weave  -40% (faint  -27%) own turning  -42% | quick  +22% jitter  +41% wheel  +23%
+truck lin-w03 all three = Dec16-18       n 41 | weave  -12% (faint   -6%) own turning   -2% | quick  +44% jitter  -24% wheel  +27%
+truck lin-w03 no 22 % cut                n 41 | weave   -7% (faint   -5%) own turning   -6% | quick   +8% jitter  +13% wheel   +3%
+truck lin-w03 no motion sensor           n 41 | weave   -1% (faint   -2%) own turning   +9% | quick  +14% jitter  -32% wheel  +20%
+truck now-w03 48cb508 law                n 41 | weave  +27% (faint  +18%) own turning  +36% | quick   +4% jitter  -33% wheel  +25%
+truck now-w03 full push on small errors  n 41 | weave  -15% (faint   -9%) own turning  -12% | quick   +9% jitter  +10% wheel   +7%
+truck now-w03 both                       n 41 | weave  -28% (faint  -16%) own turning  -23% | quick  +35% jitter  +26% wheel  +22%
+truck now-w03 both + look-ahead          n 41 | weave  -46% (faint  -31%) own turning  -50% | quick  +41% jitter  +44% wheel  +35%
+truck now-w03 all three = Dec16-18       n 41 | weave  -11% (faint   -7%) own turning   +5% | quick  +33% jitter  -23% wheel  +28%
+truck now-w03 no 22 % cut                n 41 | weave  -14% (faint   -9%) own turning  -11% | quick  +13% jitter  +11% wheel  +10%
+truck now-w03 no motion sensor           n 41 | weave  +10% (faint   +4%) own turning  +20% | quick   +4% jitter  -31% wheel  +19%
+truck quick22 48cb508 law                n 41 | weave   -3% (faint   -4%) own turning   +1% | quick  +41% jitter  -36% wheel   +5%
+truck quick22 full push on small errors  n 41 | weave   -7% (faint   -5%) own turning   -8% | quick   -4% jitter  +17% wheel   +7%
+truck quick22 both                       n 41 | weave  -15% (faint   -9%) own turning  -16% | quick   -6% jitter  +44% wheel  +24%
+truck quick22 both + look-ahead          n 41 | weave  -35% (faint  -21%) own turning  -39% | quick  -34% jitter +129% wheel  +56%
+truck quick22 all three = Dec16-18       n 41 | weave  -25% (faint  -16%) own turning  -27% | quick  +59% jitter  -26% wheel   +6%
+truck quick22 no 22 % cut                n 41 | weave   -7% (faint   -4%) own turning   -8% | quick   -3% jitter  +19% wheel  +10%
+truck quick22 no motion sensor           n 41 | weave  -10% (faint   -9%) own turning   -7% | quick  +40% jitter  -35% wheel   +1%
+truck quick45-w03 48cb508 law                n 41 | weave   +6% (faint   +4%) own turning  +11% | quick  +19% jitter  -32% wheel   +7%
+truck quick45-w03 full push on small errors  n 41 | weave   -7% (faint   -4%) own turning   -8% | quick   +5% jitter  +11% wheel  +10%
+truck quick45-w03 both                       n 41 | weave  -14% (faint   -8%) own turning  -15% | quick  +18% jitter  +25% wheel  +28%
+truck quick45-w03 both + look-ahead          n 41 | weave  -32% (faint  -17%) own turning  -38% | quick  +55% jitter  +54% wheel +139%
+truck quick45-w03 all three = Dec16-18       n 41 | weave  -15% (faint   -6%) own turning  -14% | quick  +28% jitter  -18% wheel   +9%
+truck quick45-w03 no 22 % cut                n 41 | weave   -7% (faint   -4%) own turning   -7% | quick   +7% jitter  +12% wheel  +10%
+truck quick45-w03 no motion sensor           n 41 | weave   -3% (faint   -2%) own turning   +0% | quick  +17% jitter  -30% wheel   +5%

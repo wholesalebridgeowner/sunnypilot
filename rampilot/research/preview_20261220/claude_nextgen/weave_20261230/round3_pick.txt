@@ -1,0 +1,37 @@
+TUNING DRIVES
+27       lin-w03     drives 4 n 41 | weave  -33% [-40 -27] (35 better) median -30% faint  -20% turning  -29% | quick  +18% (max x2.1) jitter  -27% wheel  +20% | peak med -1.1, >5 cm 4, most +17.5
+27       now-w03     drives 4 n 41 | weave  -22% [-28 -15] (34 better) median -12% faint   -9% turning  -12% | quick   +1% (max x2.0) jitter  -24% wheel  +14% | peak med -1.1, >5 cm 5, most +18.3
+27       quick22     drives 4 n 41 | weave  -38% [-43 -32] (37 better) median -40% faint  -23% turning  -39% | quick  +13% (max x2.0) jitter  -31% wheel   -7% | peak med -1.7, >5 cm 8, most +10.4
+27       quick45-w03 drives 4 n 41 | weave  -34% [-39 -29] (36 better) median -36% faint  -19% turning  -37% | quick   -1% (max x1.6) jitter  -21% wheel  +11% | peak med -2.3, >5 cm 2, most +14.0
+fit      lin-w03     drives 4 n 41 | weave  -33% [-39 -28] (39 better) median -33% faint  -21% turning  -32% | quick   +8% (max x1.6) jitter  -27% wheel  +10% | peak med -1.2, >5 cm 4, most +14.6
+fit      now-w03     drives 4 n 41 | weave  -29% [-35 -23] (37 better) median -26% faint  -19% turning  -24% | quick   -6% (max x1.8) jitter  -26% wheel   +1% | peak med -2.1, >5 cm 3, most +15.2
+fit      quick22     drives 4 n 41 | weave  -30% [-34 -26] (37 better) median -33% faint  -17% turning  -31% | quick  -10% (max x1.5) jitter  -29% wheel   -7% | peak med -1.8, >5 cm 5, most +9.6
+fit      quick45-w03 drives 4 n 41 | weave  -29% [-34 -25] (38 better) median -31% faint  -16% turning  -32% | quick  -12% (max x1.4) jitter  -16% wheel  +15% | peak med -2.3, >5 cm 3, most +13.5
+none     lin-w03     drives 4 n 41 | weave  -30% [-36 -23] (33 better) median -24% faint  -15% turning  -23% | quick  +18% (max x2.2) jitter  -26% wheel  +25% | peak med -0.7, >5 cm 4, most +19.2
+none     now-w03     drives 4 n 41 | weave  -15% [-23 -7] (29 better) median -11% faint   -1% turning   -3% | quick   +3% (max x2.0) jitter  -22% wheel  +19% | peak med -0.2, >5 cm 7, most +21.2
+none     quick22     drives 4 n 41 | weave  -39% [-44 -33] (37 better) median -42% faint  -25% turning  -41% | quick  +30% (max x2.9) jitter  -31% wheel   -6% | peak med -2.0, >5 cm 7, most +11.4
+none     quick45-w03 drives 4 n 41 | weave  -35% [-40 -29] (36 better) median -37% faint  -20% turning  -37% | quick   +6% (max x1.9) jitter  -22% wheel  +12% | peak med -2.3, >5 cm 2, most +14.1
+slow100  lin-w03     drives 4 n 41 | weave  -37% [-42 -32] (40 better) median -34% faint  -28% turning  -33% | quick  +16% (max x2.2) jitter  -27% wheel   +1% | peak med -1.7, >5 cm 3, most +12.2
+slow100  now-w03     drives 4 n 41 | weave  -30% [-37 -24] (39 better) median -23% faint  -21% turning  -28% | quick   -4% (max x2.1) jitter  -26% wheel   -6% | peak med -0.4, >5 cm 3, most +15.7
+slow100  quick22     drives 4 n 41 | weave  -30% [-34 -26] (38 better) median -31% faint  -17% turning  -32% | quick  -13% (max x1.2) jitter  -23% wheel  -15% | peak med -1.9, >5 cm 1, most +10.1
+slow100  quick45-w03 drives 4 n 41 | weave  -30% [-34 -26] (38 better) median -31% faint  -18% turning  -30% | quick   -6% (max x1.6) jitter  -20% wheel   -2% | peak med -2.2, >5 cm 3, most +9.9
+slow200  lin-w03     drives 4 n 41 | weave  -39% [-43 -34] (41 better) median -36% faint  -35% turning  -33% | quick  +21% (max x3.1) jitter  -25% wheel  -13% | peak med -3.7, >5 cm 3, most +18.0
+slow200  now-w03     drives 4 n 41 | weave  -29% [-36 -23] (36 better) median -23% faint  -22% turning  -33% | quick   -4% (max x2.3) jitter  -25% wheel  -14% | peak med -0.8, >5 cm 4, most +17.4
+slow200  quick22     drives 4 n 41 | weave  -33% [-36 -28] (39 better) median -35% faint  -22% turning  -34% | quick   -6% (max x1.3) jitter  -18% wheel  -16% | peak med -1.8, >5 cm 5, most +17.5
+slow200  quick45-w03 drives 4 n 41 | weave  -29% [-32 -26] (41 better) median -29% faint  -20% turning  -29% | quick   -0% (max x1.5) jitter  -25% wheel  -14% | peak med -2.4, >5 cm 4, most +8.1
+HELD-BACK DRIVES
+27       lin-w03     drives 8 n 52 | weave  -11% [-18 -3] (31 better) median -5% faint   -2% turning   -4% | quick  +15% (max x2.6) jitter  -19% wheel  +12% | peak med +0.0, >5 cm 10, most +13.2
+27       now-w03     drives 8 n 52 | weave   +3% [-4 +12] (22 better) median +6% faint   +4% turning   +8% | quick   +4% (max x1.5) jitter  -17% wheel  +12% | peak med +0.0, >5 cm 13, most +14.9
+27       quick22     drives 8 n 52 | weave  -26% [-32 -20] (43 better) median -19% faint  -11% turning  -32% | quick   +6% (max x4.8) jitter  -25% wheel  -10% | peak med +0.0, >5 cm 15, most +14.8
+fit      lin-w03     drives 8 n 52 | weave  -17% [-22 -12] (40 better) median -11% faint   -6% turning  -17% | quick  +11% (max x2.0) jitter  -21% wheel   +4% | peak med +0.0, >5 cm 10, most +12.1
+fit      now-w03     drives 8 n 52 | weave   -7% [-11 -3] (33 better) median -4% faint   -3% turning   -9% | quick   -0% (max x1.4) jitter  -18% wheel   +3% | peak med +0.0, >5 cm 9, most +14.0
+fit      quick22     drives 8 n 52 | weave  -20% [-25 -15] (43 better) median -18% faint  -10% turning  -25% | quick   -6% (max x3.9) jitter  -24% wheel   -9% | peak med +0.0, >5 cm 13, most +12.7
+none     lin-w03     drives 8 n 52 | weave   -4% [-12 +4] (29 better) median -2% faint   +2% turning   +5% | quick  +14% (max x2.7) jitter  -19% wheel  +15% | peak med +0.0, >5 cm 12, most +14.0
+none     now-w03     drives 8 n 52 | weave  +13% [+3 +23] (20 better) median +14% faint  +10% turning  +20% | quick   +5% (max x1.6) jitter  -17% wheel  +16% | peak med +0.0, >5 cm 14, most +16.8
+none     quick22     drives 8 n 52 | weave  -27% [-33 -20] (42 better) median -18% faint  -11% turning  -34% | quick  +13% (max x5.5) jitter  -25% wheel   -8% | peak med +0.0, >5 cm 15, most +16.0
+slow100  lin-w03     drives 8 n 52 | weave  -19% [-23 -14] (42 better) median -14% faint   -9% turning  -17% | quick  +17% (max x2.0) jitter  -21% wheel   +2% | peak med +0.0, >5 cm 7, most +15.2
+slow100  now-w03     drives 8 n 52 | weave  -10% [-13 -6] (35 better) median -8% faint   -6% turning  -12% | quick   +2% (max x1.5) jitter  -17% wheel   -1% | peak med +0.0, >5 cm 6, most +12.8
+slow100  quick22     drives 8 n 52 | weave  -23% [-28 -18] (43 better) median -17% faint  -12% turning  -28% | quick   -8% (max x3.7) jitter  -20% wheel  -13% | peak med +0.8, >5 cm 10, most +13.6
+slow200  lin-w03     drives 8 n 52 | weave  -20% [-25 -16] (41 better) median -18% faint  -13% turning  -17% | quick  +20% (max x2.4) jitter  -20% wheel   -3% | peak med -0.1, >5 cm 8, most +14.8
+slow200  now-w03     drives 8 n 52 | weave  -14% [-18 -10] (40 better) median -11% faint  -13% turning  -17% | quick   +5% (max x1.7) jitter  -18% wheel   -6% | peak med +0.0, >5 cm 9, most +12.2
+slow200  quick22     drives 8 n 52 | weave  -25% [-30 -20] (41 better) median -17% faint  -12% turning  -29% | quick   -3% (max x2.8) jitter  -16% wheel  -13% | peak med +0.0, >5 cm 12, most +16.3

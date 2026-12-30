@@ -3,7 +3,7 @@
 Code: branch `research/claude-lookahead-65` (`rampilot_look_ahead.py`, on top of the truck build 2346cfd). Not installed.
 
 > **Read section 7 first.** The -33 % in section 4 holds only for clean, straight pieces. On every eligible stretch it is
-> -19 %. Section 1's delay figure is withdrawn (section 9).
+> -19 %. Section 10 is the most useful finding. Section 1's delay figure is withdrawn (section 9).
 
 ## 1. Where the weave comes from
 Recorded drives, 40-62 mph. Almost all of the slow weave is the steering, not the camera's request (59f3892, all pieces:
@@ -89,6 +89,32 @@ up to 19 cm further inside (branch 13). The branch setting stays. The held-back 
 - **Codex** (#231; 45-55 mph, four drives, each scored on a fit of the other three): adding play lowers the error of the
   predicted yaw change over 1 s by 3.5 % (2.7, 1.5, 3.3, 6.7 % by drive). Modest evidence, no unique width.
 Together: some dependence on history, too little to size it. The score in section 7 hardly depends on it.
+
+## 10. On the road: the weave at 42-62 mph came with the weaker push, not with the faint lines
+Same 500 m of the same road, same direction, hands off, straight; each build against the Dec 16-18 builds (ca30163, 99fe323).
+Small-error push = small-error share x general share, 1.0 on the Dec 16-18 builds.
+
+| build | small-error push | stretches | weave, lane reading | weave, gyro only | quick, gyro |
+|---|---|---|---|---|---|
+| 4fd26a0 | 0.39 | 7 | x2.55 (2.13 to 3.27) | x2.36 | x0.99 |
+| 59f3892 | 0.55 | 26 | x1.76 (1.58 to 1.96) | x1.77 | x0.97 |
+| 2346cfd | 0.62 | 12 | x1.46 (1.23 to 1.70) | x1.40 (1.29 to 1.53) | x0.97 (0.65 to 1.41) |
+| all three | | 29 | x1.74 (1.54 to 1.94) | x1.76, worse on 28 | x0.88 (0.69 to 1.10) |
+
+Every later drive is worse than the earlier ones. The weave falls in the order the push was given back, although the drives
+are in time order. A truck that simply changed with time would not give that order.
+**Limits.** Few drives (5 before, 7 after), 90 % ranges are over stretches, not drives. The motion sensor came in with 4fd26a0 as
+well, so push and sensor are not separated. 48cb508 (0.5, wheel reading) does not fit neatly: x0.95 by lane, x1.31 by gyro, only 4
+stretches. A control below 40 mph, where all builds steer the same, failed for lack of data. 4fd26a0 was 4 mph slower.
+
+## 11. The simulator does not reproduce that
+- My main simulated truck had too much play in the wheel reading. With the Dec 16-18 steering on a Dec 16-18 drive it gives 2.5 times
+  the recorded quick motion (15.5 against 6.2). Earlier statements that the motion sensor is needed at 45-62 mph rest on it.
+- On four trucks that do replay the drives, the Dec 16-18 steering against 2346cfd: weave -11 to -25 % on the tuning drives but +6,
+  -1 and -18 % on the held-back ones; jitter -16 to -26 %; quick +28 to +59 %. The road shows a larger gain and no extra quick motion.
+- Look-ahead with the wheel reading on straight road looked good on the tuning drives (weave -29 to -33 %, jitter -16 to -29 %).
+  On the held-back ones the weave gain is -7, -17 and -20 %, on faint lines -3 to -10 %. **Rejected.**
+Three tuning rounds now looked better on the tuning drives than elsewhere. The road comparison is the stronger evidence.
 
 Correction to section 4: "largest swing -2 %" on faint lines is a typical value. On single 25 s pieces the largest swing
 grew by up to 15 cm there (worse on 24 of 44), and up to 9 cm on the 8 held-back drives (worse on 6 of 22).
