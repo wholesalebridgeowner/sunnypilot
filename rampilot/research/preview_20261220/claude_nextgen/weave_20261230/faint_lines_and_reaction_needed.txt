@@ -1,0 +1,24 @@
+cross n 16 | lane reading -19% (better 10) | truck's own turning -19% (better 8), median 5.2 -> 4.0 cm/s2
+   steadier lane reading, half  reading noise 0.7 cm, 0.25 m jumps in 0.25 s 0.0% of time | lane reading -19% (5/8) 6.4 -> 4.8 cm | own turning -19% (4/8)
+   jumpier lane reading, half   reading noise 1.2 cm, 0.25 m jumps in 0.25 s 0.0% of time | lane reading -19% (5/8) 7.4 -> 5.0 cm | own turning -19% (4/8)
+faint n 44 | lane reading -9% (better 37) | truck's own turning -25% (better 44), median 8.1 -> 6.3 cm/s2
+   steadier lane reading, half  reading noise 3.1 cm, 0.25 m jumps in 0.25 s 1.7% of time | lane reading -16% (21/22) 8.6 -> 6.7 cm | own turning -25% (22/22)
+   jumpier lane reading, half   reading noise 7.6 cm, 0.25 m jumps in 0.25 s 5.4% of time | lane reading -1% (16/22) 14.6 -> 14.0 cm | own turning -24% (22/22)
+held n 22 | lane reading -33% (better 20) | truck's own turning -32% (better 22), median 7.0 -> 5.3 cm/s2
+   steadier lane reading, half  reading noise 0.9 cm, 0.25 m jumps in 0.25 s 0.0% of time | lane reading -44% (11/11) 7.7 -> 4.6 cm | own turning -43% (11/11)
+   jumpier lane reading, half   reading noise 1.5 cm, 0.25 m jumps in 0.25 s 0.0% of time | lane reading -19% (9/11) 5.7 -> 4.4 cm | own turning -17% (11/11)
+tune n 12 | lane reading -31% (better 12) | truck's own turning -35% (better 11), median 6.2 -> 4.1 cm/s2
+   steadier lane reading, half  reading noise 1.3 cm, 0.25 m jumps in 0.25 s 0.0% of time | lane reading -35% (6/6) 8.1 -> 5.8 cm | own turning -45% (6/6)
+   jumpier lane reading, half   reading noise 1.5 cm, 0.25 m jumps in 0.25 s 0.0% of time | lane reading -26% (6/6) 6.1 -> 4.3 cm | own turning -22% (5/6)
+faint  reaction x0.15 | lane reading   +7% better 18/44 | own turning   +1% better 22 | quick   -0% jitter  -6% worst  +1%
+faint  reaction x0.00 | lane reading  +12% better 14/44 | own turning  +11% better 19 | quick   +5% jitter  -6% worst  +1%
+faint  reaction x0.50 | lane reading   -3% better 27/44 | own turning  -15% better 36 | quick   -5% jitter  -6% worst  -1%
+faint  reaction x0.30 | lane reading   +2% better 22/44 | own turning   -7% better 29 | quick   -3% jitter  -6% worst  +0%
+faint  reaction x1.00 | lane reading   -9% better 37/44 | own turning  -25% better 44 | quick  -10% jitter  -6% worst  -3%
+faint  reaction x0.75 | lane reading   -7% better 33/44 | own turning  -21% better 43 | quick   -8% jitter  -6% worst  -3%
+held   reaction x0.15 | lane reading   +8% better 10/22 | own turning   +9% better 9 | quick   +4% jitter  -2% worst  +7%
+held   reaction x0.00 | lane reading  +21% better 7/22 | own turning  +20% better 9 | quick   +6% jitter  -3% worst +16%
+held   reaction x0.50 | lane reading  -19% better 17/22 | own turning  -15% better 16 | quick   -1% jitter  -1% worst  -7%
+held   reaction x0.30 | lane reading   -5% better 12/22 | own turning   -2% better 11 | quick   +2% jitter  -1% worst  +0%
+held   reaction x1.00 | lane reading  -33% better 20/22 | own turning  -32% better 22 | quick   -9% jitter  -1% worst -14%
+held   reaction x0.75 | lane reading  -31% better 19/22 | own turning  -26% better 21 | quick   -6% jitter  -1% worst -12%

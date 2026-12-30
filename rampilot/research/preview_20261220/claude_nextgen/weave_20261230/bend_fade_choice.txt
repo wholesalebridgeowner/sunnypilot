@@ -1,0 +1,18 @@
+tune    both, no fade            inside: median  -0.5 most  +5.9 | outside: median  -2.9 most  +3.1 | over 5 cm 1 of 12 | slow -31% quick -15% jit -6%
+tune    look-ahead alone         inside: median  -3.5 most  +1.9 | outside: median  -5.0 most  +6.2 | over 5 cm 1 of 12 | slow -45% quick +4% jit +14%
+tune    softer push alone        inside: median  +6.4 most +11.0 | outside: median  +4.5 most +11.1 | over 5 cm 7 of 12 | slow +36% quick -16% jit -15%
+tune    both, fade .2-.5         inside: median  -0.4 most  +4.7 | outside: median  -2.9 most  +3.1 | over 5 cm 0 of 12 | slow -31% quick -14% jit -5%
+tune    both, fade .15-.35       inside: median  -0.2 most  +3.5 | outside: median  -2.6 most  +3.1 | over 5 cm 0 of 12 | slow -31% quick -13% jit -5%
+tune    both, fade .15-.35 3 s   inside: median  -0.0 most  +3.9 | outside: median  -2.3 most  +3.1 | over 5 cm 0 of 12 | slow -30% quick -12% jit -4%
+tuneb   both, no fade            inside: median  +3.9 most +11.9 | outside: median  -5.0 most  -2.9 | over 5 cm 1 of 2 | slow -18% quick -12% jit -2%
+tuneb   look-ahead alone         inside: median  +3.5 most +10.9 | outside: median  -9.4 most  -3.3 | over 5 cm 1 of 2 | slow -42% quick +3% jit +7%
+tuneb   softer push alone        inside: median  +5.5 most  +8.7 | outside: median  -2.4 most  -0.4 | over 5 cm 1 of 2 | slow +6% quick -30% jit -10%
+tuneb   both, fade .2-.5         inside: median  +3.4 most  +6.7 | outside: median  -5.2 most  -2.9 | over 5 cm 1 of 2 | slow -31% quick -15% jit -8%
+tuneb   both, fade .15-.35       inside: median  +3.1 most  +6.1 | outside: median  -5.3 most  -2.9 | over 5 cm 1 of 2 | slow -37% quick -12% jit -10%
+tuneb   both, fade .15-.35 3 s   inside: median  +3.3 most  +6.5 | outside: median  -5.3 most  -2.9 | over 5 cm 1 of 2 | slow -35% quick -13% jit -10%
+tunem   both, no fade            inside: median  -1.2 most +17.3 | outside: median  -2.2 most  +8.7 | over 5 cm 5 of 25 | slow -32% quick -13% jit -5%
+tunem   look-ahead alone         inside: median  -1.1 most +10.4 | outside: median  -4.0 most  +6.2 | over 5 cm 8 of 25 | slow -44% quick +5% jit +13%
+tunem   softer push alone        inside: median  +4.4 most +13.2 | outside: median  +2.7 most +11.1 | over 5 cm 12 of 25 | slow +32% quick -15% jit -14%
+tunem   both, fade .2-.5         inside: median  -1.0 most +13.2 | outside: median  -2.2 most  +8.7 | over 5 cm 4 of 25 | slow -33% quick -13% jit -5%
+tunem   both, fade .15-.35       inside: median  -0.4 most +12.8 | outside: median  -2.1 most  +8.2 | over 5 cm 4 of 25 | slow -33% quick -12% jit -5%
+tunem   both, fade .15-.35 3 s   inside: median  -0.4 most +12.1 | outside: median  -2.1 most  +8.1 | over 5 cm 4 of 25 | slow -33% quick -12% jit -5%

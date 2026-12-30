@@ -1,0 +1,53 @@
+## held: 22 pieces
+2346cfd                                        | slow  7.46 | quick  6.23 | fast  3.13 | jit  7.47 | wheel  1.49 | worst 19.97
+frozen | fitted truck                          | slow  4.46  -33%  2/22 | quick  5.23   -9%  4/22 | fast  2.95   -2%  3/22 | jit  7.31   -1% 10/22 | wheel  1.57   -4%  8/22 | worst 19.17  -14%  6/22
+  look-ahead alone                             | slow  4.02  -39%  2/22 | quick  5.89   +1% 11/22 | fast  3.11   +1% 12/22 | jit  8.10  +14% 20/22 | wheel  1.55   -4% 11/22 | worst 20.22  -10% 12/22
+  softer push alone                            | slow  7.89  +15% 16/22 | quick  3.81  -18%  5/22 | fast  2.87   -2%  7/22 | jit  6.23  -15%  0/22 | wheel  1.25  -15%  5/22 | worst 21.99   +5% 13/22
+  12/29 push                                   | slow  6.75   -6%  5/22 | quick  7.04   +6% 14/22 | fast  3.29   +1%  6/22 | jit  7.86   +8% 20/22 | wheel  1.52   +2%  9/22 | worst 19.71   -3% 12/22
+  59f3892                                      | slow  7.68   +3% 14/22 | quick  5.00   -6%  5/22 | fast  2.98   -1%  3/22 | jit  7.18   -4%  2/22 | wheel  1.49   -5%  6/22 | worst 20.00   +2% 12/22
+   weave cm per piece now   :  8.3  9.2  7.2  5.7  5.3  2.8  2.6 10.8  8.6  6.5  7.7  6.7  2.9  8.6  2.8 13.2  7.5  8.0  7.1 11.2  7.4  8.0
+   weave cm per piece frozen:  8.0  5.5  4.6  4.4  3.9  3.0  2.4  7.9  6.6  2.3  4.0  4.7  4.4  5.2  1.2 13.2  2.0  3.7  6.2  9.6  4.5  4.0
+## heldb: 10 pieces
+2346cfd                                        | slow 11.25 | quick  8.10 | fast  5.55 | jit  9.26 | wheel  3.76 | worst 55.04
+frozen | fitted truck                          | slow 10.34  -10%  2/10 | quick  7.83   -2%  5/10 | fast  5.36   -0%  3/10 | jit  9.19   +0%  3/10 | wheel  3.33   -1%  5/10 | worst 55.53   -3%  4/10
+   change toward the inside, cm per bend: +3 -3 +0 +7 +4 +4 +2 -1 +0 -1 | toward the outside: -2 -2 +0 -8 -1 +5 -3 -8 -2 -3 | widest inside 108 -> 108 outside 59 -> 57
+## tune: 12 pieces
+2346cfd                                        | slow  7.45 | quick  4.86 | fast  3.53 | jit  8.41 | wheel  1.33 | worst 25.02
+frozen | fitted truck                          | slow  5.33  -32%  0/12 | quick  4.23  -11%  3/12 | fast  3.51   -3%  3/12 | jit  7.76   -4%  3/12 | wheel  1.27   -2%  5/12 | worst 24.60  -16%  2/12
+  look-ahead alone                             | slow  3.84  -44%  1/12 | quick  4.95   +8%  8/12 | fast  3.53   -0%  3/12 | jit  8.98  +15% 12/12 | wheel  1.39  +13%  6/12 | worst 21.62  -18%  4/12
+  softer push alone                            | slow  9.66  +36% 11/12 | quick  4.15  -16%  3/12 | fast  3.51   -1%  3/12 | jit  7.31  -14%  1/12 | wheel  1.34   -5%  6/12 | worst 32.31  +25% 10/12
+  12/29 push                                   | slow  5.30  -23%  1/12 | quick  5.36  +15%  9/12 | fast  3.53   +1%  6/12 | jit  9.22  +11% 12/12 | wheel  1.35  +16%  7/12 | worst 23.00  -16%  2/12
+  59f3892                                      | slow  8.55  +11% 10/12 | quick  4.61   -7%  3/12 | fast  3.55   -0%  4/12 | jit  8.03   -5%  0/12 | wheel  1.35   -6%  3/12 | worst 26.43   +8% 10/12
+   weave cm per piece now   :  4.3  8.1  5.6  4.1  4.0  7.2  7.7  5.7  9.4  8.2  8.1  9.9
+   weave cm per piece frozen:  1.8  5.1  2.8  2.9  3.9  5.7  5.6  4.4  6.3  6.9  5.9  5.6
+## tuneb: 2 pieces
+2346cfd                                        | slow  7.67 | quick  9.89 | fast  4.20 | jit  9.13 | wheel  2.23 | worst 36.68
+frozen | fitted truck                          | slow  5.94  -29%  0/2 | quick  8.45  -14%  0/2 | fast  4.10   -3%  0/2 | jit  8.22  -10%  0/2 | wheel  2.02   -9%  0/2 | worst 37.29   +6%  1/2
+   change toward the inside, cm per bend: +0 +9 | toward the outside: -7 -3 | widest inside 77 -> 77 outside 53 -> 46
+## tunem: 25 pieces
+2346cfd                                        | slow  7.71 | quick  4.33 | fast  3.45 | jit  7.74 | wheel  1.44 | worst 24.35
+frozen | fitted truck                          | slow  5.41  -34%  0/25 | quick  4.03  -10%  6/25 | fast  3.23   -3%  4/25 | jit  7.33   -4%  8/25 | wheel  1.32  -10%  5/25 | worst 22.30  -17%  5/25
+  look-ahead alone                             | slow  4.22  -44%  2/25 | quick  4.80   +6% 17/25 | fast  3.26   -1%  8/25 | jit  8.92  +13% 24/25 | wheel  1.40   -3%  8/25 | worst 23.13  -16%  7/25
+  softer push alone                            | slow  9.63  +28% 21/25 | quick  3.88  -16%  7/25 | fast  3.41   -1%  6/25 | jit  6.42  -14%  2/25 | wheel  1.35   -9% 12/25 | worst 29.48  +19% 20/25
+  12/29 push                                   | slow  6.28  -19%  1/25 | quick  4.57  +10% 19/25 | fast  3.43   +0% 11/25 | jit  8.59   +8% 23/25 | wheel  1.44   +6% 10/25 | worst 22.42  -12%  4/25
+  59f3892                                      | slow  8.77   +9% 19/25 | quick  4.36   -4%  5/25 | fast  3.42   -0%  5/25 | jit  7.20   -4%  1/25 | wheel  1.42   -2% 10/25 | worst 25.99   +6% 18/25
+   weave cm per piece now   :  4.3  7.4  6.7  8.1  9.4  5.6  4.1  9.6  4.0  8.7  7.2  7.7  5.7 11.6  9.2 10.0  8.8  8.0  8.2  5.4  8.6  9.9  6.7  6.1  4.0
+   weave cm per piece frozen:  1.8  3.2  2.5  5.1  5.4  2.8  2.9  6.9  3.9  7.3  5.7  5.6  4.4  9.6  6.4  5.5  6.0  6.8  6.9  3.8  6.9  5.6  4.9  3.8  2.3
+## cross: 16 pieces
+2346cfd                                        | slow  7.33 | quick  3.21 | fast  2.72 | jit  5.80 | wheel  0.74 | worst 20.52
+frozen | fitted truck                          | slow  4.74  -21%  0/16 | quick  2.96  -11%  1/16 | fast  2.66   -1%  4/16 | jit  5.85   +4%  7/16 | wheel  0.75   -6%  4/16 | worst 18.70   -8%  3/16
+  look-ahead alone                             | slow  4.33  -28%  0/16 | quick  2.96  -11%  2/16 | fast  2.71   +2%  5/16 | jit  5.99  +11% 10/16 | wheel  0.76   -3%  4/16 | worst 18.73  -10%  3/16
+  softer push alone                            | slow  7.40   +7%  8/16 | quick  3.47   +3%  5/16 | fast  2.68   -2%  1/16 | jit  5.79   -5%  0/16 | wheel  0.71   -4%  5/16 | worst 21.19   +4%  7/16
+  12/29 push                                   | slow  6.66   -5%  0/16 | quick  3.26   +0%  6/16 | fast  2.76   +1%  8/16 | jit  5.92   +4% 10/16 | wheel  0.81   +4%  7/16 | worst 19.95   -2%  0/16
+  59f3892                                      | slow  7.40   +2%  8/16 | quick  3.26   +1%  5/16 | fast  2.70   -0%  0/16 | jit  5.79   -2%  0/16 | wheel  0.72   -2%  3/16 | worst 20.60   +1%  5/16
+   weave cm per piece now   :  9.6  3.3  3.1  9.9  8.2  6.0  8.1  6.3  4.4  3.1  7.3  7.3  8.3  7.4  7.4  6.8
+   weave cm per piece frozen:  8.7  3.3  3.1  8.3  5.6  2.4  5.1  4.0  4.4  3.1  3.9  4.2  7.8  7.4  7.4  6.7
+## faint: 44 pieces
+2346cfd                                        | slow 11.64 | quick  4.64 | fast  3.79 | jit  8.19 | wheel  1.56 | worst 69.67
+frozen | fitted truck                          | slow 10.64  -10%  6/44 | quick  4.27  -10% 11/44 | fast  3.64   -3%  4/44 | jit  7.48   -6%  7/44 | wheel  1.48   -8% 15/44 | worst 67.63   -3% 17/44
+  look-ahead alone                             | slow 10.31  -15% 11/44 | quick  4.85   +4% 24/44 | fast  3.59   -2% 11/44 | jit  9.13  +13% 39/44 | wheel  1.47   -5% 17/44 | worst 68.09   -4% 16/44
+  softer push alone                            | slow 12.39  +20% 33/44 | quick  4.00   -9% 11/44 | fast  3.81   +0% 13/44 | jit  7.08  -15%  3/44 | wheel  1.43   -7% 14/44 | worst 70.16   +3% 25/44
+  12/29 push                                   | slow 10.60   -4% 12/44 | quick  5.05  +10% 35/44 | fast  3.76   +0% 15/44 | jit  9.05  +10% 43/44 | wheel  1.58   +5% 27/44 | worst 65.86   -3% 16/44
+  59f3892                                      | slow 11.92   +4% 30/44 | quick  4.34   -4%  8/44 | fast  3.77   -0%  7/44 | jit  7.69   -5%  2/44 | wheel  1.49   -4%  9/44 | worst 70.43   +1% 19/44
+   weave cm per piece now   :  7.4 22.9 10.7  7.2 20.5  9.7  4.9  6.9 13.7  7.3  8.3 16.6 13.1 11.9 18.9  7.7 12.0  9.5  4.5  5.2 22.0 13.6  4.5 12.4 13.2  2.6  9.9 15.8 13.4 18.5 17.1  8.9 11.6 15.6  3.2 11.2 17.7 11.7 22.1 10.3 10.7 14.7  5.6 15.5
+   weave cm per piece frozen:  4.7 24.5  9.7  6.6 20.6  5.5  4.0  4.4 15.3  9.7  6.1 13.6 12.0  9.0 18.2  7.3 11.3  9.2  3.9  4.4 20.8 13.0  2.9 12.0 12.8  1.3  9.5 15.6 12.3 17.7 16.0  8.4 11.2 14.6  5.5  8.7 18.7  9.1 19.9 12.1 10.1 13.6  5.4 15.0

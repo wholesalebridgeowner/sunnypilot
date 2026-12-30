@@ -1,0 +1,19 @@
+cross 2346cfd                                  | slow  7.33 | quick  3.21 | fast  2.72 | jit  5.80 | wheel  0.74 | worst 20.52
+  tuning formula                               | slow  4.74  -21%  0/16 | quick  2.96  -11%  1/16 | fast  2.66   -1%  4/16 | jit  5.85   +4%  7/16 | wheel  0.75   -6%  4/16 | worst 18.70   -8%  3/16
+  branch code                                  | slow  4.74  -21%  0/16 | quick  2.96  -11%  1/16 | fast  2.66   -1%  4/16 | jit  5.85   +4%  7/16 | wheel  0.75   -6%  4/16 | worst 18.70   -8%  3/16
+faint 2346cfd                                  | slow 11.64 | quick  4.64 | fast  3.79 | jit  8.19 | wheel  1.56 | worst 69.67
+  tuning formula                               | slow 10.64  -10%  6/44 | quick  4.27  -10% 11/44 | fast  3.64   -3%  4/44 | jit  7.48   -6%  7/44 | wheel  1.48   -8% 15/44 | worst 67.63   -3% 17/44
+  branch code                                  | slow 10.64  -10%  6/44 | quick  4.35   -9% 11/44 | fast  3.64   -3%  4/44 | jit  7.48   -6%  7/44 | wheel  1.48   -8% 15/44 | worst 69.18   -2% 17/44
+held 2346cfd                                   | slow  7.46 | quick  6.23 | fast  3.13 | jit  7.47 | wheel  1.49 | worst 19.97
+  tuning formula                               | slow  4.46  -33%  2/22 | quick  5.23   -9%  4/22 | fast  2.95   -2%  3/22 | jit  7.31   -1% 10/22 | wheel  1.57   -4%  8/22 | worst 19.17  -14%  6/22
+  branch code                                  | slow  4.46  -33%  2/22 | quick  5.23   -9%  4/22 | fast  2.95   -2%  3/22 | jit  7.31   -1% 10/22 | wheel  1.57   -4%  8/22 | worst 19.17  -14%  6/22
+heldb 2346cfd                                  | slow 11.25 | quick  8.10 | fast  5.55 | jit  9.26 | wheel  3.76 | worst 55.04
+  tuning formula                               | slow 10.34  -10%  2/10 | quick  7.83   -2%  5/10 | fast  5.36   -0%  3/10 | jit  9.19   +0%  3/10 | wheel  3.33   -1%  5/10 | worst 55.53   -3%  4/10
+  branch code                                  | slow 10.34  -10%  2/10 | quick  7.81   -2%  5/10 | fast  5.36   -0%  3/10 | jit  9.19   +0%  3/10 | wheel  3.33   -1%  5/10 | worst 54.48   -3%  4/10
+path_shift against the tuning code: 30120 paths, largest difference 7.2e-09 1/m | p_scale: 2.2e-16
+tune 2346cfd                                   | slow  7.22 | quick  4.77 | fast  3.51 | jit  8.48 | wheel  1.41 | worst 25.37
+  tuning formula                               | slow  5.50  -31%  0/12 | quick  4.22  -13%  3/12 | fast  3.51   -3%  3/12 | jit  7.71   -5%  3/12 | wheel  1.28   -2%  6/12 | worst 25.14  -15%  3/12
+  branch code                                  | slow  5.50  -31%  0/12 | quick  4.22  -13%  3/12 | fast  3.51   -3%  3/12 | jit  7.71   -5%  3/12 | wheel  1.28   -2%  6/12 | worst 25.14  -15%  3/12
+tunem 2346cfd                                  | slow  7.52 | quick  4.32 | fast  3.45 | jit  7.78 | wheel  1.46 | worst 24.79
+  tuning formula                               | slow  5.36  -33%  0/25 | quick  4.08  -12%  5/25 | fast  3.22   -3%  4/25 | jit  7.32   -5%  7/25 | wheel  1.31  -10%  6/25 | worst 23.31  -16%  6/25
+  branch code                                  | slow  5.51  -28%  1/25 | quick  4.06  -12%  5/25 | fast  3.25   -3%  4/25 | jit  7.32   -5%  7/25 | wheel  1.31   -9%  6/25 | worst 23.96  -13%  7/25
