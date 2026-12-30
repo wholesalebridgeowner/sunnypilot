@@ -85,6 +85,7 @@ class Controls(ControlsExt, ModelStateBase):
     self.pose_age = math.inf  # s since the last livePose
     # RamPilot: lets go in time when the steering is at its limit or running after it (rampilot_limit_unwind.py)
     self.limit_unwind = rampilot_limit_unwind.LimitUnwind() if rampilot_limit_unwind.applies(self.CP) else None
+    self.path_age = self.sent_age = math.inf  # s since the last modelV2 and the last carOutput
 
   def update(self):
     self.sm.update(15)
@@ -96,6 +97,8 @@ class Controls(ControlsExt, ModelStateBase):
       self.pose_age = 0.0
     else:
       self.pose_age += rampilot_pose_feedback.DT
+    self.path_age = 0.0 if self.sm.updated["modelV2"] else self.path_age + rampilot_limit_unwind.DT
+    self.sent_age = 0.0 if self.sm.updated["carOutput"] else self.sent_age + rampilot_limit_unwind.DT
 
   def state_control(self):
     CS = self.sm['carState']
@@ -203,9 +206,10 @@ class Controls(ControlsExt, ModelStateBase):
                                  self.LaC.torque_params.latAccelFactor, 0.0 if in_lane_change else rampilot_handoff.lane_offset(model_v2))
       self.LaC.rampilot_yielding = self.handoff.holding_back
     if self.limit_unwind is not None:
+      path_ok = self.sm.all_checks(['modelV2', 'carOutput']) and rampilot_limit_unwind.fresh(self.path_age, self.sent_age)
       steer = self.limit_unwind.apply(CC.latActive and not self.LaC.extension._nnlc_enabled and not in_lane_change, CS.vEgo, steer,
                                       self.sm['carOutput'].actuatorsOutput.torque, lac_log, self.LaC.torque_params.latAccelFactor,
-                                      self.desired_curvature, model_v2 if self.sm.all_checks(['modelV2', 'carOutput']) else None)
+                                      self.desired_curvature, model_v2 if path_ok else None)
     actuators.torque = float(steer)
     actuators.steeringAngleDeg = float(steeringAngleDeg)
     # Ensure no NaNs/Infs
