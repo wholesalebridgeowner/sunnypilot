@@ -223,6 +223,25 @@ class TestRunsInControlsd:
       prev = c.desired_curvature
     assert n > 20
 
+  @pytest.mark.parametrize("v", [20.5, 22.0, 26.0])
+  @pytest.mark.parametrize("side, sign", [("right", 1), ("left", -1)])
+  def test_nothing_added_on_the_last_cycle_the_lane_change_step_limits(self, monkeypatch, v, side, sign):   # Codex review, 12/30
+    from cereal import log
+    from openpilot.selfdrive.controls.lib import rampilot_lane_change as rlc
+    c = _controls(monkeypatch); _loop(c, 1.5, v=v, rate=sign * 0.001)
+    c.sm["modelV2"].meta.laneChangeState = log.LaneChangeState.laneChangeStarting
+    c.sm["modelV2"].meta.laneChangeDirection = getattr(log.LaneChangeDirection, side)
+    _loop(c, 1.0, v=v, rate=sign * 0.001, request=sign * 0.3)
+    c.sm["modelV2"].meta.laneChangeState = log.LaneChangeState.off
+    ends = 0
+    for i in range(130):
+      limited, prev = c.lc_smoother.active, c.desired_curvature
+      _loop(c, 0.01, v=v, rate=sign * 0.001, request=0.0 if i < 99 else sign * 0.1)
+      if limited:
+        assert abs(c.desired_curvature - prev) * v ** 2 / 0.01 <= rlc.LC_MAX_LAT_JERK_BACK + 1e-3
+        ends += not c.lc_smoother.active
+    assert ends == 1 and c.desired_curvature * v ** 2 * sign > 0.1      # the last limited cycle was checked, and it comes back after
+
   @pytest.mark.parametrize("seed", range(6))
   def test_never_adds_up_whatever_the_order_of_lane_changes_hands_and_requests(self, monkeypatch, seed):
     """Against the truck build on the same messages the request differs by no more than the cap, at every cycle."""

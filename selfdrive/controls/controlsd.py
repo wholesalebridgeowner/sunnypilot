@@ -166,6 +166,7 @@ class Controls(ControlsExt, ModelStateBase):
     lc_finishing = model_v2.meta.laneChangeState == LaneChangeState.laneChangeFinishing
     lc_direction = model_v2.meta.laneChangeDirection
     lc_side = LC_RIGHT if lc_direction == LaneChangeDirection.right else LC_LEFT if lc_direction == LaneChangeDirection.left else LC_NONE
+    lc_limited = in_lane_change or self.lc_smoother.active  # RamPilot: also true on the last cycle that step limits
     if CC.latActive:
       new_desired_curvature = self.lc_smoother.update(in_lane_change, CS.vEgo, self.desired_curvature, new_desired_curvature,
                                                       direction=lc_side, finishing=lc_finishing)
@@ -184,7 +185,7 @@ class Controls(ControlsExt, ModelStateBase):
       # nothing is added while the lane-change step limits the request: it starts from the last request, so a shift would add
       # up cycle by cycle, and its rate limit has to cover the whole request
       new_desired_curvature += self.look_ahead.update(CC.latActive and not self.LaC.extension._nnlc_enabled, CS.vEgo, new_desired_curvature,
-                                                      path, hands_on, in_lane_change or self.lc_smoother.active)
+                                                      path, hands_on, lc_limited)
       self.LaC.rampilot_straight = self.look_ahead.straight
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
