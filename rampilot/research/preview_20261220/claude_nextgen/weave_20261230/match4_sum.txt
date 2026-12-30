@@ -1,0 +1,32 @@
+500 m, roads of 472+46f, closest speed within 2 mph
+  all since Dec 19 / Dec16-18    n 23 (7 later, 5 earlier drives) mph 44-55 | lane x1.86 [1.47 2.18] gyro x1.84 [1.51 2.10] worse 23 | quick x0.81 [0.62 1.12]
+  4fd26a0 / Dec16-18             n  5 (2 later, 4 earlier drives) mph 45-55 | lane x1.98 [1.95 2.08] gyro x2.00 [1.63 2.11] worse 5 | quick x0.87 [0.56 0.97]
+  59f3892 / Dec16-18             n 17 (3 later, 5 earlier drives) mph 45-55 | lane x1.86 [1.39 2.11] gyro x1.95 [1.64 2.12] worse 17 | quick x0.91 [0.69 1.30]
+  2346cfd / Dec16-18             n  8 (3 later, 2 earlier drives) mph 44-49 | lane x1.66 [1.19 2.16] gyro x1.39 [1.25 1.55] worse 8 | quick x0.92 [0.50 1.50]
+  2346cfd / 59f3892              n  6 (2 later, 1 earlier drives) mph 48-50 | lane x0.86 [0.82 1.11] gyro x0.94 [0.88 0.95] worse 2 | quick x0.77 [0.68 0.79]
+  48cb508 / Dec16-18             n 2
+  since Dec 19 / Dec16-18, 56-62 n 0
+500 m, roads of 459+458, closest speed within 2 mph
+  all since Dec 19 / Dec16-18    n 21 (7 later, 5 earlier drives) mph 44-55 | lane x1.73 [1.26 2.04] gyro x1.94 [1.39 2.22] worse 20 | quick x0.74 [0.57 1.06]
+  4fd26a0 / Dec16-18             n  5 (1 later, 3 earlier drives) mph 49-55 | lane x2.15 [2.15 2.15] gyro x2.54 [2.54 2.54] worse 5 | quick x1.32 [1.32 1.32]
+  59f3892 / Dec16-18             n 17 (3 later, 5 earlier drives) mph 48-56 | lane x1.59 [0.91 1.88] gyro x1.89 [1.38 2.09] worse 16 | quick x0.82 [0.68 0.90]
+  2346cfd / Dec16-18             n  6 (3 later, 2 earlier drives) mph 44-50 | lane x1.48 [1.43 1.51] gyro x1.33 [1.22 1.42] worse 6 | quick x0.60 [0.41 0.73]
+  2346cfd / 59f3892              n  3 (2 later, 1 earlier drives) mph 49-50 | lane x0.94 [0.91 1.01] gyro x1.07 [0.88 1.18] worse 2 | quick x1.06 [0.64 1.36]
+  48cb508 / Dec16-18             n  4 (1 later, 2 earlier drives) mph 48-50 | lane x1.24 [1.24 1.24] gyro x1.23 [1.23 1.23] worse 3 | quick x0.91 [0.91 0.91]
+  since Dec 19 / Dec16-18, 56-62 n 0
+650 m, roads of 472+46f, closest speed within 2 mph
+  all since Dec 19 / Dec16-18    n 16 (7 later, 5 earlier drives) mph 44-55 | lane x1.61 [1.51 1.79] gyro x1.53 [1.27 1.68] worse 15 | quick x0.97 [0.71 1.48]
+  4fd26a0 / Dec16-18             n 1
+  59f3892 / Dec16-18             n 14 (3 later, 5 earlier drives) mph 46-55 | lane x1.60 [1.51 1.65] gyro x1.59 [1.46 1.70] worse 13 | quick x1.03 [0.86 1.31]
+  2346cfd / Dec16-18             n  5 (3 later, 2 earlier drives) mph 44-49 | lane x1.58 [1.51 1.65] gyro x1.32 [0.81 1.63] worse 4 | quick x1.07 [0.45 1.55]
+  2346cfd / 59f3892              n  7 (3 later, 1 earlier drives) mph 45-61 | lane x0.94 [0.90 1.06] gyro x0.98 [0.93 1.05] worse 3 | quick x1.21 [1.07 1.53]
+  48cb508 / Dec16-18             n 1
+  since Dec 19 / Dec16-18, 56-62 n 0
+650 m, roads of 459+458, closest speed within 2 mph
+  all since Dec 19 / Dec16-18    n 14 (6 later, 5 earlier drives) mph 45-55 | lane x1.56 [1.22 1.74] gyro x1.40 [1.09 1.62] worse 11 | quick x0.58 [0.47 0.79]
+  4fd26a0 / Dec16-18             n  4 (1 later, 3 earlier drives) mph 45-55 | lane x1.85 [1.85 1.85] gyro x1.67 [1.67 1.67] worse 4 | quick x0.57 [0.57 0.57]
+  59f3892 / Dec16-18             n 12 (3 later, 5 earlier drives) mph 48-55 | lane x1.71 [1.29 1.84] gyro x1.52 [1.11 1.76] worse 11 | quick x0.53 [0.51 0.59]
+  2346cfd / Dec16-18             n  4 (3 later, 2 earlier drives) mph 45-50 | lane x1.08 [0.88 1.22] gyro x0.93 [0.83 0.98] worse 1 | quick x0.76 [0.52 0.96]
+  2346cfd / 59f3892              n 2
+  48cb508 / Dec16-18             n 2
+  since Dec 19 / Dec16-18, 56-62 n 0

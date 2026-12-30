@@ -90,7 +90,17 @@ up to 19 cm further inside (branch 13). The branch setting stays. The held-back 
   predicted yaw change over 1 s by 3.5 % (2.7, 1.5, 3.3, 6.7 % by drive). Modest evidence, no unique width.
 Together: some dependence on history, too little to size it. The score in section 7 hardly depends on it.
 
-## 10. On the road: the weave at 42-62 mph came with the weaker push, not with the faint lines
+## 10. On the road: more weave at 44-56 mph since Dec 19 (corrected after Codex #237)
+> **Three corrections to the table and text below.** Checked again with `match4.py`: four reference drives, 500 and 650 m, closest speed
+> within 2 mph, whole drives resampled (`match4_sum.txt`).
+> 1. **The speed range is 44-56 mph, not 42-62.** Stretches under 20 s are dropped, which caps 500 m at 56 mph. There is no matched pair at 56-62.
+> 2. **The order by push strength does not hold.** At matched speed 2346cfd against 59f3892 is x0.86 to x0.94 by lane reading and x0.94 to x1.07
+>    by gyro, on 3 to 7 stretches. 2346cfd against the Dec 16-18 builds is x1.08 to x1.66 by lane, x0.93 to x1.39 by gyro, on 4 to 8.
+> 3. **Quick motion is not unchanged.** The builds since Dec 19 have less of it: x0.58 to x0.97.
+>
+> What holds in all four versions: the builds since Dec 19 weave more than the Dec 16-18 ones, x1.56 to x1.86 by lane, x1.40 to x1.94 by
+> gyro, worse on 11 of 14 to 23 of 23. Which change did it stays open.
+
 Same 500 m of the same road, same direction, hands off, straight; each build against the Dec 16-18 builds (ca30163, 99fe323).
 Small-error push = small-error share x general share, 1.0 on the Dec 16-18 builds.
 
@@ -101,8 +111,7 @@ Small-error push = small-error share x general share, 1.0 on the Dec 16-18 build
 | 2346cfd | 0.62 | 12 | x1.46 (1.23 to 1.70) | x1.40 (1.29 to 1.53) | x0.97 (0.65 to 1.41) |
 | all three | | 29 | x1.74 (1.54 to 1.94) | x1.76, worse on 28 | x0.88 (0.69 to 1.10) |
 
-Every later drive is worse than the earlier ones. The weave falls in the order the push was given back, although the drives
-are in time order. A truck that simply changed with time would not give that order.
+Every later drive is worse than the earlier ones. (An argument from the order of the push stood here; withdrawn, see above.)
 **Limits.** Few drives (5 before, 7 after), 90 % ranges are over stretches, not drives. The motion sensor came in with 4fd26a0 as
 well, so push and sensor are not separated. 48cb508 (0.5, wheel reading) does not fit neatly: x0.95 by lane, x1.31 by gyro, only 4
 stretches. A control below 40 mph, where all builds steer the same, failed for lack of data. 4fd26a0 was 4 mph slower.
@@ -111,7 +120,7 @@ stretches. A control below 40 mph, where all builds steer the same, failed for l
 - My main simulated truck had too much play in the wheel reading. With the Dec 16-18 steering on a Dec 16-18 drive it gives 2.5 times
   the recorded quick motion (15.5 against 6.2). Earlier statements that the motion sensor is needed at 45-62 mph rest on it.
 - On four trucks that do replay the drives, the Dec 16-18 steering against 2346cfd: weave -11 to -25 % on the tuning drives but +6,
-  -1 and -18 % on the held-back ones; jitter -16 to -26 %; quick +28 to +59 %. The road shows a larger gain and no extra quick motion.
+  -1 and -18 % on the held-back ones; jitter -16 to -26 %; quick +28 to +59 %. The road shows a larger weave gap; its quick motion agrees in direction.
 - Look-ahead with the wheel reading on straight road looked good on the tuning drives (weave -29 to -33 %, jitter -16 to -29 %).
   On the held-back ones the weave gain is -7, -17 and -20 %, on faint lines -3 to -10 %. **Rejected.**
 Three tuning rounds now looked better on the tuning drives than elsewhere. The road comparison is the stronger evidence.
