@@ -160,3 +160,8 @@ A made-up 6 s lane change (quick45-w03 only): same jerk and torque, off plan by 
 where both are unusable). Release 0.5 m off centre: no overshoot, 0.3-0.8 cm more left after 8-12 s.
 **Not covered.** 62-65 mph (no held-back stretches), and the play in the wheel reading (section 11), so none of this clears it. The simulators see a small
 weave gain at best; the road comparison in section 10 is the reason to consider it, and it cannot say which of the three changes did it.
+
+**450 and 650 ms total delay with play .03, .06 and .10** (after Codex #242; dec16_build_450_650ms_and_play.txt; 75 stretches at 45-55.5 mph, tuning and held-back together).
+The side acceleration never leaves the recorded drive by 0.75 m/s^2: largest 0.34 at 450 ms and 0.59 at 650 ms, today's build 0.26 and 0.46. Weave -13 to -18 %.
+Quick motion goes up by 22 % (play .03) to 125 % (play .10) at 450 ms. But with play .10 and 450 ms the Dec 16-18 steering gives 10.2 on 458 where the
+drive recorded 6.2, and 11.3 on 462 against 7.6; play .03 gives 6.2 and 8.0. So that corner does not replay the drives it is used to judge.
