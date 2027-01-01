@@ -1,0 +1,6 @@
+12/26 ramp at 47 mph, six fits, nine truck versions; cm from the lane centre; new = the build, now = 2346cfd, old = the 12/16-12/18 steering
+ramp new  play 0.03 fitted 106 (after 7 s  48) | 9 versions: median 132 worst 195, after 7 s median  67 | +100/200/300 ms: 161 260 365
+ramp new  play 0.10 fitted 108 (after 7 s  53) | 9 versions: median 137 worst 195, after 7 s median  71 | +100/200/300 ms: 168 269 372
+ramp now  play 0.03 fitted 106 (after 7 s  48) | 9 versions: median 132 worst 195, after 7 s median  67 | +100/200/300 ms: 161 260 365
+ramp now  play 0.10 fitted 108 (after 7 s  53) | 9 versions: median 137 worst 195, after 7 s median  71 | +100/200/300 ms: 168 269 372
+ramp old  play 0.10 fitted 129 (after 7 s  79) | 9 versions: median 152 worst 209, after 7 s median  83 | +100/200/300 ms: 188 285 397

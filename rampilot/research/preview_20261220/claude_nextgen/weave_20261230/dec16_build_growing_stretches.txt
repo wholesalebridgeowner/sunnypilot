@@ -1,0 +1,33 @@
+Stretches whose 0.25-0.9 Hz side motion is over 2.5 times stronger in the last 10 s than in the first 10 s, all 13 drives
++0 ms quick22      n 105: today 5, build 5 | full torque (>.99): today 1, build 1
+     only on the build: drive 46f 50 mph share 0.00 | ratio 2.6 vs 2.2 | quick 6.3 vs 4.7 | peak 113 vs 106 cm | torque 0.38 vs 0.36
+     only on the build: drive 488 55 mph share 0.00 | ratio 3.5 vs 2.4 | quick 4.5 vs 3.2 | peak 112 vs 112 cm | torque 0.39 vs 0.30
+     only on the build: drive 488 55 mph share 0.02 | ratio 3.0 vs 1.9 | quick 3.3 vs 1.0 | peak 61 vs 66 cm | torque 0.27 vs 0.26
++0 ms quick45-w03  n 105: today 7, build 5 | full torque (>.99): today 0, build 0
+     only on the build: drive 488 55 mph share 0.00 | ratio 3.4 vs 2.3 | quick 5.5 vs 3.4 | peak 112 vs 112 cm | torque 0.38 vs 0.30
++0 ms lin-w03      n 105: today 7, build 6 | full torque (>.99): today 0, build 0
+     only on the build: drive 488 55 mph share 0.00 | ratio 3.6 vs 2.4 | quick 5.5 vs 3.6 | peak 112 vs 112 cm | torque 0.43 vs 0.30
++0 ms now-w03      n 105: today 8, build 10 | full torque (>.99): today 1, build 1
+     only on the build: drive 462 52 mph share 0.04 | ratio 2.8 vs 1.8 | quick 8.4 vs 4.5 | peak 45 vs 44 cm | torque 0.43 vs 0.30
+     only on the build: drive 475 60 mph share 0.66 | ratio 3.1 vs 2.2 | quick 15.4 vs 11.8 | peak 40 vs 44 cm | torque 0.56 vs 0.56
++200 ms quick45-w03  n 105: today 7, build 5 | full torque (>.99): today 1, build 1
++200 ms lin-w03      n 105: today 8, build 12 | full torque (>.99): today 0, build 0
+     only on the build: drive 462 52 mph share 0.06 | ratio 2.6 vs 1.5 | quick 10.9 vs 4.8 | peak 49 vs 47 cm | torque 0.55 vs 0.28
+     only on the build: drive 462 57 mph share 0.17 | ratio 3.0 vs 1.7 | quick 6.4 vs 6.3 | peak 44 vs 35 cm | torque 0.46 vs 0.27
+     only on the build: drive 472 49 mph share 0.18 | ratio 4.3 vs 2.4 | quick 14.6 vs 10.1 | peak 48 vs 44 cm | torque 0.74 vs 0.54
+     only on the build: drive 474 46 mph share 0.00 | ratio 3.8 vs 1.6 | quick 10.5 vs 6.4 | peak 58 vs 54 cm | torque 0.50 vs 0.39
+     only on the build: drive 474 50 mph share 0.01 | ratio 4.0 vs 2.1 | quick 7.1 vs 4.3 | peak 62 vs 58 cm | torque 0.50 vs 0.46
+     only on the build: drive 474 60 mph share 0.50 | ratio 2.9 vs 1.6 | quick 3.0 vs 2.9 | peak 65 vs 59 cm | torque 0.56 vs 0.49
+     only on the build: drive 47a 55 mph share 0.06 | ratio 2.6 vs 2.0 | quick 8.7 vs 7.0 | peak 46 vs 46 cm | torque 0.45 vs 0.42
+     only on the build: drive 480 55 mph share 0.03 | ratio 2.6 vs 1.8 | quick 6.8 vs 5.1 | peak 132 vs 126 cm | torque 0.52 vs 0.40
+     only on the build: drive 488 55 mph share 0.01 | ratio 2.8 vs 2.5 | quick 7.1 vs 4.6 | peak 112 vs 112 cm | torque 0.56 vs 0.36
++200 ms now-w03      n 105: today 9, build 14 | full torque (>.99): today 1, build 1
+     only on the build: drive 462 50 mph share 0.12 | ratio 3.0 vs 2.1 | quick 29.7 vs 18.1 | peak 31 vs 31 cm | torque 0.61 vs 0.44
+     only on the build: drive 472 49 mph share 0.00 | ratio 4.7 vs 2.1 | quick 7.9 vs 3.9 | peak 93 vs 101 cm | torque 0.43 vs 0.36
+     only on the build: drive 474 46 mph share 0.02 | ratio 4.6 vs 1.6 | quick 18.9 vs 6.1 | peak 52 vs 50 cm | torque 0.51 vs 0.35
+     only on the build: drive 475 60 mph share 0.67 | ratio 3.6 vs 1.6 | quick 26.3 vs 13.6 | peak 54 vs 52 cm | torque 0.58 vs 0.58
+     only on the build: drive 47a 58 mph share 0.33 | ratio 3.6 vs 2.0 | quick 11.7 vs 5.7 | peak 71 vs 60 cm | torque 0.46 vs 0.42
+     only on the build: drive 480 50 mph share 0.03 | ratio 6.5 vs 1.2 | quick 13.7 vs 5.3 | peak 75 vs 104 cm | torque 0.56 vs 0.41
+     only on the build: drive 483 51 mph share 0.03 | ratio 3.7 vs 1.4 | quick 15.4 vs 5.7 | peak 71 vs 102 cm | torque 0.53 vs 0.41
+     only on the build: drive 483 48 mph share 0.00 | ratio 3.8 vs 1.0 | quick 5.2 vs 1.6 | peak 48 vs 40 cm | torque 0.29 vs 0.24
+     only on the build: drive 488 55 mph share 0.01 | ratio 4.0 vs 1.5 | quick 10.6 vs 3.0 | peak 112 vs 112 cm | torque 0.50 vs 0.32

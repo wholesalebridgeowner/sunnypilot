@@ -130,3 +130,33 @@ Three tuning rounds now looked better on the tuning drives than elsewhere. The r
 
 Correction to section 4: "largest swing -2 %" on faint lines is a typical value. On single 25 s pieces the largest swing
 grew by up to 15 cm there (worse on 24 of 44), and up to 9 cm on the 8 held-back drives (worse on 6 of 22).
+
+## 12. The Dec 16-18 steering back on straight road at 45-55 mph (branch research/claude-dec16mid-65, 575bca154; offline, not road-tested)
+**What it is.** One share scales 2346cfd's three changes (softer push on small errors, 0.78 push share, motion-sensor reading). 0 = none of them,
+the Dec 16-18 steering; 1 = 2346cfd to the last bit. The share is 0 on straight road up to about 55 mph and 1 from about 65 mph and in bends
+(request or turn over 0.7 m/s^2, 0 under 0.35, held 1 s). No limit, monitoring or override change. 835 steering tests pass, 50 of them new.
+
+**Why the bend part.** A first version went by speed alone. On the 12/26 ramp (47 mph) it took the simulated truck 14-24 cm farther out than
+2346cfd. With the bend part the ramp result is the same as 2346cfd's. The bend limits were chosen with that one ramp in view.
+
+**Push and sensor separately** (dec16_push_and_sensor_separately.txt): the full push lowers the weave and raises jitter; the wheel reading lowers
+jitter and raises quick motion. Together, held-back drives, 45-55 mph, 42 stretches, against 2346cfd:
+
+| simulated truck | weave | quick back-and-forth | jitter | worst extra swing |
+|---|---|---|---|---|
+| quick22 | -17 % | +45 % | -22 % | +15 cm |
+| quick45-w03 | -11 % | +20 % | -17 % | +11 cm |
+| lin-w03 | -1 % | +35 % | -22 % | +14 cm |
+| now-w03 | +7 % | +25 % | -18 % | +15 cm |
+
+200 ms slower steering: weave -10, +7, -8 % and quick +34, +40, +64 % (no quick22 run).
+**Against it.** Stretches where the 0.25-0.9 Hz motion is over 2.5 times stronger at the end than at the start, 105 stretches, today's build against
+this one: 5/5, 7/5, 7/6, 8/10 as fitted; 7/5, 8/12, 9/14 at +200 ms. As fitted, 3, 1, 1 and 2 stretches are
+new; the others also grow today. By the rule "reject any growing oscillation" it does not pass, clearest on the two slow trucks at
++200 ms. Largest torque on the added ones 0.74 of the limit.
+**Crossings, lane change, release.** Speed swept through the blend at 1 and 2.5 m/s^2 over and over: average quick motion,
+swing and jitter never exceed the worse of steady 55 and steady 65 mph, at 0, 200 and 300 ms more delay (quick45-w03 and now-w03).
+A made-up 6 s lane change (quick45-w03 only): same jerk and torque, off plan by 1-10 cm less on average; the single worst stretch after a change is worse at +200 ms in one direction (627 against 535 cm,
+where both are unusable). Release 0.5 m off centre: no overshoot, 0.3-0.8 cm more left after 8-12 s.
+**Not covered.** 62-65 mph (no held-back stretches), and the play in the wheel reading (section 11), so none of this clears it. The simulators see a small
+weave gain at best; the road comparison in section 10 is the reason to consider it, and it cannot say which of the three changes did it.

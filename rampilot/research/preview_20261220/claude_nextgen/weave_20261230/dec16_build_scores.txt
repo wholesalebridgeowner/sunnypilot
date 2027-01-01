@@ -1,0 +1,77 @@
+Reproduction, 458 (steered by the Dec 16-18 law): recorded quick / turning against simulated 'old'
+  quick22      recorded 6.2 / 7.1, simulated 6.2 / 7.0
+  quick45-w03  recorded 6.2 / 7.1, simulated 6.2 / 7.1
+  lin-w03      recorded 6.2 / 7.1, simulated 6.3 / 7.1
+  now-w03      recorded 6.2 / 7.1, simulated 6.9 / 7.3
++  0 quick22      tuning    45-55.5    n 33 share of 2346cfd 0.03 | build weave -25%(31) turning -25%(32) quick +51%(2) jitter -27%(28) | peak -2.2 worst +10 cm | growing 0 vs 2 | step/20ms max 28 vs 87 | Dec16 law: weave -24% quick +53% jitter -28%
++  0 quick22      held back 45-55.5    n 42 share of 2346cfd 0.06 | build weave -17%(32) turning -24%(40) quick +45%(6) jitter -22%(39) | peak -0.8 worst +15 cm | growing 3 vs 1 | step/20ms max 71 vs 92 | Dec16 law: weave -17% quick +47% jitter -23%
++  0 quick22      held back weak lines n 30 share of 2346cfd 0.17 | build weave  -9%(22) turning -18%(27) quick +27%(8) jitter -18%(28) | peak +0.5 worst +15 cm | growing 2 vs 0 | step/20ms max 71 vs 92 | Dec16 law: weave -9% quick +31% jitter -21%
++  0 quick22      held back bends      n 14 share of 2346cfd 0.55 | build weave  -5%(11) turning  -2%(12) quick  +3%(5) jitter  -8%(11) | peak +1.6 worst +10 cm | growing 1 vs 1 | step/20ms max 90 vs 90 | Dec16 law: weave -6% quick +6% jitter -18%
++  0 quick45-w03  tuning    45-55.5    n 33 share of 2346cfd 0.03 | build weave -16%(29) turning -14%(30) quick +24%(6) jitter -18%(28) | peak -2.4 worst +13 cm | growing 2 vs 2 | step/20ms max 26 vs 94 | Dec16 law: weave -15% quick +24% jitter -19%
++  0 quick45-w03  held back 45-55.5    n 42 share of 2346cfd 0.06 | build weave -11%(29) turning -12%(37) quick +20%(8) jitter -17%(38) | peak -0.6 worst +11 cm | growing 1 vs 3 | step/20ms max 72 vs 96 | Dec16 law: weave -11% quick +21% jitter -18%
++  0 quick45-w03  held back weak lines n 30 share of 2346cfd 0.17 | build weave  -8%(21) turning -10%(27) quick +16%(9) jitter -14%(27) | peak -0.0 worst +11 cm | growing 1 vs 2 | step/20ms max 72 vs 96 | Dec16 law: weave -8% quick +18% jitter -18%
++  0 quick45-w03  held back bends      n 14 share of 2346cfd 0.56 | build weave  -2%(11) turning  -1%(10) quick  +0%(7) jitter  -7%(12) | peak -0.1 worst +8 cm | growing 1 vs 1 | step/20ms max 106 vs 106 | Dec16 law: weave -4% quick +6% jitter -14%
++  0 lin-w03      tuning    45-55.5    n 33 share of 2346cfd 0.03 | build weave -16%(26) turning  -4%(22) quick +43%(3) jitter -25%(29) | peak -2.2 worst +15 cm | growing 2 vs 3 | step/20ms max 26 vs 87 | Dec16 law: weave -14% quick +45% jitter -26%
++  0 lin-w03      held back 45-55.5    n 42 share of 2346cfd 0.06 | build weave  -1%(17) turning  +7%(16) quick +35%(1) jitter -22%(38) | peak -0.3 worst +14 cm | growing 2 vs 2 | step/20ms max 71 vs 92 | Dec16 law: weave -0% quick +37% jitter -23%
++  0 lin-w03      held back weak lines n 30 share of 2346cfd 0.17 | build weave  -1%(14) turning  +5%(12) quick +27%(4) jitter -18%(26) | peak -0.2 worst +14 cm | growing 2 vs 1 | step/20ms max 71 vs 92 | Dec16 law: weave -1% quick +32% jitter -22%
++  0 lin-w03      held back bends      n 14 share of 2346cfd 0.56 | build weave  +0%(6) turning  +1%(5) quick  +3%(4) jitter  -8%(11) | peak +0.3 worst +14 cm | growing 1 vs 1 | step/20ms max 99 vs 99 | Dec16 law: weave -0% quick +15% jitter -20%
++  0 now-w03      tuning    45-55.5    n 33 share of 2346cfd 0.03 | build weave -15%(23) turning  +3%(15) quick +31%(7) jitter -25%(29) | peak -1.4 worst +19 cm | growing 2 vs 2 | step/20ms max 27 vs 87 | Dec16 law: weave -13% quick +33% jitter -25%
++  0 now-w03      held back 45-55.5    n 42 share of 2346cfd 0.06 | build weave  +7%(18) turning +17%(11) quick +25%(6) jitter -18%(38) | peak +0.1 worst +15 cm | growing 3 vs 2 | step/20ms max 79 vs 91 | Dec16 law: weave +8% quick +25% jitter -19%
++  0 now-w03      held back weak lines n 30 share of 2346cfd 0.17 | build weave  +1%(16) turning +11%(9) quick +22%(7) jitter -16%(27) | peak -0.5 worst +15 cm | growing 3 vs 2 | step/20ms max 79 vs 91 | Dec16 law: weave +2% quick +25% jitter -18%
++  0 now-w03      held back bends      n 14 share of 2346cfd 0.56 | build weave  -2%(10) turning  +0%(7) quick  +2%(8) jitter  -7%(12) | peak -0.9 worst +9 cm | growing 3 vs 2 | step/20ms max 100 vs 100 | Dec16 law: weave +1% quick +14% jitter -15%
++200 quick45-w03  tuning    45-55.5    n 33 share of 2346cfd 0.04 | build weave -16%(30) turning -10%(27) quick +38%(1) jitter -19%(27) | peak -1.6 worst +11 cm | growing 2 vs 2 | step/20ms max 29 vs 95 | Dec16 law: weave -16% quick +40% jitter -20%
++200 quick45-w03  held back 45-55.5    n 42 share of 2346cfd 0.07 | build weave -10%(31) turning -10%(36) quick +34%(3) jitter -18%(32) | peak -0.5 worst +10 cm | growing 1 vs 3 | step/20ms max 76 vs 92 | Dec16 law: weave -10% quick +36% jitter -19%
++200 quick45-w03  held back weak lines n 30 share of 2346cfd 0.18 | build weave  -7%(22) turning  -9%(26) quick +26%(6) jitter -19%(25) | peak -0.4 worst +10 cm | growing 1 vs 2 | step/20ms max 76 vs 88 | Dec16 law: weave -8% quick +31% jitter -22%
++200 quick45-w03  held back bends      n 14 share of 2346cfd 0.56 | build weave  -3%(10) turning  -2%(11) quick  +3%(6) jitter  -9%(13) | peak -0.2 worst +6 cm | growing 1 vs 1 | step/20ms max 99 vs 99 | Dec16 law: weave -4% quick +15% jitter -21%
++200 lin-w03      tuning    45-55.5    n 33 share of 2346cfd 0.05 | build weave -13%(21) turning +12%(13) quick +41%(4) jitter -12%(22) | peak -2.3 worst +13 cm | growing 4 vs 3 | step/20ms max 52 vs 88 | Dec16 law: weave -10% quick +43% jitter -13%
++200 lin-w03      held back 45-55.5    n 42 share of 2346cfd 0.08 | build weave  +7%(14) turning +28%(10) quick +40%(6) jitter -12%(31) | peak +0.2 worst +25 cm | growing 4 vs 3 | step/20ms max 73 vs 91 | Dec16 law: weave +8% quick +46% jitter -12%
++200 lin-w03      held back weak lines n 30 share of 2346cfd 0.19 | build weave  +4%(13) turning +17%(9) quick +33%(8) jitter -12%(21) | peak -0.1 worst +25 cm | growing 3 vs 1 | step/20ms max 73 vs 91 | Dec16 law: weave +5% quick +40% jitter -15%
++200 lin-w03      held back bends      n 14 share of 2346cfd 0.56 | build weave  +4%(3) turning  +5%(3) quick  +4%(5) jitter  -9%(10) | peak +0.7 worst +24 cm | growing 1 vs 1 | step/20ms max 99 vs 99 | Dec16 law: weave +9% quick +14% jitter -19%
++200 now-w03      tuning    45-55.5    n 33 share of 2346cfd 0.06 | build weave -24%(28) turning -17%(22) quick +68%(6) jitter -18%(24) | peak -1.4 worst +20 cm | growing 3 vs 2 | step/20ms max 52 vs 88 | Dec16 law: weave -23% quick +86% jitter -19%
++200 now-w03      held back 45-55.5    n 42 share of 2346cfd 0.09 | build weave  -8%(28) turning  -4%(23) quick +64%(8) jitter -16%(32) | peak -0.8 worst +26 cm | growing 6 vs 2 | step/20ms max 69 vs 94 | Dec16 law: weave -7% quick +71% jitter -15%
++200 now-w03      held back weak lines n 30 share of 2346cfd 0.19 | build weave  -8%(20) turning  -3%(14) quick +68%(5) jitter -17%(25) | peak -2.1 worst +26 cm | growing 5 vs 2 | step/20ms max 69 vs 94 | Dec16 law: weave -10% quick +89% jitter -18%
++200 now-w03      held back bends      n 14 share of 2346cfd 0.57 | build weave  -2%(9) turning  +0%(7) quick +11%(5) jitter  -6%(12) | peak -0.9 worst +10 cm | growing 3 vs 2 | step/20ms max 98 vs 98 | Dec16 law: weave -8% quick +42% jitter -10%
+cross quick45-w03 stretches 51
+   55_0         quick 6.12 (max 19.90) jitter 6.20 (max 15.72) peak cm 14.83 (max 35.16) late wobble 0.06 (max 0.27) torque 0.39 (max 0.96) request jitter 4.31 (max 13.93)
+   65_0         quick 5.28 (max 19.56) jitter 7.38 (max 15.06) peak cm 8.61 (max 34.19) late wobble 0.05 (max 0.27) torque 0.38 (max 0.96) request jitter 5.19 (max 13.30)
+   x1_0         quick 5.75 (max 19.83) jitter 6.78 (max 15.11) peak cm 13.04 (max 34.19) late wobble 0.05 (max 0.27) torque 0.38 (max 0.96) request jitter 4.72 (max 13.39)
+   x2.5_0       quick 5.78 (max 19.69) jitter 6.98 (max 15.36) peak cm 13.48 (max 34.19) late wobble 0.06 (max 0.27) torque 0.38 (max 0.96) request jitter 4.84 (max 13.59)
+   55_200       quick 9.18 (max 22.84) jitter 6.52 (max 17.99) peak cm 17.53 (max 41.03) late wobble 0.08 (max 0.27) torque 0.46 (max 1.00) request jitter 4.72 (max 15.75)
+   65_200       quick 7.30 (max 22.01) jitter 7.71 (max 17.30) peak cm 12.45 (max 38.91) late wobble 0.06 (max 0.27) torque 0.43 (max 1.00) request jitter 5.83 (max 14.88)
+   x1_200       quick 8.41 (max 22.44) jitter 7.01 (max 17.20) peak cm 15.68 (max 38.91) late wobble 0.07 (max 0.27) torque 0.45 (max 1.00) request jitter 5.19 (max 14.95)
+   x2.5_200     quick 8.54 (max 21.88) jitter 7.27 (max 17.54) peak cm 16.02 (max 38.91) late wobble 0.07 (max 0.27) torque 0.44 (max 1.00) request jitter 5.33 (max 15.22)
+   55_300       quick 11.52 (max 27.40) jitter 7.05 (max 19.50) peak cm 22.16 (max 54.05) late wobble 0.08 (max 0.23) torque 0.51 (max 1.00) request jitter 4.98 (max 15.89)
+   65_300       quick 8.58 (max 24.46) jitter 8.90 (max 18.93) peak cm 17.16 (max 54.05) late wobble 0.07 (max 0.22) torque 0.47 (max 1.00) request jitter 6.19 (max 14.58)
+   x1_300       quick 10.34 (max 24.84) jitter 7.80 (max 18.69) peak cm 20.20 (max 54.05) late wobble 0.07 (max 0.23) torque 0.49 (max 1.00) request jitter 5.48 (max 15.05)
+   x2.5_300     quick 10.42 (max 25.79) jitter 8.01 (max 19.07) peak cm 20.94 (max 54.05) late wobble 0.07 (max 0.23) torque 0.48 (max 1.00) request jitter 5.60 (max 15.01)
+cross now-w03 stretches 31
+   55_0         quick 8.55 (max 23.68) jitter 6.73 (max 17.40) peak cm 23.80 (max 44.58) late wobble 0.07 (max 0.29) torque 0.43 (max 1.00) request jitter 4.72 (max 14.92)
+   65_0         quick 7.14 (max 24.07) jitter 7.64 (max 16.19) peak cm 16.60 (max 44.58) late wobble 0.06 (max 0.30) torque 0.39 (max 1.00) request jitter 5.28 (max 13.89)
+   x1_0         quick 7.85 (max 23.96) jitter 7.15 (max 16.37) peak cm 19.82 (max 44.58) late wobble 0.07 (max 0.29) torque 0.41 (max 1.00) request jitter 4.96 (max 14.07)
+   x2.5_0       quick 7.83 (max 23.65) jitter 7.20 (max 16.71) peak cm 21.51 (max 44.58) late wobble 0.07 (max 0.29) torque 0.40 (max 1.00) request jitter 4.96 (max 14.34)
+   55_200       quick 13.93 (max 33.62) jitter 7.41 (max 17.69) peak cm 30.97 (max 59.37) late wobble 0.09 (max 0.26) torque 0.51 (max 1.00) request jitter 5.38 (max 15.32)
+   65_200       quick 9.42 (max 36.48) jitter 7.86 (max 16.67) peak cm 23.86 (max 59.37) late wobble 0.07 (max 0.25) torque 0.45 (max 1.00) request jitter 5.80 (max 14.40)
+   x1_200       quick 11.89 (max 35.51) jitter 7.47 (max 17.10) peak cm 28.13 (max 59.37) late wobble 0.08 (max 0.26) torque 0.48 (max 1.00) request jitter 5.52 (max 14.86)
+   x2.5_200     quick 12.10 (max 32.79) jitter 7.56 (max 17.13) peak cm 30.88 (max 59.37) late wobble 0.08 (max 0.26) torque 0.48 (max 1.00) request jitter 5.58 (max 14.79)
+   55_300       quick 19.32 (max 40.85) jitter 8.84 (max 17.65) peak cm 42.14 (max 86.45) late wobble 0.09 (max 0.18) torque 0.61 (max 1.00) request jitter 6.32 (max 15.47)
+   65_300       quick 10.70 (max 31.57) jitter 8.27 (max 19.62) peak cm 36.43 (max 86.45) late wobble 0.07 (max 0.14) torque 0.55 (max 1.00) request jitter 5.90 (max 13.83)
+   x1_300       quick 14.80 (max 39.02) jitter 8.07 (max 18.60) peak cm 41.10 (max 86.45) late wobble 0.08 (max 0.16) torque 0.58 (max 1.00) request jitter 5.80 (max 14.98)
+   x2.5_300     quick 14.51 (max 38.24) jitter 7.93 (max 18.93) peak cm 40.43 (max 86.45) late wobble 0.08 (max 0.17) torque 0.58 (max 1.00) request jitter 5.69 (max 14.72)
+lc quick45-w03 stretches 51
+   today_0_1    off plan in it cm 58.32 (max 140.84) after it cm 55.26 (max 180.68) jerk 1.51 (max 3.78) torque 0.89 (max 1.00)
+   build_0_1    off plan in it cm 57.04 (max 128.43) after it cm 52.30 (max 163.85) jerk 1.51 (max 3.78) torque 0.87 (max 1.00)
+   today_200_1  off plan in it cm 138.88 (max 274.26) after it cm 147.98 (max 431.28) jerk 1.59 (max 3.78) torque 0.99 (max 1.00)
+   build_200_1  off plan in it cm 129.28 (max 258.63) after it cm 136.21 (max 398.40) jerk 1.58 (max 3.78) torque 0.99 (max 1.00)
+   today_0_-1   off plan in it cm 59.33 (max 156.80) after it cm 55.60 (max 185.00) jerk 1.43 (max 2.86) torque 0.87 (max 1.00)
+   build_0_-1   off plan in it cm 58.14 (max 156.80) after it cm 55.31 (max 186.64) jerk 1.41 (max 2.86) torque 0.84 (max 1.00)
+   today_200_-1 off plan in it cm 139.52 (max 299.50) after it cm 149.52 (max 535.35) jerk 1.55 (max 2.59) torque 0.99 (max 1.00)
+   build_200_-1 off plan in it cm 131.61 (max 317.49) after it cm 141.82 (max 626.74) jerk 1.54 (max 2.59) torque 0.98 (max 1.00)
+rel quick45-w03 stretches 51
+   today_0_1    overshoot cm 0.01 (max 0.39) left at 8-12 s 10.78 (max 13.97) left at 17 s+ 1.83 (max 3.41) torque 0.32 (max 0.96)
+   build_0_1    overshoot cm 0.00 (max -0.00) left at 8-12 s 11.10 (max 13.28) left at 17 s+ 1.98 (max 2.91) torque 0.33 (max 0.96)
+   today_200_1  overshoot cm 0.01 (max 0.41) left at 8-12 s 10.54 (max 14.00) left at 17 s+ 1.92 (max 4.72) torque 0.37 (max 0.99)
+   build_200_1  overshoot cm 0.01 (max 0.19) left at 8-12 s 11.17 (max 14.43) left at 17 s+ 2.05 (max 3.67) torque 0.38 (max 0.99)
+   today_0_-1   overshoot cm 0.01 (max 0.41) left at 8-12 s 10.68 (max 14.82) left at 17 s+ 1.84 (max 3.98) torque 0.32 (max 0.97)
+   build_0_-1   overshoot cm 0.00 (max 0.01) left at 8-12 s 11.35 (max 15.37) left at 17 s+ 2.15 (max 4.02) torque 0.34 (max 0.97)
+   today_200_-1 overshoot cm 0.02 (max 0.34) left at 8-12 s 10.43 (max 14.79) left at 17 s+ 1.80 (max 3.80) torque 0.37 (max 1.00)
+   build_200_-1 overshoot cm 0.01 (max 0.29) left at 8-12 s 11.25 (max 15.18) left at 17 s+ 2.04 (max 4.37) torque 0.39 (max 1.00)

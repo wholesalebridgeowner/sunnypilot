@@ -1,0 +1,16 @@
+ramp 12/26 2346cfd          | fitted truck: farthest 105, after 7 s  46, full reversals 1 | 9 versions: farthest median 131 worst 188, after 7 s median  65 worst 100, full reversals up to 2
+ramp 12/26 full push        | fitted truck: farthest 119, after 7 s  77, full reversals 1 | 9 versions: farthest median 137 worst 195, after 7 s median  73 worst 105, full reversals up to 2
+ramp 12/26 build, play .03  | fitted truck: farthest 119, after 7 s  81, full reversals 1 | 9 versions: farthest median 140 worst 205, after 7 s median  80 worst 118, full reversals up to 2
+ramp 12/26 build, play .10  | fitted truck: farthest 129, after 7 s  79, full reversals 1 | 9 versions: farthest median 152 worst 209, after 7 s median  83 worst 136, full reversals up to 2
+ramp 12/26 2346cfd          | more delay 0/100/200/300/400 ms: farthest 105 162 254 356 494 | after 7 s  46  96 248 356 494
+ramp 12/26 full push        | more delay 0/100/200/300/400 ms: farthest 119 169 268 369 499 | after 7 s  77 105 263 369 499
+ramp 12/26 build, play .03  | more delay 0/100/200/300/400 ms: farthest 119 174 270 380 507 | after 7 s  81 118 266 380 507
+ramp 12/26 build, play .10  | more delay 0/100/200/300/400 ms: farthest 129 188 285 397 526 | after 7 s  79 136 282 397 526
+ramp 2346cfd                            fitted 105 (after 7 s  46) | 9 versions: median 131 worst 188, after 7 s median  65 | +100/200/300 ms: 162 254 356
+ramp full all, wheel .03                fitted 119 (after 7 s  81) | 9 versions: median 140 worst 205, after 7 s median  80 | +100/200/300 ms: 174 270 380
+ramp full all, wheel .10                fitted 129 (after 7 s  79) | 9 versions: median 152 worst 209, after 7 s median  83 | +100/200/300 ms: 188 285 397
+ramp full small only, sensor            fitted 120 (after 7 s  77) | 9 versions: median 135 worst 193, after 7 s median  73 | +100/200/300 ms: 170 260 358
+ramp full small only, wheel .03         fitted 119 (after 7 s  81) | 9 versions: median 141 worst 199, after 7 s median  79 | +100/200/300 ms: 174 267 366
+ramp full small only, wheel .10         fitted 129 (after 7 s  82) | 9 versions: median 153 worst 214, after 7 s median  82 | +100/200/300 ms: 187 283 382
+ramp full small, wheel .03 on straight  fitted 120 (after 7 s  77) | 9 versions: median 135 worst 193, after 7 s median  73 | +100/200/300 ms: 170 260 358
+ramp full small, wheel .10 on straight  fitted 120 (after 7 s  77) | 9 versions: median 135 worst 193, after 7 s median  73 | +100/200/300 ms: 170 260 358
