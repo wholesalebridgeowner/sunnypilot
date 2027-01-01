@@ -1,0 +1,16 @@
+quick22      play 0.03 +  0 ms n 42 | Dec 16-18: weave -17% turning -21% quick +2% jitter -1% worst +11 cm grown 1 | Dec 18: weave -0% turning +1% quick +8% jitter -30% worst +11 cm grown 1 | today grown 1
+quick22      play 0.03 +200 ms n 42 | Dec 16-18: weave -20% turning -22% quick -2% jitter +12% worst +9 cm grown 1 | Dec 18: weave +0% turning +3% quick -3% jitter -16% worst +13 cm grown 1 | today grown 2
+quick22      play 0.10 +  0 ms n 42 | Dec 16-18: weave -17% turning -24% quick +45% jitter -22% worst +15 cm grown 3 | Dec 18: weave -2% turning +1% quick +29% jitter -37% worst +13 cm grown 1 | today grown 1
+quick22      play 0.10 +200 ms n 42 | Dec 16-18: weave -21% turning -26% quick +69% jitter -2% worst +25 cm grown 2 | Dec 18: weave -5% turning +1% quick +24% jitter -22% worst +17 cm grown 2 | today grown 1
+quick45-w03  play 0.03 +  0 ms n 42 | Dec 16-18: weave -11% turning -12% quick +20% jitter -17% worst +11 cm grown 1 | Dec 18: weave +7% turning +11% quick +11% jitter -33% worst +16 cm grown 1 | today grown 3
+quick45-w03  play 0.03 +200 ms n 42 | Dec 16-18: weave -10% turning -10% quick +34% jitter -18% worst +10 cm grown 1 | Dec 18: weave +14% turning +18% quick +13% jitter -29% worst +17 cm grown 2 | today grown 3
+quick45-w03  play 0.10 +  0 ms n 42 | Dec 16-18: weave -14% turning -15% quick +125% jitter -20% worst +12 cm grown 0 | Dec 18: weave +2% turning +5% quick +50% jitter -36% worst +18 cm grown 1 | today grown 3
+quick45-w03  play 0.10 +200 ms n 42 | Dec 16-18: weave -17% turning -14% quick +155% jitter -3% worst +17 cm grown 2 | Dec 18: weave +9% turning +19% quick +66% jitter -25% worst +21 cm grown 2 | today grown 3
+lin-w03      play 0.03 +  0 ms n 42 | Dec 16-18: weave -1% turning +7% quick +35% jitter -22% worst +14 cm grown 2 | Dec 18: weave +19% turning +32% quick +4% jitter -35% worst +20 cm grown 4 | today grown 2
+lin-w03      play 0.03 +200 ms n 42 | Dec 16-18: weave +7% turning +28% quick +40% jitter -12% worst +25 cm grown 4 | Dec 18: weave +36% turning +46% quick +13% jitter -21% worst +24 cm grown 4 | today grown 3
+lin-w03      play 0.10 +  0 ms n 42 | Dec 16-18: weave +2% turning +43% quick +112% jitter -20% worst +20 cm grown 2 | Dec 18: weave +31% turning +65% quick +32% jitter -26% worst +26 cm grown 3 | today grown 2
+lin-w03      play 0.10 +200 ms n 42 | Dec 16-18: weave +34% turning +96% quick +54% jitter -3% worst +36 cm grown 2 | Dec 18: weave +57% turning +90% quick +58% jitter +8% worst +30 cm grown 1 | today grown 2
+now-w03      play 0.03 +  0 ms n 42 | Dec 16-18: weave +7% turning +17% quick +25% jitter -18% worst +15 cm grown 3 | Dec 18: weave +38% turning +43% quick +3% jitter -36% worst +21 cm grown 2 | today grown 2
+now-w03      play 0.03 +200 ms n 42 | Dec 16-18: weave -8% turning -4% quick +64% jitter -16% worst +26 cm grown 6 | Dec 18: weave +35% turning +22% quick +5% jitter -23% worst +34 cm grown 2 | today grown 2
+now-w03      play 0.10 +  0 ms n 42 | Dec 16-18: weave -9% turning +10% quick +184% jitter -8% worst +25 cm grown 2 | Dec 18: weave +38% turning +62% quick +50% jitter -26% worst +24 cm grown 1 | today grown 1
+now-w03      play 0.10 +200 ms n 42 | Dec 16-18: weave -41% turning -37% quick +382% jitter -2% worst +32 cm grown 5 | Dec 18: weave +30% turning +66% quick +92% jitter -19% worst +35 cm grown 7 | today grown 1

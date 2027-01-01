@@ -1,0 +1,69 @@
+##### quick22, cases 15626 15758 (40 s)
+quick22 replay 462 with 48cb508's steering: recorded 7.6 | play 0.03 6.6 play 0.06 7.0 play 0.10 7.6
+play 0.03 now  largest change m/s2 in 30 s [0.19 0.14  nan  nan], in 40 s [0.21 0.14  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.7 2.2 nan nan], 20-30 s [9.4 1.7 nan nan], 30-40 s [9.6 5.  nan nan]
+play 0.03 new  largest change m/s2 in 30 s [0.13 0.13  nan  nan], in 40 s [0.21 0.13  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.1 2.7 nan nan], 20-30 s [8.9 2.1 nan nan], 30-40 s [9.4 4.7 nan nan]
+play 0.03 half largest change m/s2 in 30 s [0.09 0.08  nan  nan], in 40 s [0.09 0.08  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.6 1.7 nan nan], 20-30 s [9.8 1.9 nan nan], 30-40 s [9.6 6.3 nan nan]
+play 0.06 now  largest change m/s2 in 30 s [0.19 0.13  nan  nan], in 40 s [0.21 0.14  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.7 2.4 nan nan], 20-30 s [9.5 1.7 nan nan], 30-40 s [9.5 5.1 nan nan]
+play 0.06 new  largest change m/s2 in 30 s [0.15 0.1   nan  nan], in 40 s [0.21 0.11  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.8 2.8 nan nan], 20-30 s [9.5 1.8 nan nan], 30-40 s [9.4 4.7 nan nan]
+play 0.06 half largest change m/s2 in 30 s [0.06 0.05  nan  nan], in 40 s [0.06 0.05  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.9 1.8 nan nan], 20-30 s [10.   1.6  nan  nan], 30-40 s [9.9 6.7 nan nan]
+play 0.10 now  largest change m/s2 in 30 s [0.19 0.13  nan  nan], in 40 s [0.21 0.14  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.6 2.6 nan nan], 20-30 s [9.5 1.8 nan nan], 30-40 s [9.5 5.2 nan nan]
+play 0.10 new  largest change m/s2 in 30 s [0.16 0.12  nan  nan], in 40 s [0.2  0.12  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.9 3.6 nan nan], 20-30 s [10.4  1.9  nan  nan], 30-40 s [9.4 5.2 nan nan]
+play 0.10 half largest change m/s2 in 30 s [0.04 0.03  nan  nan], in 40 s [0.04 0.03  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.4 2.2 nan nan], 20-30 s [10.8  1.8  nan  nan], 30-40 s [10.   7.7  nan  nan]
+recorded           0.25-0.9 Hz: 0-10 s [3.5 2.4 4.9 5.4], 20-30 s [10.8  1.9  nan  nan], 30-40 s [10.   7.7  nan  nan]
+##### quick22, cases 17226 17408 (30 s)
+play 0.03 now  largest change m/s2 in 30 s [0.12 0.14], in 40 s [0.12 0.14] | 0.25-0.9 Hz cm/s2: 0-10 s [4.2 7.3], 20-30 s [2.8 3.9], 30-40 s -
+play 0.03 new  largest change m/s2 in 30 s [0.15 0.12], in 40 s [0.15 0.12] | 0.25-0.9 Hz cm/s2: 0-10 s [3.6 4.7], 20-30 s [3.5 3.6], 30-40 s -
+play 0.03 half largest change m/s2 in 30 s [0.08 0.07], in 40 s [0.08 0.07] | 0.25-0.9 Hz cm/s2: 0-10 s [4.8 4.8], 20-30 s [2.6 4.5], 30-40 s -
+play 0.06 now  largest change m/s2 in 30 s [0.12 0.14], in 40 s [0.12 0.14] | 0.25-0.9 Hz cm/s2: 0-10 s [4.2 7.4], 20-30 s [2.7 3.9], 30-40 s -
+play 0.06 new  largest change m/s2 in 30 s [0.16 0.13], in 40 s [0.16 0.13] | 0.25-0.9 Hz cm/s2: 0-10 s [2.9 5.7], 20-30 s [5.2 3.5], 30-40 s -
+play 0.06 half largest change m/s2 in 30 s [0.06 0.07], in 40 s [0.06 0.07] | 0.25-0.9 Hz cm/s2: 0-10 s [4.7 5.3], 20-30 s [3.  4.7], 30-40 s -
+play 0.10 now  largest change m/s2 in 30 s [0.12 0.14], in 40 s [0.12 0.14] | 0.25-0.9 Hz cm/s2: 0-10 s [4.1 7.4], 20-30 s [2.7 4. ], 30-40 s -
+play 0.10 new  largest change m/s2 in 30 s [0.13 0.12], in 40 s [0.13 0.12] | 0.25-0.9 Hz cm/s2: 0-10 s [2.4 6.2], 20-30 s [4.8 4.9], 30-40 s -
+play 0.10 half largest change m/s2 in 30 s [0.02 0.02], in 40 s [0.02 0.02] | 0.25-0.9 Hz cm/s2: 0-10 s [4.9 5.3], 20-30 s [3.3 5.2], 30-40 s -
+recorded           0.25-0.9 Hz: 0-10 s [4.9 5.4], 20-30 s [3.2 5.3], 30-40 s -
+##### quick45-w03, cases 15626 15758 (40 s)
+quick45-w03 replay 462 with 48cb508's steering: recorded 7.6 | play 0.03 7.7 play 0.06 8.4 play 0.10 9.8
+play 0.03 now  largest change m/s2 in 30 s [0.19 0.13  nan  nan], in 40 s [0.24 0.16  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [4.4 3.3 nan nan], 20-30 s [9.8 2.3 nan nan], 30-40 s [10.9  5.1  nan  nan]
+play 0.03 new  largest change m/s2 in 30 s [0.16 0.13  nan  nan], in 40 s [0.23 0.14  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [4.1 4.  nan nan], 20-30 s [11.2  2.3  nan  nan], 30-40 s [10.6  6.3  nan  nan]
+play 0.03 half largest change m/s2 in 30 s [0.03 0.02  nan  nan], in 40 s [0.03 0.02  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.5 2.3 nan nan], 20-30 s [10.9  1.9  nan  nan], 30-40 s [9.8 7.7 nan nan]
+play 0.06 now  largest change m/s2 in 30 s [0.18 0.13  nan  nan], in 40 s [0.24 0.16  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [4.2 3.5 nan nan], 20-30 s [9.8 2.3 nan nan], 30-40 s [10.8  5.1  nan  nan]
+play 0.06 new  largest change m/s2 in 30 s [0.17 0.16  nan  nan], in 40 s [0.23 0.16  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [4.9 3.8 nan nan], 20-30 s [11.6  3.1  nan  nan], 30-40 s [10.6  6.6  nan  nan]
+play 0.06 half largest change m/s2 in 30 s [0.06 0.05  nan  nan], in 40 s [0.06 0.05  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.4 2.3 nan nan], 20-30 s [12.   1.8  nan  nan], 30-40 s [9.6 8.8 nan nan]
+play 0.10 now  largest change m/s2 in 30 s [0.18 0.12  nan  nan], in 40 s [0.24 0.16  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.9 3.9 nan nan], 20-30 s [9.9 2.3 nan nan], 30-40 s [10.7  5.1  nan  nan]
+play 0.10 new  largest change m/s2 in 30 s [0.23 0.22  nan  nan], in 40 s [0.23 0.22  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [5.6 8.3 nan nan], 20-30 s [13.9  4.8  nan  nan], 30-40 s [10.5  7.4  nan  nan]
+play 0.10 half largest change m/s2 in 30 s [0.1 0.1 nan nan], in 40 s [0.1 0.1 nan nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.9 2.2 nan nan], 20-30 s [14.7  2.2  nan  nan], 30-40 s [ 9.6 10.   nan  nan]
+recorded           0.25-0.9 Hz: 0-10 s [3.5 2.4 4.9 5.4], 20-30 s [10.8  1.9  nan  nan], 30-40 s [10.   7.7  nan  nan]
+##### quick45-w03, cases 17226 17408 (30 s)
+play 0.03 now  largest change m/s2 in 30 s [0.13 0.14], in 40 s [0.13 0.14] | 0.25-0.9 Hz cm/s2: 0-10 s [4.2 8.8], 20-30 s [3.7 4.7], 30-40 s -
+play 0.03 new  largest change m/s2 in 30 s [0.12 0.1 ], in 40 s [0.12 0.1 ] | 0.25-0.9 Hz cm/s2: 0-10 s [4.1 6.9], 20-30 s [4.9 5.2], 30-40 s -
+play 0.03 half largest change m/s2 in 30 s [0.03 0.03], in 40 s [0.03 0.03] | 0.25-0.9 Hz cm/s2: 0-10 s [5.1 5.4], 20-30 s [3.3 5.1], 30-40 s -
+play 0.06 now  largest change m/s2 in 30 s [0.12 0.15], in 40 s [0.12 0.15] | 0.25-0.9 Hz cm/s2: 0-10 s [4.3 8.8], 20-30 s [3.6 4.7], 30-40 s -
+play 0.06 new  largest change m/s2 in 30 s [0.16 0.16], in 40 s [0.16 0.16] | 0.25-0.9 Hz cm/s2: 0-10 s [4.4 8.6], 20-30 s [6.  6.2], 30-40 s -
+play 0.06 half largest change m/s2 in 30 s [0.06 0.05], in 40 s [0.06 0.05] | 0.25-0.9 Hz cm/s2: 0-10 s [5.6 5.3], 20-30 s [3.4 5.9], 30-40 s -
+play 0.10 now  largest change m/s2 in 30 s [0.13 0.15], in 40 s [0.13 0.15] | 0.25-0.9 Hz cm/s2: 0-10 s [4.6 9. ], 20-30 s [3.6 4.7], 30-40 s -
+play 0.10 new  largest change m/s2 in 30 s [0.23 0.19], in 40 s [0.23 0.19] | 0.25-0.9 Hz cm/s2: 0-10 s [ 5.5 12.4], 20-30 s [8.8 5.9], 30-40 s -
+play 0.10 half largest change m/s2 in 30 s [0.12 0.1 ], in 40 s [0.12 0.1 ] | 0.25-0.9 Hz cm/s2: 0-10 s [6.6 5.3], 20-30 s [4.4 6.9], 30-40 s -
+recorded           0.25-0.9 Hz: 0-10 s [4.9 5.4], 20-30 s [3.2 5.3], 30-40 s -
+##### now-w03, cases 15626 15758 (40 s)
+now-w03 replay 462 with 48cb508's steering: recorded 7.6 | play 0.03 9.0 play 0.06 12.0 play 0.10 15.3
+play 0.03 now  largest change m/s2 in 30 s [0.32 0.18  nan  nan], in 40 s [0.32 0.24  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.9 2.  nan nan], 20-30 s [17.6  3.2  nan  nan], 30-40 s [13.8 10.8  nan  nan]
+play 0.03 new  largest change m/s2 in 30 s [0.37 0.33  nan  nan], in 40 s [0.37 0.34  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.7 2.3 nan nan], 20-30 s [21.4  4.6  nan  nan], 30-40 s [12.3 12.4  nan  nan]
+play 0.03 half largest change m/s2 in 30 s [0.17 0.12  nan  nan], in 40 s [0.17 0.16  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [3.7 2.3 nan nan], 20-30 s [13.2  2.6  nan  nan], 30-40 s [ 9.7 12.2  nan  nan]
+play 0.06 now  largest change m/s2 in 30 s [0.33 0.18  nan  nan], in 40 s [0.33 0.24  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.7 2.3 nan nan], 20-30 s [17.8  3.4  nan  nan], 30-40 s [14.1 11.2  nan  nan]
+play 0.06 new  largest change m/s2 in 30 s [0.42 0.37  nan  nan], in 40 s [0.42 0.39  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [4.3 4.2 nan nan], 20-30 s [22.8  4.6  nan  nan], 30-40 s [12.8 12.4  nan  nan]
+play 0.06 half largest change m/s2 in 30 s [0.25 0.27  nan  nan], in 40 s [0.25 0.34  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [4.7 3.1 nan nan], 20-30 s [18.3  5.6  nan  nan], 30-40 s [ 9.7 15.1  nan  nan]
+play 0.10 now  largest change m/s2 in 30 s [0.34 0.15  nan  nan], in 40 s [0.34 0.19  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [2.6 2.7 nan nan], 20-30 s [18.1  2.4  nan  nan], 30-40 s [14.4 10.4  nan  nan]
+play 0.10 new  largest change m/s2 in 30 s [0.49 0.47  nan  nan], in 40 s [0.49 0.47  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [10.2 12.3  nan  nan], 20-30 s [26.6  3.8  nan  nan], 30-40 s [13.2 13.   nan  nan]
+play 0.10 half largest change m/s2 in 30 s [0.38 0.42  nan  nan], in 40 s [0.38 0.43  nan  nan] | 0.25-0.9 Hz cm/s2: 0-10 s [6.  3.5 nan nan], 20-30 s [25.2  7.7  nan  nan], 30-40 s [10.5 15.4  nan  nan]
+recorded           0.25-0.9 Hz: 0-10 s [3.5 2.4 4.9 5.4], 20-30 s [10.8  1.9  nan  nan], 30-40 s [10.   7.7  nan  nan]
+##### now-w03, cases 17226 17408 (30 s)
+play 0.03 now  largest change m/s2 in 30 s [0.19 0.13], in 40 s [0.19 0.13] | 0.25-0.9 Hz cm/s2: 0-10 s [4.3 8. ], 20-30 s [5.7 9.4], 30-40 s -
+play 0.03 new  largest change m/s2 in 30 s [0.29 0.21], in 40 s [0.29 0.21] | 0.25-0.9 Hz cm/s2: 0-10 s [4.9 7.7], 20-30 s [ 6.6 10.7], 30-40 s -
+play 0.03 half largest change m/s2 in 30 s [0.07 0.04], in 40 s [0.07 0.04] | 0.25-0.9 Hz cm/s2: 0-10 s [4.9 5.4], 20-30 s [4.2 5.9], 30-40 s -
+play 0.06 now  largest change m/s2 in 30 s [0.19 0.13], in 40 s [0.19 0.13] | 0.25-0.9 Hz cm/s2: 0-10 s [4.5 8. ], 20-30 s [5.9 9.1], 30-40 s -
+play 0.06 new  largest change m/s2 in 30 s [0.36 0.32], in 40 s [0.36 0.32] | 0.25-0.9 Hz cm/s2: 0-10 s [5.8 8.8], 20-30 s [ 6.3 16.3], 30-40 s -
+play 0.06 half largest change m/s2 in 30 s [0.13 0.19], in 40 s [0.13 0.19] | 0.25-0.9 Hz cm/s2: 0-10 s [5.4 5.5], 20-30 s [6.3 8. ], 30-40 s -
+play 0.10 now  largest change m/s2 in 30 s [0.17 0.11], in 40 s [0.17 0.11] | 0.25-0.9 Hz cm/s2: 0-10 s [4.9 8.1], 20-30 s [5.5 8.2], 30-40 s -
+play 0.10 new  largest change m/s2 in 30 s [0.46 0.44], in 40 s [0.46 0.44] | 0.25-0.9 Hz cm/s2: 0-10 s [7.8 9.5], 20-30 s [ 6.3 21.8], 30-40 s -
+play 0.10 half largest change m/s2 in 30 s [0.35 0.24], in 40 s [0.35 0.24] | 0.25-0.9 Hz cm/s2: 0-10 s [6.1 5.4], 20-30 s [12.  10.6], 30-40 s -
+recorded           0.25-0.9 Hz: 0-10 s [4.9 5.4], 20-30 s [3.2 5.3], 30-40 s -

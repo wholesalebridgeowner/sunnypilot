@@ -164,4 +164,26 @@ weave gain at best; the road comparison in section 10 is the reason to consider 
 **450 and 650 ms total delay with play .03, .06 and .10** (after Codex #242; dec16_build_450_650ms_and_play.txt; 75 stretches at 45-55.5 mph, tuning and held-back together).
 The side acceleration never leaves the recorded drive by 0.75 m/s^2: largest 0.34 at 450 ms and 0.59 at 650 ms, today's build 0.26 and 0.46. Weave -13 to -18 %.
 Quick motion goes up by 22 % (play .03) to 125 % (play .10) at 450 ms. But with play .10 and 450 ms the Dec 16-18 steering gives 10.2 on 458 where the
-drive recorded 6.2, and 11.3 on 462 against 7.6; play .03 gives 6.2 and 8.0. So that corner does not replay the drives it is used to judge.
+drive recorded 6.2. (Corrected: the 11.3 against 7.6 on 462 stood here as well, but 462 was driven by 48cb508, a softer push. Like for like, 48cb508's
+steering gives 7.7, 8.4 and 9.8 at play .03, .06 and .10 with 450 ms, and 7.6 at .10 with 220 ms.) So .10 with 450 ms is too lively on both, more so on 458.
+
+## 13. Codex's hold on 575bca154 (#243), the recorded drives, and the recommendation: not on the truck
+**The four failing moments** (codex_243_four_moments.txt). In Codex's model at 450 ms and play .10 the build leaves the allowed range in 4 of 15 cases, all on
+462; today's build in none; at play .05 and 0 neither does. In mine, on the same four moments, three trucks, play .03 to .10, the side acceleration
+changes by at most 0.49 m/s^2 (today's build 0.34), and 15626 and 15758 stay bounded for 40 s. On 15626 the recorded drive itself grew threefold (3.5 to
+10.8 cm/s^2). Both models agree on the direction: with slow steering and a loose wheel reading the build is livelier than 2346cfd.
+**Recorded drives, 45-55.5 mph, hands off, mostly straight, 25 s pieces** (recorded_growing_pieces.txt; gyro, 0.25-0.9 Hz; different roads):
+
+| build | pieces | median quick motion | lane position spread | motion growing over the piece |
+|---|---|---|---|---|
+| Dec 16-18 (5 drives) | 33 | 6.6 | 11 cm | 5 of 33 |
+| 48cb508 (1 drive) | 4 | 3.1 | 12 cm | 0 of 4 |
+| 59f3892 (3 drives) | 21 | 3.1 | 19 cm | 2 of 21 |
+| 2346cfd (8 drives with pieces) | 36 | 4.3 | 17 cm | 4 of 36 |
+
+Growing motion is no more common with the Dec 16-18 steering. **But 9 of the 10 strongest quick shakes at these speeds are on it,** the largest twice as strong as anything on 2346cfd.
+On the same road the quick motion of 2346cfd is 0.60 to 1.07 of the Dec 16-18 builds', so the difference there is smaller.
+**48cb508's steering at 45-55 mph** (half push on small errors, wheel reading) looks good in its one drive, but in simulation it weaves -5 to +57 % against 2346cfd,
+mostly more (dec18_steering_scores.txt). Not offered.
+**Recommendation.** Do not put 575bca154 on the truck. It trades weave for the quick shaking the later builds removed, and it fails Codex's check. Every version tried so
+far moves along that same trade.
