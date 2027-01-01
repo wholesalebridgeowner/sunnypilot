@@ -355,11 +355,11 @@ class TestWiring:
     i = body.index("self.LaC.rampilot_curvature_shift = self.pose_feedback.update(")
     assert i < body.index("steer, steeringAngleDeg, lac_log = self.LaC.update(") < i + 600
     assert "pose_on = CC.latActive and not self.LaC.extension._nnlc_enabled" in body
-    assert "self.LaC.rampilot_push_share = rampilot_pose_feedback.push_share(CS.vEgo) if pose_on else 1.0" in body
+    assert "self.LaC.rampilot_push_share = rampilot_pose_feedback.push_share(CS.vEgo, share) if pose_on else 1.0" in body
 
   def test_controller_logs_the_wheel_reading_and_works_from_the_measured_turn(self):
     assert "pid_log.actualLateralAccel = float(actual_lateral_accel)" in self.lac
     assert "measurement = measured_lateral_accel + low_speed_factor * measured_curvature" in self.lac
     assert "get_friction(desired_lateral_accel - measured_lateral_accel," in self.lac
-    assert "p_share = rampilot_p_scale(desired_lateral_accel - measured_lateral_accel, CS.vEgo)" in self.lac
+    assert "p_share = rampilot_p_scale(desired_lateral_accel - measured_lateral_accel, CS.vEgo, self.rampilot_soft_share)" in self.lac
     assert "output_lataccel = self.pid.update(pid_error," in self.lac

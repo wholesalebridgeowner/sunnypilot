@@ -16,7 +16,7 @@ from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from openpilot.selfdrive.controls.lib.rampilot_lane_change import LaneChangeSmoother, LC_LEFT, LC_NONE, LC_RIGHT  # RamPilot
 from openpilot.selfdrive.controls.lib import rampilot_bend_strength, rampilot_handoff, rampilot_lc_ceiling, rampilot_soft_pushback  # RamPilot
-from openpilot.selfdrive.controls.lib import rampilot_pose_feedback  # RamPilot
+from openpilot.selfdrive.controls.lib import rampilot_mid_speed, rampilot_pose_feedback  # RamPilot
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -83,6 +83,8 @@ class Controls(ControlsExt, ModelStateBase):
     # RamPilot: the quick part of the truck's turn from the motion sensor, push back matched to the truck (rampilot_pose_feedback.py)
     self.pose_feedback = rampilot_pose_feedback.PoseFeedback() if rampilot_pose_feedback.applies(self.CP) else None
     self.pose_age = math.inf  # s since the last livePose
+    # RamPilot: on straight road at about 45-55 mph the steering of the 12/16-12/18 builds (rampilot_mid_speed.py)
+    self.mid_speed = rampilot_mid_speed.MidSpeed() if self.pose_feedback is not None else None
 
   def update(self):
     self.sm.update(15)
@@ -189,8 +191,10 @@ class Controls(ControlsExt, ModelStateBase):
         self.pose_age, self.sm.all_checks(['livePose']), live_pose.inputsOK, live_pose.sensorsOK, live_pose.posenetOK,
         live_pose.angularVelocityDevice.valid, self.pose_calibrator.calib_valid)
       yaw_rate = self.calibrated_pose.angular_velocity.yaw if self.calibrated_pose is not None else math.nan
-      self.LaC.rampilot_curvature_shift = self.pose_feedback.update(pose_on, CS.vEgo, self.curvature, yaw_rate, pose_ok, in_lane_change)
-      self.LaC.rampilot_push_share = rampilot_pose_feedback.push_share(CS.vEgo) if pose_on else 1.0
+      share = self.mid_speed.update(pose_on, CS.vEgo, self.desired_curvature * CS.vEgo ** 2, self.curvature * CS.vEgo ** 2)
+      self.LaC.rampilot_soft_share = share
+      self.LaC.rampilot_curvature_shift = self.pose_feedback.update(pose_on, CS.vEgo, self.curvature, yaw_rate, pose_ok, in_lane_change, share)
+      self.LaC.rampilot_push_share = rampilot_pose_feedback.push_share(CS.vEgo, share) if pose_on else 1.0
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_safety, self.desired_curvature,
                                                        self.calibrated_pose, curvature_limited)  # TODO what if not available

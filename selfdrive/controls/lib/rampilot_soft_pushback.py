@@ -76,8 +76,9 @@ HIGH_V = (24.6, 29.0)   # m/s, about 55 and 65 mph: K0_MID -> K0
 MAX_CHANGE = 0.1
 
 
-def p_scale(error_lat_accel: float, v_ego: float) -> float:
-  """Share of the stock proportional term for this error (request minus measured turn, m/s^2) and speed; 1 = stock."""
+def p_scale(error_lat_accel: float, v_ego: float, share: float = 1.0) -> float:
+  """Share of the stock proportional term for this error (request minus measured turn, m/s^2) and speed; 1 = stock.
+  share: how much of this file's softening to use (rampilot_mid_speed.py); 1 = all of it, 0 = stock."""
   try:
     e = abs(float(error_lat_accel))
     v = float(v_ego)
@@ -89,4 +90,5 @@ def p_scale(error_lat_accel: float, v_ego: float) -> float:
   high = min(max((v - HIGH_V[0]) / (HIGH_V[1] - HIGH_V[0]), 0.0), 1.0)
   k_small = 1.0 - low * (1.0 - K0_MID) - high * (K0_MID - K0)
   size_share = min(max((e - E0) / (E1 - E0), 0.0), 1.0)
-  return k_small + (1.0 - k_small) * size_share
+  k = k_small + (1.0 - k_small) * size_share
+  return k if share == 1.0 else 1.0 - share * (1.0 - k)

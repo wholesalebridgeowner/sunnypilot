@@ -50,15 +50,16 @@ def _speed_share(v_ego: float) -> float:
   return min(max((v_ego - BLEND_V[0]) / (BLEND_V[1] - BLEND_V[0]), 0.0), 1.0)
 
 
-def push_share(v_ego: float) -> float:
-  """Share of the stock push back (proportional and integral) at this speed; 1 = stock."""
+def push_share(v_ego: float, share: float = 1.0) -> float:
+  """Share of the stock push back (proportional and integral) at this speed; 1 = stock.
+  share: how much of the cut to use (rampilot_mid_speed.py); 1 = all of it, 0 = stock."""
   try:
     v = float(v_ego)
   except (TypeError, ValueError):
     return 1.0
   if not math.isfinite(v):
     return 1.0
-  return 1.0 - _speed_share(v) * (1.0 - PUSH_SHARE)
+  return 1.0 - _speed_share(v) * (1.0 - PUSH_SHARE) * share
 
 
 def pose_usable(fresh_s: float, checks_ok: bool, inputs_ok: bool, sensors_ok: bool, posenet_ok: bool, yaw_valid: bool,
@@ -80,8 +81,9 @@ class PoseFeedback:
     self.shift = 0.0
 
   def update(self, active: bool, v_ego: float, wheel_curvature: float, yaw_rate: float, pose_ok: bool,
-             lane_change: bool) -> float:
-    """Change to add to the wheel reading's curvature (1/m) for the controller's measurement; 0 = stock."""
+             lane_change: bool, share: float = 1.0) -> float:
+    """Change to add to the wheel reading's curvature (1/m) for the controller's measurement; 0 = stock.
+    share: how much of it to use (rampilot_mid_speed.py); 1 = all of it, 0 = the wheel reading."""
     try:
       v, wheel, yaw = float(v_ego), float(wheel_curvature), float(yaw_rate)
     except (TypeError, ValueError):
@@ -102,7 +104,7 @@ class PoseFeedback:
       self.bias = gap     # starts on the wheel reading exactly
     else:
       self.bias += DT / (SLOW_TAU + DT) * (gap - self.bias)
-    target = 0.0 if lane_change else _speed_share(v)
+    target = 0.0 if lane_change else _speed_share(v) * share
     self.weight += DT / (LC_TAU + DT) * (target - self.weight)
 
     limit = MAX_SHIFT / v ** 2
